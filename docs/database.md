@@ -1,0 +1,256 @@
+# Database
+
+Course Grid uses **PostgreSQL 17**, **Prisma ORM 7** and **Docker Compose** for
+local development. This document describes the schema, the conventions and the
+commands needed to work with the database.
+
+## Stack
+
+| Layer | Technology |
+| --- | --- |
+| Database | PostgreSQL 17 (`postgres:17-alpine`) |
+| ORM | Prisma ORM 7.10.x (`prisma-client` generator) |
+| Driver | `@prisma/adapter-pg` (required by Prisma 7) |
+| Local runtime | Docker Compose |
+| Encoding | UTF-8 |
+
+Prisma 7 generates the client into `apps/backend/src/generated/prisma`. That
+directory is ignored by git and regenerated with `prisma generate`.
+
+> **Important:** the `latest` tag of the `prisma` package currently points to
+> Prisma 8 (release candidate). The project is pinned to Prisma 7. Do not run
+> `npm install prisma@latest`; use the versions declared in
+> `apps/backend/package.json`.
+
+## Setup
+
+1. Create the local environment file:
+
+   ```bash
+   cp apps/backend/.env.example apps/backend/.env
+   ```
+
+   On PowerShell:
+
+   ```powershell
+   Copy-Item apps/backend/.env.example apps/backend/.env
+   ```
+
+2. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+3. Start PostgreSQL:
+
+   ```bash
+   npm run db:up
+   ```
+
+4. Apply the migrations:
+
+   ```bash
+   npm run db:migrate --workspace=backend
+   ```
+
+5. Start the application:
+
+   ```bash
+   npm run dev
+   ```
+
+The same `apps/backend/.env` file is used by NestJS, Prisma and Docker Compose
+(via `env_file`), so credentials are defined only once.
+
+## Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `POSTGRES_USER` | PostgreSQL user created by the container |
+| `POSTGRES_PASSWORD` | PostgreSQL password |
+| `POSTGRES_DB` | Database name |
+| `DATABASE_URL` | Connection string used by Prisma and NestJS |
+
+`DATABASE_URL` must use the same user, password and database name as the
+`POSTGRES_*` variables.
+
+## Data model
+
+The database covers the six MVP user stories:
+
+| Story | Tables |
+| --- | --- |
+| US-01 Scraper/cache | `AcademicPlan`, `Subject`, `Professor`, `CourseOffering`, `ClassSession`, `ScrapeRun` |
+| US-02 Google auth | `User` |
+| US-03 Approved subjects | `ApprovedSubject` |
+| US-04 Course cart and filters | `SubjectSelection`, `ProfessorExclusion`, `User.preferredShift` |
+| US-05 Schedule engine | Reads active `CourseOffering` rows and their `ClassSession` rows |
+| US-06 Saved schedules | `SavedSchedule`, `SavedScheduleItem` |
+
+```mermaid
+erDiagram
+    AcademicPlan ||--o{ Subject : contains
+    AcademicPlan ||--o{ ScrapeRun : logs
+
+    Subject ||--o{ CourseOffering : offers
+    Professor ||--o{ CourseOffering : teaches
+    CourseOffering ||--o{ ClassSession : schedules
+
+    User ||--o{ ApprovedSubject : approves
+    Subject ||--o{ ApprovedSubject : is_approved
+
+    User ||--o{ SubjectSelection : selects
+    Subject ||--o{ SubjectSelection : is_selected
+
+    User ||--o{ ProfessorExclusion : excludes
+    Subject ||--o{ ProfessorExclusion : belongs_to
+    Professor ||--o{ ProfessorExclusion : is_excluded
+
+    User ||--o{ SavedSchedule : saves
+    SavedSchedule ||--o{ SavedScheduleItem : contains
+    CourseOffering ||--o{ SavedScheduleItem : is_included
+```
+
+### Catalog
+
+- **`AcademicPlan`** — academic plan taken from the scraper's `ddlPlan` value.
+  The `code` is unique. `name` is optional because the source does not expose it.
+- **`Subject`** — a course (materia). Unique by `(planId, code)`. `credits` is
+  nullable because the source grid does not expose credits yet.
+- **`Professor`** — unique by `name`.
+- **`CourseOffering`** — a section (materia + profesor + sección). Unique by
+  `(subjectId, professorId, section)`. This is the stable identity used by the
+  future upsert logic (US-01.3).
+- **`ClassSession`** — a scheduled block. Times are stored as `startMin` and
+  `endMin`, integers representing minutes from midnight (09:00 = 540). A
+  database `CHECK` constraint enforces `0 <= startMin < endMin <= 1440`.
+- **`ScrapeRun`** — audit log for each scrape. The latest `SUCCESS` run is the
+  cache timestamp. Failed runs keep their `errorMessage`.
+
+### Soft delete
+
+`CourseOffering.isActive` and `CourseOffering.lastSeenAt` implement the soft
+delete:
+
+1. A scrape upserts every offering it finds and sets `isActive = true` and
+   `lastSeenAt = now()`.
+2. Offerings that belonged to the plan but were not returned are marked
+   `isActive = false` instead of being deleted.
+3. Catalog queries filter by `isActive = true`; saved schedules can still load
+   inactive offerings and warn the user if they are no longer available.
+
+This is why `SavedScheduleItem.offeringId` uses `onDelete: Restrict`: an
+offering can only be removed manually after the saved schedules that reference
+it are handled.
+
+### Student data
+
+- **`User`** — Google identity (`googleId`, `email` unique), display name,
+  photo and the global shift preference (`preferredShift`).
+- **`ApprovedSubject`** — composite primary key `(userId, subjectId)`; visual
+  progress tracking, no prerequisite validation.
+- **`SubjectSelection`** — the "next semester" cart; unique by
+  `(userId, subjectId)`.
+- **`ProfessorExclusion`** — blacklist of professors for a subject; composite
+  primary key `(userId, subjectId, professorId)`. An empty list means every
+  professor is allowed.
+- **`SavedSchedule`** and **`SavedScheduleItem`** — a saved combination of
+  offerings. `SavedScheduleItem` references offerings directly, so the schedule
+  reflects the current catalog while keeping soft-deleted offerings available.
+
+## Naming and encoding
+
+- Models, fields, enum names, tables and code are written in **English**.
+- Stored values (subject names, professor names, classrooms, plan names) may be
+  written in **Spanish**, including accents and `ñ`.
+- Table names use **PascalCase** (`AcademicPlan`, `CourseOffering`, ...). Since
+  `User` is a SQL reserved word, raw SQL must quote it as `"User"`.
+- PostgreSQL is initialized with `--encoding=UTF8`. Prisma and the `pg` driver
+  send and receive UTF-8 text, so no additional conversion is required.
+- The shared API keeps Spanish weekday labels (`Lunes`, `Miércoles`, ...).
+  The persistence layer maps them to the English enum values:
+
+  | API (`DiaSemana`) | Database (`Weekday`) |
+  | --- | --- |
+  | `Lunes` | `MONDAY` |
+  | `Martes` | `TUESDAY` |
+  | `Miércoles` | `WEDNESDAY` |
+  | `Jueves` | `THURSDAY` |
+  | `Viernes` | `FRIDAY` |
+
+To verify the database encoding:
+
+```bash
+docker compose exec postgres psql -U course_grid -d course_grid -c "SHOW server_encoding;"
+```
+
+The result must be `UTF8`.
+
+## Migration workflow
+
+After editing `prisma/schema.prisma`:
+
+```bash
+npm run db:format --workspace=backend
+npm run db:validate --workspace=backend
+npm run db:migrate --workspace=backend -- --name describe_the_change
+```
+
+Commit the modified schema and the new files under `prisma/migrations/`. Do not
+edit generated migration files unless a manual SQL change is required (for
+example a `CHECK` constraint that Prisma cannot express).
+
+In CI/staging/production, apply pending migrations with:
+
+```bash
+npm run db:deploy --workspace=backend
+```
+
+Useful commands:
+
+```bash
+npm run db:up                    # start PostgreSQL
+npm run db:down                  # stop PostgreSQL (keeps the volume)
+npm run db:logs                  # follow PostgreSQL logs
+npm run db:reset                 # DESTROYS the volume and starts a fresh database
+                                 # (run db:migrate again afterwards)
+npm run db:status --workspace=backend
+npm run db:studio --workspace=backend
+```
+
+## Seed data
+
+No seed is required for this phase. Catalog rows are created by the scraper
+persistence layer (Fase 4) and users are created by the Google OAuth callback
+(US-02.7).
+
+## Traceability with the user stories
+
+| Subtask | Status after this change |
+| --- | --- |
+| US-01.2 — relational catalog schema | **Done**: schema and initial migration |
+| US-01.3 — avoid duplicate offerings | **Partial**: unique constraint in place; upsert logic in Phase 4 |
+| US-01.4 — cache service | **Pending**: PostgreSQL is the cache store; 24-hour policy in Phase 4 |
+| US-01.6 — detailed scrape logs | **Partial**: `ScrapeRun` table ready; logging in Phase 4 |
+| US-02.7 — create/update user after OAuth | **Pending**: `User` table ready; callback logic belongs to US-02 |
+| US-03.2 — update approved subjects | **Pending**: `ApprovedSubject` table ready; endpoint pending |
+| US-04.2 — filter payload types | **Pending**: tables ready; DTOs/logic pending |
+| US-05 — schedule engine | **Pending**: catalog tables ready; algorithm pending |
+| US-06.1 — saved schedule CRUD | **Pending**: `SavedSchedule` tables ready; endpoints pending |
+
+Only US-01.2 is marked as completed in `.agent/us-01-scraper-horarios.md`.
+The remaining subtasks are intentionally left unchecked until their logic is
+implemented and verified.
+
+## Pending work (Fase 4)
+
+The schema is ready, but the following logic is intentionally out of scope for
+this change:
+
+- Upsert the scraped catalog, replace sessions, deactivate missing offerings
+  and close the `ScrapeRun` in a transaction.
+- Cache policy: reuse the latest successful run for 24 hours and refresh
+  manually or through a scheduled job.
+- Read endpoints for the catalog, progress, preferences and saved schedules.
+- Integration tests against a disposable PostgreSQL database.

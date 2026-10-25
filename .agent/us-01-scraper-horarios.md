@@ -19,7 +19,7 @@ sincronizado: 2026-10-17
 
 ## Criterios de aceptación
 
-- [ ] Debe existir un endpoint protegido (`/api/scraper/refresh`) que dispare el scraping de los horarios actualizados
+- [X] Debe existir un endpoint protegido (`/api/scraper/refresh`) que dispare el scraping de los horarios actualizados
 - [ ] Los datos extraídos deben estandarizarse (materia, profesor, días, horas) y guardarse en la base de datos
 - [ ] El sistema debe registrar la fecha y hora de la última actualización de los datos
 - [ ] El caché debe actualizarse automáticamente cada 24 horas o manualmente por administrador
@@ -29,8 +29,10 @@ sincronizado: 2026-10-17
 
 - [x] **US-01.1** Programar el script de scraping (usando Cheerio o Puppeteer) dentro de un servicio en NestJS
   - Implementado en `apps/backend/src/scraper/` con Cheerio + axios. Verificado end-to-end el 2026-10-17: `POST /api/scraper/refresh` devolvió 36 ofertas (37 filas agrupadas) con el contrato `CourseOffering`.
-- [ ] **US-01.2** Diseñar el esquema de base de datos para almacenar el catálogo académico de forma relacional (tablas: Materias, Profesores, Horarios, Secciones)
+- [x] **US-01.2** Diseñar el esquema de base de datos para almacenar el catálogo académico de forma relacional (tablas: Materias, Profesores, Horarios, Secciones)
+  - Implementado en `apps/backend/prisma/schema.prisma` con `AcademicPlan`, `Subject`, `Professor`, `CourseOffering`, `ClassSession` y `ScrapeRun`. Migración inicial en `apps/backend/prisma/migrations/20261025120000_init/`. Validado con `prisma validate` y `prisma generate`; la aplicación de la migración queda pendiente de un entorno con Docker/PostgreSQL.
 - [ ] **US-01.3** Implementar lógica para evitar duplicados al actualizar el caché (verificación por ID único de materia-profesor-sección)
+  - La restricción `@@unique([subjectId, professorId, section])` ya existe en el esquema. La lógica de upsert y desactivación se implementará en la Fase 4.
 - [ ] **US-01.4** Crear un servicio de caché que almacene datos en memoria (Redis o similiar)
 - [ ] **US-01.5** Implementar manejo de errores y reintentos en caso de fallos en el scraping
 - [ ] **US-01.6** Crear logs detallados de cada operación de scraping

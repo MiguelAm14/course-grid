@@ -22,20 +22,37 @@ course-grid/
 
 ## Requirements
 
-- Node.js 20+
+- Node.js 20.19+, 22.12+ or 24+ (Prisma 7 requirement)
 - npm 10+
+- Docker Desktop (PostgreSQL runs in a container)
 
 ## Setup
 
-From the repo root (installs all workspaces at once):
+From the repo root:
 
 ```bash
+# 1. Create the local environment file
+cp apps/backend/.env.example apps/backend/.env
+
+# 2. Install all workspaces at once
 npm install
+
+# 3. Start PostgreSQL
+npm run db:up
+
+# 4. Apply the database migrations
+npm run db:migrate --workspace=backend
 ```
+
+On PowerShell, use `Copy-Item apps/backend/.env.example apps/backend/.env`
+instead of `cp`.
+
+See [docs/database.md](docs/database.md) for the schema, conventions and the
+full list of database commands.
 
 ## Run Everything at Once
 
-From the repo root:
+Make sure PostgreSQL is running (`npm run db:up`), then from the repo root:
 
 ```bash
 npm run dev
@@ -60,6 +77,17 @@ npm run start:dev --workspace=backend   # dev with watch
 npm test --workspace=backend            # vitest
 npm run lint --workspace=backend
 
+# Database
+npm run db:up                           # start PostgreSQL
+npm run db:down                         # stop PostgreSQL
+npm run db:logs                         # follow PostgreSQL logs
+npm run db:reset                        # DESTROYS the volume and starts fresh
+                                        # (run db:migrate again afterwards)
+npm run db:migrate --workspace=backend  # create/apply local migrations
+npm run db:deploy --workspace=backend   # apply migrations in production
+npm run db:status --workspace=backend   # migration status
+npm run db:studio --workspace=backend   # Prisma Studio
+
 # Frontend
 npm run dev --workspace=frontend        # Vite dev server
 npm run build --workspace=frontend      # production build
@@ -75,5 +103,7 @@ npm run lint --workspace=frontend
 | Backend    | NestJS                        |
 | Auth       | Google OAuth 2.0 (JWT)        |
 | Data       | Web scraper with cache        |
+| Database   | PostgreSQL 17 + Prisma ORM 7  |
+| Local DB   | Docker Compose                |
 | Monorepo   | npm workspaces + concurrently |
 | Testing    | Vitest                        |
