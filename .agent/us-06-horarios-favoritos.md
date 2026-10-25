@@ -6,7 +6,7 @@ epica_issue: 10
 issue: 11
 estado: Backlog
 url: https://github.com/MiguelAm14/course-grid/issues/11
-sincronizado: 2026-10-17
+sincronizado: 2026-10-25
 ---
 
 # US-06 · Guardado de horarios favoritos

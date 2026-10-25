@@ -8,7 +8,7 @@ una copia de trabajo sincronizada.
 
 | Spec | Historia | Épica | Issue | Estado | Subtareas |
 | --- | --- | --- | --- | --- | --- |
-| [US-01](./us-01-scraper-horarios.md) | Scraper de horarios con sistema de caché | Épica 1 | [#4](https://github.com/MiguelAm14/course-grid/issues/4) | Ready | 6 |
+| [US-01](./us-01-scraper-horarios.md) | Scraper de horarios con sistema de caché | Épica 1 | [#4](https://github.com/MiguelAm14/course-grid/issues/4) | In progress | 6 |
 | [US-02](./us-02-autenticacion-google.md) | Autenticación segura con Google OAuth | Épica 1 | [#5](https://github.com/MiguelAm14/course-grid/issues/5) | Ready | 10 |
 | [US-03](./us-03-control-avance-materias.md) | Control visual de avance de materias | Épica 2 | [#7](https://github.com/MiguelAm14/course-grid/issues/7) | Backlog | 2 |
 | [US-04](./us-04-filtros-preferencias.md) | Configuración de filtros (Profesores y Horarios) | Épica 2 | [#8](https://github.com/MiguelAm14/course-grid/issues/8) | Backlog | 2 |
@@ -48,5 +48,5 @@ migración versionada y reflejarse en ese documento.
 
 ## Sincronización
 
-Última sincronización con GitHub: **2026-10-17**. Si cambia el contenido de un
+Última sincronización con GitHub: **2026-10-25**. Si cambia el contenido de un
 issue en GitHub, la spec correspondiente debe actualizarse (y viceversa).

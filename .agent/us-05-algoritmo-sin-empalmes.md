@@ -6,7 +6,7 @@ epica_issue: 6
 issue: 9
 estado: Backlog
 url: https://github.com/MiguelAm14/course-grid/issues/9
-sincronizado: 2026-10-17
+sincronizado: 2026-10-25
 ---
 
 # US-05 · Algoritmo de generación sin empalmes

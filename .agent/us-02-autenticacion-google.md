@@ -6,7 +6,7 @@ epica_issue: 3
 issue: 5
 estado: Ready
 url: https://github.com/MiguelAm14/course-grid/issues/5
-sincronizado: 2026-10-17
+sincronizado: 2026-10-25
 ---
 
 # US-02 · Autenticación segura con Google OAuth
@@ -58,5 +58,5 @@ sincronizado: 2026-10-17
 ## Dependencias
 
 - Depende de: Configuración de base de datos, Configuración de Google Cloud
-- Es bloqueado por: Historia 1 (requiere BD configurada)
+- Es bloqueado por: ~~Historia 1 (requiere BD configurada)~~ (BD configurada en #13)
 - Bloquea a: Historia 3, Historia 4, Historia 5, Historia 6 (todas requieren usuario autenticado)
