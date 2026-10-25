@@ -11,7 +11,11 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "build:shared": "npm run build --workspace=@course-grid/shared",
-    "dev": "npm run build:shared && concurrently \"npm run start:dev --workspace=backend\" \"npm run dev --workspace=frontend\""
+    "dev": "npm run build:shared && concurrently \"npm run start:dev --workspace=backend\" \"npm run dev --workspace=frontend\"",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f postgres",
+    "db:reset": "docker compose down -v && docker compose up -d postgres"
   },
   "repository": {
     "type": "git",

@@ -1,0 +1,227 @@
+// Course Grid database schema.
+//
+// Naming conventions:
+// - Models, fields and code are written in English.
+// - Stored values (subjects, professors, classrooms, etc.) may be in Spanish.
+// - PostgreSQL is initialized with UTF-8, so accented values are preserved.
+//
+// The database stores the scraped academic catalog and the data owned by each
+// student. Offerings are never hard-deleted: a scrape marks them as inactive so
+// saved schedules keep working across catalog refreshes.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Weekday {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+}
+
+enum Shift {
+  MORNING
+  AFTERNOON
+  ANY
+}
+
+enum ScrapeStatus {
+  RUNNING
+  SUCCESS
+  FAILED
+}
+
+enum ScrapeTrigger {
+  MANUAL
+  SCHEDULED
+}
+
+/// Academic program/plan taken from the scraper's `ddlPlan` value.
+model AcademicPlan {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+
+  subjects   Subject[]
+  scrapeRuns ScrapeRun[]
+}
+
+/// A course (materia) that belongs to an academic plan.
+model Subject {
+  id      String @id @default(uuid()) @db.Uuid
+  planId  String @db.Uuid
+  code    String
+  name    String
+  credits Int?
+
+  plan                AcademicPlan         @relation(fields: [planId], references: [id])
+  offerings           CourseOffering[]
+  approvedBy          ApprovedSubject[]
+  selections          SubjectSelection[]
+  professorExclusions ProfessorExclusion[]
+
+  @@unique([planId, code])
+  @@index([planId, name])
+}
+
+/// A professor (profesor) as returned by the source catalog.
+model Professor {
+  id   String @id @default(uuid()) @db.Uuid
+  name String @unique
+
+  offerings  CourseOffering[]
+  exclusions ProfessorExclusion[]
+}
+
+/// A specific section (materia + profesor + sección) offered in a term.
+///
+/// `isActive` and `lastSeenAt` implement a soft delete: a scrape deactivates
+/// offerings that disappear from the source instead of deleting them, so
+/// saved schedules can still reference them.
+model CourseOffering {
+  id          String   @id @default(uuid()) @db.Uuid
+  subjectId   String   @db.Uuid
+  professorId String   @db.Uuid
+  section     String
+  isActive    Boolean  @default(true)
+  firstSeenAt DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+
+  subject    Subject             @relation(fields: [subjectId], references: [id])
+  professor  Professor           @relation(fields: [professorId], references: [id])
+  sessions   ClassSession[]
+  savedItems SavedScheduleItem[]
+
+  @@unique([subjectId, professorId, section])
+  @@index([subjectId, isActive])
+  @@index([professorId])
+}
+
+/// One scheduled block of an offering.
+///
+/// Times are stored as minutes from midnight (e.g. 09:00 = 540) because the
+/// schedule engine compares ranges numerically. The API formats them as HH:MM.
+model ClassSession {
+  id         String  @id @default(uuid()) @db.Uuid
+  offeringId String  @db.Uuid
+  weekday    Weekday
+  startMin   Int
+  endMin     Int
+  classroom  String
+
+  offering CourseOffering @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+
+  @@unique([offeringId, weekday, startMin, endMin, classroom])
+}
+
+/// A student authenticated through Google OAuth.
+model User {
+  id             String   @id @default(uuid()) @db.Uuid
+  googleId       String   @unique
+  email          String   @unique
+  name           String
+  photoUrl       String?
+  preferredShift Shift    @default(ANY)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  approvedSubjects    ApprovedSubject[]
+  selections          SubjectSelection[]
+  professorExclusions ProfessorExclusion[]
+  savedSchedules      SavedSchedule[]
+}
+
+/// Subjects the student has already passed (visual progress tracking).
+model ApprovedSubject {
+  userId     String   @db.Uuid
+  subjectId  String   @db.Uuid
+  approvedAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@id([userId, subjectId])
+}
+
+/// The student's "next semester" course cart.
+model SubjectSelection {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  subjectId String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, subjectId])
+}
+
+/// A professor the student explicitly excludes for a given subject.
+model ProfessorExclusion {
+  userId      String   @db.Uuid
+  subjectId   String   @db.Uuid
+  professorId String   @db.Uuid
+  createdAt   DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject   Subject   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  professor Professor @relation(fields: [professorId], references: [id], onDelete: Cascade)
+
+  @@id([userId, subjectId, professorId])
+  @@index([subjectId, professorId])
+}
+
+/// A generated schedule saved by the student.
+model SavedSchedule {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items SavedScheduleItem[]
+
+  @@index([userId, createdAt])
+}
+
+/// One offering included in a saved schedule.
+model SavedScheduleItem {
+  savedScheduleId String @db.Uuid
+  offeringId      String @db.Uuid
+
+  savedSchedule SavedSchedule  @relation(fields: [savedScheduleId], references: [id], onDelete: Cascade)
+  offering      CourseOffering @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+
+  @@id([savedScheduleId, offeringId])
+  @@index([offeringId])
+}
+
+/// Audit log of every catalog scrape. The latest successful run is the cache
+/// timestamp; failed runs keep their error message for diagnostics.
+model ScrapeRun {
+  id                   String        @id @default(uuid()) @db.Uuid
+  planId               String        @db.Uuid
+  status               ScrapeStatus  @default(RUNNING)
+  triggeredBy          ScrapeTrigger @default(MANUAL)
+  startedAt            DateTime      @default(now())
+  finishedAt           DateTime?
+  offeringsFound       Int           @default(0)
+  offeringsNew         Int           @default(0)
+  offeringsUpdated     Int           @default(0)
+  offeringsDeactivated Int           @default(0)
+  errorMessage         String?       @db.Text
+
+  plan AcademicPlan @relation(fields: [planId], references: [id])
+
+  @@index([planId, status, startedAt])
+}

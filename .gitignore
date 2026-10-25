@@ -51,6 +51,9 @@ dist/
 coverage/
 .nyc_output/
 
+### Prisma ###
+apps/backend/src/generated/prisma/
+
 ### React ###
 node_modules/
 build/

@@ -25,6 +25,14 @@ una copia de trabajo sincronizada.
 
 Project: [Course Grid #1](https://github.com/users/MiguelAm14/projects/1)
 
+## Infraestructura de datos
+
+La base de datos es un prerequisito transversal, no una historia de usuario.
+Su diseño, convenciones y comandos viven en
+[`docs/database.md`](../docs/database.md) y su implementación en
+`apps/backend/prisma/`. Cualquier cambio de esquema debe registrarse con una
+migración versionada y reflejarse en ese documento.
+
 ## Convenciones
 
 - **Un archivo por historia de usuario**, nombrado `us-NN-slug.md`.
