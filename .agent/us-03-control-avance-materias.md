@@ -6,7 +6,7 @@ epica_issue: 6
 issue: 7
 estado: Backlog
 url: https://github.com/MiguelAm14/course-grid/issues/7
-sincronizado: 2026-10-17
+sincronizado: 2026-10-25
 ---
 
 # US-03 · Control visual de avance de materias

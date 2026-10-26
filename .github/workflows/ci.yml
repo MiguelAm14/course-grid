@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  DATABASE_URL: 'postgresql://course_grid:course_grid_dev@localhost:5432/course_grid?schema=public'
+  PRISMA_HIDE_UPDATE_MESSAGE: '1'
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: course_grid
+          POSTGRES_PASSWORD: course_grid_dev
+          POSTGRES_DB: course_grid
+          POSTGRES_INITDB_ARGS: '--encoding=UTF8'
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U course_grid -d course_grid"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema
+        run: npm run db:validate --workspace=backend
+
+      - name: Apply database migrations
+        run: npm run db:deploy --workspace=backend
+
+      - name: Check migration status
+        run: npm run db:status --workspace=backend
+
+      - name: Build backend
+        run: npm run build --workspace=backend
+
+      - name: Lint backend
+        run: npm run lint:check --workspace=backend
+
+      - name: Test backend
+        run: npm test --workspace=backend
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint frontend
+        run: npm run lint --workspace=frontend
+
+      - name: Build frontend
+        run: npm run build --workspace=frontend

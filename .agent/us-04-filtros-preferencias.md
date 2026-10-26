@@ -6,7 +6,7 @@ epica_issue: 6
 issue: 8
 estado: Backlog
 url: https://github.com/MiguelAm14/course-grid/issues/8
-sincronizado: 2026-10-17
+sincronizado: 2026-10-25
 ---
 
 # US-04 · Configuración de filtros (Profesores y Horarios)

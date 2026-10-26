@@ -2,6 +2,8 @@
 
 Web app that generates valid student schedules. Pick your courses, apply filters (professors and shifts), and the algorithm returns every valid combination with **no time conflicts**. 
 
+[![CI](https://github.com/MiguelAm14/course-grid/actions/workflows/ci.yml/badge.svg)](https://github.com/MiguelAm14/course-grid/actions/workflows/ci.yml)
+
 ## Monorepo Structure
 
 Uses **npm workspaces** with strict TypeScript.
