@@ -1,0 +1,349 @@
+openapi: 3.1.0
+info:
+  title: Course Grid — Catalog & Scraper API
+  version: 1.0.0
+  description: |
+    Contrato HTTP de US-01. El prefijo `/api` se aplica globalmente en `main.ts`.
+    Los endpoints de escritura (`/scraper/*`) requieren el token de administrador
+    temporal hasta que US-02.9 introduzca JWT.
+
+servers:
+  - url: http://localhost:3000/api
+    description: Desarrollo local
+  - url: https://{host}/api
+    description: Producción
+    variables:
+      host:
+        default: example.com
+
+security:
+  - adminToken: []
+
+tags:
+  - name: Scraper
+    description: Extracción, caché y estado del catálogo
+  - name: Catalog
+    description: Consulta del catálogo activo
+
+paths:
+  /scraper/refresh:
+    post:
+      tags: [Scraper]
+      summary: Refresca el catálogo de un plan
+      description: |
+        Ejecuta el scraping, persiste el catálogo y registra la corrida.
+        Si el TTL no venció y `force` es `false`, devuelve la última corrida
+        exitosa sin volver a consultar el portal (`cached = true`).
+      operationId: refreshCatalog
+      security:
+        - adminToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+            examples:
+              normal:
+                value: { ddlPlan: 'a' }
+              forced:
+                value: { ddlPlan: 'a', force: true }
+      responses:
+        '200':
+          description: Corrida completada o cache vigente devuelta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScrapeRunSummary'
+        '400':
+          description: Falta `ddlPlan` o el cuerpo es inválido
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '401':
+          description: Token ausente o inválido
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '409':
+          description: Ya hay un refresco en curso para el mismo plan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '502':
+          description: El portal no respondió o devolvió datos inválidos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '503':
+          description: El token de administrador no está configurado en el servidor
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+  /scraper/status:
+    get:
+      tags: [Scraper]
+      summary: Estado de la caché de un plan
+      operationId: getScrapeStatus
+      security:
+        - adminToken: []
+      parameters:
+        - $ref: '#/components/parameters/PlanCode'
+      responses:
+        '200':
+          description: Estado actual de la caché
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScrapeStatusResponse'
+        '401':
+          description: Token ausente o inválido
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '404':
+          description: Plan desconocido
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+  /catalog/plans:
+    get:
+      tags: [Catalog]
+      summary: Lista los planes con catálogo y sus conteos
+      operationId: listCatalogPlans
+      responses:
+        '200':
+          description: Planes conocidos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogPlanSummary'
+
+  /catalog/offerings:
+    get:
+      tags: [Catalog]
+      summary: Ofertas activas de un plan
+      operationId: listCatalogOfferings
+      parameters:
+        - $ref: '#/components/parameters/PlanCode'
+      responses:
+        '200':
+          description: Catálogo activo del plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogOfferingsResponse'
+        '404':
+          description: Plan desconocido
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+components:
+  securitySchemes:
+    adminToken:
+      type: http
+      scheme: bearer
+      description: |
+        Token temporal de administrador (`SCRAPER_ADMIN_TOKEN`). Se reemplaza por
+        JWT en US-02.9.
+
+  parameters:
+    PlanCode:
+      name: plan
+      in: query
+      required: true
+      description: Código del plan académico (valor de `ddlPlan`), por ejemplo `a`.
+      schema:
+        type: string
+        minLength: 1
+
+  schemas:
+    RefreshRequest:
+      type: object
+      required: [ddlPlan]
+      additionalProperties: false
+      properties:
+        ddlPlan:
+          type: string
+          minLength: 1
+          description: Código del plan en el portal.
+        force:
+          type: boolean
+          default: false
+          description: Ignora el TTL y consulta el portal.
+
+    ScrapeStatus:
+      type: string
+      enum: [RUNNING, SUCCESS, FAILED]
+
+    ScrapeTrigger:
+      type: string
+      enum: [MANUAL, SCHEDULED]
+
+    ScrapeRunCounts:
+      type: object
+      required:
+        [offeringsFound, offeringsNew, offeringsUpdated, offeringsDeactivated]
+      properties:
+        offeringsFound:
+          type: integer
+          minimum: 0
+        offeringsNew:
+          type: integer
+          minimum: 0
+        offeringsUpdated:
+          type: integer
+          minimum: 0
+        offeringsDeactivated:
+          type: integer
+          minimum: 0
+
+    ScrapeRunSummary:
+      type: object
+      required:
+        [runId, plan, status, triggeredBy, startedAt, finishedAt, counts, cached]
+      properties:
+        runId:
+          type: string
+          format: uuid
+        plan:
+          type: string
+        status:
+          $ref: '#/components/schemas/ScrapeStatus'
+        triggeredBy:
+          $ref: '#/components/schemas/ScrapeTrigger'
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: [string, 'null']
+          format: date-time
+        counts:
+          $ref: '#/components/schemas/ScrapeRunCounts'
+        cached:
+          type: boolean
+          description: "`true` cuando se devolvió la corrida vigente sin volver a scrapear."
+        errorCode:
+          type: [string, 'null']
+          enum:
+            - PORTAL_UNAVAILABLE
+            - EMPTY_RESULT
+            - PARSE_FAILED
+            - PERSISTENCE_FAILED
+            - ALREADY_RUNNING
+            - STALE_RUN_RECOVERED
+            - null
+        errorMessage:
+          type: [string, 'null']
+
+    ScrapeStatusResponse:
+      type: object
+      required:
+        [plan, lastSuccessAt, isStale, nextRefreshAt, cacheTtlHours, lastRun]
+      properties:
+        plan:
+          type: string
+        lastSuccessAt:
+          type: [string, 'null']
+          format: date-time
+        isStale:
+          type: boolean
+        nextRefreshAt:
+          type: [string, 'null']
+          format: date-time
+        cacheTtlHours:
+          type: integer
+          minimum: 1
+        lastRun:
+          oneOf:
+            - $ref: '#/components/schemas/ScrapeRunSummary'
+            - type: 'null'
+
+    CatalogPlanSummary:
+      type: object
+      required: [code, name, subjects, activeOfferings, lastSuccessAt]
+      properties:
+        code:
+          type: string
+        name:
+          type: [string, 'null']
+        subjects:
+          type: integer
+          minimum: 0
+        activeOfferings:
+          type: integer
+          minimum: 0
+        lastSuccessAt:
+          type: [string, 'null']
+          format: date-time
+
+    CatalogSession:
+      type: object
+      required: [dia, horaInicio, horaFin, salon]
+      properties:
+        dia:
+          type: string
+          enum: [Lunes, Martes, Miércoles, Jueves, Viernes]
+        horaInicio:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          example: '09:00'
+        horaFin:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          example: '10:30'
+        salon:
+          type: string
+
+    CatalogOffering:
+      type: object
+      required:
+        [id, clave, materia, creditos, profesor, seccion, horarios]
+      properties:
+        id:
+          type: string
+          format: uuid
+        clave:
+          type: string
+        materia:
+          type: string
+        creditos:
+          type: [integer, 'null']
+        profesor:
+          type: string
+        seccion:
+          type: string
+        horarios:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogSession'
+
+    CatalogOfferingsResponse:
+      type: object
+      required: [plan, generatedAt, offerings]
+      properties:
+        plan:
+          type: string
+        generatedAt:
+          type: string
+          format: date-time
+        offerings:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogOffering'
+
+    ApiError:
+      type: object
+      required: [statusCode, message]
+      properties:
+        statusCode:
+          type: integer
+        message:
+          type: string
+        error:
+          type: string
