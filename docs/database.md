@@ -221,37 +221,71 @@ npm run db:studio --workspace=backend
 
 ## Seed data
 
-No seed is required for this phase. Catalog rows are created by the scraper
-persistence layer (Fase 4) and users are created by the Google OAuth callback
-(US-02.7).
+No seed is required. Catalog rows are created by the scraper persistence layer
+and users are created by the Google OAuth callback (US-02.7).
+
+## Scraper persistence
+
+`CatalogPersistenceService` writes a normalized snapshot in a single Prisma
+interactive transaction (`timeout: 30_000`, `maxWait: 5_000`):
+
+1. Upserts `AcademicPlan` by `code`.
+2. Upserts `Subject` by `(planId, code)` and `Professor` by `name`.
+3. Upserts `CourseOffering` by `(subjectId, professorId, section)` and sets
+   `isActive = true` with `lastSeenAt = now`.
+4. Replaces the offering's `ClassSession` rows (`deleteMany` + `createMany`).
+5. Deactivates the offerings of the plan that were not present in the snapshot.
+6. Records the counts in `ScrapeRun`: `offeringsFound`, `offeringsNew`,
+   `offeringsUpdated`, `offeringsDeactivated`.
+
+Safety rules:
+
+- A scrape with zero valid offerings fails with `EMPTY_RESULT` and **does not**
+  deactivate anything.
+- A failed run leaves `isActive` untouched, so the previous catalog remains
+  usable.
+- Offerings are never hard-deleted (`SavedScheduleItem` uses `onDelete: Restrict`).
+- The same scrape can run repeatedly without creating duplicates.
+
+`ScrapeRun.errorMessage` stores the stable error code as a prefix
+(`EMPTY_RESULT: …`) and readers split it with `parseErrorMessage`. The schema has
+no separate `errorCode` column, so this feature required **no migration**.
+
+## Cache policy
+
+The latest `SUCCESS` run for a plan defines `lastSuccessAt`. A plan is stale when
+it has no successful run or when
+`now - lastSuccessAt >= SCRAPER_CACHE_TTL_HOURS` (24 by default).
+
+- The manual endpoint returns the cached run (`cached: true`) while the snapshot
+  is fresh, unless `force: true` is sent.
+- `ScrapeSchedulerService` runs every hour and refreshes only stale plans.
+- A `RUNNING` run older than `SCRAPER_STALE_RUN_MINUTES` is marked `FAILED`
+  before starting a new one.
 
 ## Traceability with the user stories
 
-| Subtask | Status after this change |
+| Subtask | Status |
 | --- | --- |
+| US-01.1 — scraper script | **Done** |
 | US-01.2 — relational catalog schema | **Done**: schema and initial migration |
-| US-01.3 — avoid duplicate offerings | **Partial**: unique constraint in place; upsert logic in Phase 4 |
-| US-01.4 — cache service | **Pending**: PostgreSQL is the cache store; 24-hour policy in Phase 4 |
-| US-01.6 — detailed scrape logs | **Partial**: `ScrapeRun` table ready; logging in Phase 4 |
+| US-01.3 — avoid duplicate offerings | **Done**: transactional upsert + soft delete |
+| US-01.4 — cache service | **Done**: 24 h TTL + hourly scheduler |
+| US-01.5 — retries and error handling | **Done**: exponential backoff + classified errors |
+| US-01.6 — detailed scrape logs | **Done**: `ScrapeRun` + structured logs |
 | US-02.7 — create/update user after OAuth | **Pending**: `User` table ready; callback logic belongs to US-02 |
 | US-03.2 — update approved subjects | **Pending**: `ApprovedSubject` table ready; endpoint pending |
 | US-04.2 — filter payload types | **Pending**: tables ready; DTOs/logic pending |
 | US-05 — schedule engine | **Pending**: catalog tables ready; algorithm pending |
 | US-06.1 — saved schedule CRUD | **Pending**: `SavedSchedule` tables ready; endpoints pending |
 
-Only US-01.2 is marked as completed in
+All US-01 subtasks are checked in
 [`specs/001-scraper-horarios-cache/spec.md`](../specs/001-scraper-horarios-cache/spec.md).
-The remaining subtasks are intentionally left unchecked until their logic is
-implemented and verified.
 
-## Pending work (Fase 4)
+## Pending work
 
-The schema is ready, but the following logic is intentionally out of scope for
-this change:
+US-01 is complete. The remaining database work belongs to later stories:
 
-- Upsert the scraped catalog, replace sessions, deactivate missing offerings
-  and close the `ScrapeRun` in a transaction.
-- Cache policy: reuse the latest successful run for 24 hours and refresh
-  manually or through a scheduled job.
-- Read endpoints for the catalog, progress, preferences and saved schedules.
-- Integration tests against a disposable PostgreSQL database.
+- Google OAuth user creation (US-02.7).
+- CRUD/read endpoints for progress, preferences and saved schedules (US-03–US-06).
+- Schedule-engine queries over the active catalog (US-05).

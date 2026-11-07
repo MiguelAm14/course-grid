@@ -134,13 +134,13 @@ cada una sea implementable y verificable por separado.
 
 **Purpose**: documentación, CI y validación final.
 
-- [ ] T036 [P] Actualizar `docs/database.md` con la semántica de upsert, soft delete, conteos y la ausencia de migración nueva.
-- [ ] T037 [P] Actualizar `docs/web-scraper.md` con caché de 24 h, reintentos, endpoints nuevos, auth temporal y manejo de scrape vacío.
-- [ ] T038 [P] Actualizar `README.md` con las variables de entorno y los comandos de refresco/estado/catálogo.
-- [ ] T039 Agregar el paso `npm run test:e2e --workspace=backend` a `.github/workflows/ci.yml` después de aplicar migraciones.
-- [ ] T040 Ejecutar los 8 escenarios de `quickstart.md` y registrar el resultado en la descripción del PR.
-- [ ] T041 Verificación final: `npm run lint:check --workspace=backend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend` y `npm run build --workspace=backend`; confirmar que `apps/backend/prisma/` no tiene cambios.
-- [ ] T042 [P] Actualizar la tabla de subtareas de `specs/001-scraper-horarios-cache/spec.md` y el estado en `specs/README.md` al cerrar la feature.
+- [x] T036 [P] Actualizar `docs/database.md` con la semántica de upsert, soft delete, conteos y la ausencia de migración nueva.
+- [x] T037 [P] Actualizar `docs/web-scraper.md` con caché de 24 h, reintentos, endpoints nuevos, auth temporal y manejo de scrape vacío.
+- [x] T038 [P] Actualizar `README.md` con las variables de entorno y los comandos de refresco/estado/catálogo.
+- [x] T039 Agregar el paso `npm run test:e2e --workspace=backend` a `.github/workflows/ci.yml` después de aplicar migraciones.
+- [x] T040 Ejecutar los 8 escenarios de `quickstart.md` y registrar el resultado en la descripción del PR.
+- [x] T041 Verificación final: `npm run lint:check --workspace=backend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend` y `npm run build --workspace=backend`; confirmar que `apps/backend/prisma/` no tiene cambios.
+- [x] T042 [P] Actualizar la tabla de subtareas de `specs/001-scraper-horarios-cache/spec.md` y el estado en `specs/README.md` al cerrar la feature.
 
 ---
 

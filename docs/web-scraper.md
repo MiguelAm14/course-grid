@@ -40,12 +40,18 @@ orchestration are isolated from each other.
 
 | File | Responsibility |
 | --- | --- |
-| `aspnet-form.client.ts` | Axios wrapper. Browser headers, manual cookie jar, `x-www-form-urlencoded` serialization. Stateless: the cookie jar is passed by the caller, so concurrent scrapes never share session state. |
+| `aspnet-form.client.ts` | Axios wrapper with browser headers, a manual cookie jar, `x-www-form-urlencoded` serialization and retries for transient failures. Stateless: the cookie jar is passed by the caller. |
 | `horarios-html.parser.ts` | Pure Cheerio transformations. Extracts the hidden tokens and maps the results table. No I/O. |
+| `catalog-mapper.ts` | Pure normalization: `HH:MM` to minutes, Spanish weekdays to `Weekday`, duplicate detection and session validation. |
 | `horarios-scraper.service.ts` | Orchestrates the two-step flow and builds the POST payload. Security tokens are injected last so callers can never override them. |
-| `scraper.controller.ts` | Exposes the `POST /api/scraper/refresh` endpoint. |
-| `dto/consultar-horarios.dto.ts` | Search parameters (`ddlPlan`) plus arbitrary extra form fields. The submit button value is fixed server-side. |
-| `scraper.module.ts` | Wires the providers and controller into NestJS. |
+| `catalog-persistence.service.ts` | Transactional upsert of the catalog snapshot, session replacement and soft delete of missing offerings. |
+| `scrape-run.service.ts` | `ScrapeRun` lifecycle, cache metadata and the status payload. |
+| `scraper-refresh.service.ts` | Orchestrates cache check → scrape → normalize → persist and the per-plan lock. |
+| `scrape-scheduler.service.ts` | Hourly refresh of stale plans (24 h TTL). |
+| `guards/scraper-admin.guard.ts` | Temporary bearer-token guard for the admin endpoints (replaced by JWT in US-02.9). |
+| `scraper.controller.ts` | Exposes `POST /api/scraper/refresh` and `GET /api/scraper/status`. |
+| `dto/refresh-catalog.dto.ts`, `dto/scraper-status-query.dto.ts` | Request bodies/query parameters for the admin endpoints. |
+| `scraper.module.ts` | Wires the providers, guard and controller into NestJS. |
 
 ## Data model
 
@@ -82,43 +88,64 @@ expose credits; the field is reserved for the persistence layer.
 
 ## API
 
+The `api` prefix is set globally in `main.ts` (`app.setGlobalPrefix('api')`).
+Write and status endpoints require `Authorization: Bearer <SCRAPER_ADMIN_TOKEN>`;
+this guard is temporary until US-02.9 introduces JWT.
+
+### `POST /api/scraper/refresh`
+
 ```http
 POST /api/scraper/refresh
+Authorization: Bearer <token>
 Content-Type: application/json
 
 {
-  "ddlPlan": "a"
+  "ddlPlan": "a",
+  "force": false
 }
 ```
 
-The `api` prefix is set globally in `main.ts` (`app.setGlobalPrefix('api')`).
-Returns `200 OK` with an array of `CourseOffering`:
+Runs the full pipeline (scrape → normalize → persist → close `ScrapeRun`) and
+returns a `ScrapeRunSummary`:
 
 ```json
-[
-  {
-    "materia": "ÁLGEBRA LINEAL",
-    "profesor": "MAESTRO POR ASIGNAR",
-    "clave": "Da3",
-    "seccion": "A",
-    "horarios": [
-      {
-        "dia": "Lunes",
-        "horaInicio": "09:00",
-        "horaFin": "10:00",
-        "salon": "38D"
-      }
-    ],
-    "creditos": null,
-    "ultimaActualizacion": "2026-10-17T16:01:33.957Z"
-  }
-]
+{
+  "runId": "f0b6c1e2-…",
+  "plan": "a",
+  "status": "SUCCESS",
+  "triggeredBy": "MANUAL",
+  "startedAt": "2026-11-06T10:00:00.000Z",
+  "finishedAt": "2026-11-06T10:00:05.000Z",
+  "counts": {
+    "offeringsFound": 36,
+    "offeringsNew": 36,
+    "offeringsUpdated": 0,
+    "offeringsDeactivated": 0
+  },
+  "cached": false,
+  "errorCode": null,
+  "errorMessage": null
+}
 ```
 
-A missing `ddlPlan` yields `400 Bad Request`. Any additional unknown field is
-forwarded to the form POST, except `btnConsultar`: the backend always sends it
-with the fixed value `Consultar`, because the ASP.NET handler only runs when
-that field is present. Clients cannot override it.
+- `force: false` with a fresh cache returns the last successful run with
+  `cached: true` and never calls the portal.
+- `force: true` always queries the portal.
+- Errors: `400` missing `ddlPlan`, `401` bad token, `409` refresh already in
+  progress for that plan, `502` portal/unexpected-empty/parse failure, `500`
+  persistence or internal failure.
+
+### `GET /api/scraper/status?plan=<code>`
+
+Returns the cache status: `lastSuccessAt`, `isStale`, `nextRefreshAt`,
+`cacheTtlHours` and `lastRun` (including `errorCode`/`errorMessage`). An unknown
+plan returns `404`.
+
+### `GET /api/catalog/plans` and `GET /api/catalog/offerings?plan=<code>`
+
+Public read endpoints for the active catalog. They return only `isActive`
+offerings with sessions formatted as `HH:MM`. The full contract lives in
+[`specs/001-scraper-horarios-cache/contracts/openapi.yaml`](../specs/001-scraper-horarios-cache/contracts/openapi.yaml).
 
 ## Configuration
 
@@ -129,6 +156,16 @@ Values in `constants.ts`:
 - `DEFAULT_BUTTON_VALUE` — fixed `btnConsultar` value sent on every POST.
 - `HORARIOS_TABLE_SELECTOR` — results grid selector.
 - `REQUEST_TIMEOUT_MS` — per-request timeout.
+
+Environment variables (see `apps/backend/.env.example`):
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `SCRAPER_ADMIN_TOKEN` | — | Bearer token for the admin endpoints. Missing/blank → `503`. |
+| `SCRAPER_CACHE_TTL_HOURS` | `24` | Hours a successful snapshot stays valid. |
+| `SCRAPER_REFRESH_ENABLED` | `true` | Enables the hourly scheduled refresh. |
+| `SCRAPER_RETRY_ATTEMPTS` | `3` | HTTP attempts per request (including the first). |
+| `SCRAPER_STALE_RUN_MINUTES` | `15` | Age after which a `RUNNING` run is considered orphaned. |
 
 ## Shared package
 
@@ -142,15 +179,27 @@ npm run build:shared
 
 ## Testing
 
-Unit tests cover the parser (token extraction, offering grouping, weekday
-sessions and time exceptions) and the service flow (GET → tokens → POST →
-parse, cookie reuse, and input validation).
+Unit tests cover the parser, the normalization mapper, retries, persistence
+(mocked), the scrape-run lifecycle, the scheduler, the admin guard, catalog
+formatting and error classification/mapping.
 
 ```bash
 npm test --workspace=backend
 ```
 
-## Out of scope
+E2E tests run against PostgreSQL and use a fake portal client, so they never call
+the real site:
 
-Caching of scraped data is intentionally not implemented yet; it is tracked as
-a follow-up for the MVP.
+```bash
+npm run test:e2e --workspace=backend
+```
+
+## Related docs and limitations
+
+- Persistence and cache semantics: [`database.md`](./database.md).
+- HTTP contract: [`specs/001-scraper-horarios-cache/contracts/openapi.yaml`](../specs/001-scraper-horarios-cache/contracts/openapi.yaml).
+- The admin bearer guard is temporary until US-02.9 (JWT).
+- The per-plan refresh lock is in-process; multiple backend instances would need
+  a database-level lock.
+- A scrape with zero offerings is treated as a failure and never empties the
+  catalog.
