@@ -239,7 +239,8 @@ persistence layer (Fase 4) and users are created by the Google OAuth callback
 | US-05 — schedule engine | **Pending**: catalog tables ready; algorithm pending |
 | US-06.1 — saved schedule CRUD | **Pending**: `SavedSchedule` tables ready; endpoints pending |
 
-Only US-01.2 is marked as completed in `.agent/us-01-scraper-horarios.md`.
+Only US-01.2 is marked as completed in
+[`specs/001-scraper-horarios-cache/spec.md`](../specs/001-scraper-horarios-cache/spec.md).
 The remaining subtasks are intentionally left unchecked until their logic is
 implemented and verified.
 
