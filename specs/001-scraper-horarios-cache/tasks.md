@@ -115,16 +115,16 @@ cada una sea implementable y verificable por separado.
 
 ### Tests for User Story 3
 
-- [ ] T029 [P] [US3] Extender `apps/backend/src/scraper/scrape-run.service.spec.ts` (fallando) con `getStatus(plan)`: `lastSuccessAt`, `isStale`, `nextRefreshAt`, TTL y `lastRun`.
-- [ ] T030 [P] [US3] Escribir los tests unitarios (fallando) de `apps/backend/src/scraper/scrape-error.spec.ts`: clasificación en `PORTAL_UNAVAILABLE`, `EMPTY_RESULT`, `PARSE_FAILED`, `PERSISTENCE_FAILED`, `ALREADY_RUNNING` y mapeo a HTTP.
-- [ ] T031 [P] [US3] Escribir el e2e de fallo/estado en `apps/backend/test/scrape-status.e2e-spec.ts`: corrida `FAILED`, catálogo intacto y `GET /api/scraper/status` con el error.
+- [x] T029 [P] [US3] Extender `apps/backend/src/scraper/scrape-run.service.spec.ts` (fallando) con `getStatus(plan)`: `lastSuccessAt`, `isStale`, `nextRefreshAt`, TTL y `lastRun`.
+- [x] T030 [P] [US3] Escribir los tests unitarios (fallando) de `apps/backend/src/scraper/scrape-error.spec.ts`: clasificación en `PORTAL_UNAVAILABLE`, `EMPTY_RESULT`, `PARSE_FAILED`, `PERSISTENCE_FAILED`, `ALREADY_RUNNING` y mapeo a HTTP.
+- [x] T031 [P] [US3] Escribir el e2e de fallo/estado en `apps/backend/test/scrape-status.e2e-spec.ts`: corrida `FAILED`, catálogo intacto y `GET /api/scraper/status` con el error.
 
 ### Implementation for User Story 3
 
-- [ ] T032 [US3] Implementar `apps/backend/src/scraper/scrape-error.ts` (`ScrapeError` + `normalizeScrapeError`) y el mapeo HTTP en el controller/filtro, hasta que T030 pase.
-- [ ] T033 [US3] Implementar `ScrapeRunService.getStatus(plan)` y `GET /api/scraper/status?plan=` en `apps/backend/src/scraper/scraper.controller.ts` (protegido por `ScraperAdminGuard`), hasta que T029 pase.
-- [ ] T034 [US3] Asegurar en `ScraperRefreshService` que `FAILED` y `EMPTY_RESULT` guarden `errorCode`/`errorMessage` y **nunca** desactiven ofertas; completar el logging estructurado (runId, plan, trigger, duración, conteos, error).
-- [ ] T035 [US3] Validar T031 en verde (fallo conserva catálogo, estado expone la corrida y `401` sin token).
+- [x] T032 [US3] Implementar `apps/backend/src/scraper/scrape-error.ts` (`ScrapeError` + `normalizeScrapeError`) y el mapeo HTTP en el controller/filtro, hasta que T030 pase.
+- [x] T033 [US3] Implementar `ScrapeRunService.getStatus(plan)` y `GET /api/scraper/status?plan=` en `apps/backend/src/scraper/scraper.controller.ts` (protegido por `ScraperAdminGuard`), hasta que T029 pase.
+- [x] T034 [US3] Asegurar en `ScraperRefreshService` que `FAILED` y `EMPTY_RESULT` guarden `errorCode`/`errorMessage` y **nunca** desactiven ofertas; completar el logging estructurado (runId, plan, trigger, duración, conteos, error).
+- [x] T035 [US3] Validar T031 en verde (fallo conserva catálogo, estado expone la corrida y `401` sin token).
 
 **Checkpoint**: las tres historias funcionan y son verificables por separado.
 

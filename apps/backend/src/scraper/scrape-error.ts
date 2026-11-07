@@ -1,4 +1,10 @@
 import type { ScrapeErrorCode } from '@course-grid/shared';
+import {
+  BadGatewayException,
+  ConflictException,
+  HttpException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import axios from 'axios';
 
 const KNOWN_CODES: readonly ScrapeErrorCode[] = [
@@ -47,10 +53,11 @@ export function parseErrorMessage(value: string | null): {
   }
 
   const code = match[1];
-  return {
-    code: isKnownCode(code) ? code : null,
-    message: match[2],
-  };
+  if (!isKnownCode(code)) {
+    return { code: null, message: value };
+  }
+
+  return { code, message: match[2] };
 }
 
 function isKnownCode(value: string): value is ScrapeErrorCode {
@@ -96,4 +103,29 @@ export function classifyScrapeError(error: unknown): {
     code: 'INTERNAL_ERROR',
     message: error instanceof Error ? error.message : String(error),
   };
+}
+
+const BAD_GATEWAY_CODES: ReadonlySet<ScrapeErrorCode> = new Set([
+  'PORTAL_UNAVAILABLE',
+  'EMPTY_RESULT',
+  'PARSE_FAILED',
+]);
+
+/** Maps a scraper failure to the HTTP exception the API should return. */
+export function toHttpException(error: unknown): HttpException {
+  if (error instanceof HttpException) {
+    return error;
+  }
+
+  if (error instanceof ScrapeError) {
+    if (error.code === 'ALREADY_RUNNING') {
+      return new ConflictException(error.message);
+    }
+    if (BAD_GATEWAY_CODES.has(error.code)) {
+      return new BadGatewayException(error.message);
+    }
+    return new InternalServerErrorException(error.message);
+  }
+
+  return new InternalServerErrorException('No se pudo actualizar el catálogo.');
 }

@@ -1,26 +1,32 @@
 import {
-  BadGatewayException,
   BadRequestException,
   Body,
-  ConflictException,
   Controller,
+  Get,
   HttpCode,
-  HttpException,
   HttpStatus,
-  InternalServerErrorException,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
-import type { ScrapeRunSummary } from '@course-grid/shared';
+import type {
+  ScrapeRunSummary,
+  ScrapeStatusResponse,
+} from '@course-grid/shared';
 import { ScrapeTrigger } from '../generated/prisma/client.js';
 import { RefreshCatalogDto } from './dto/refresh-catalog.dto.js';
+import { ScraperStatusQueryDto } from './dto/scraper-status-query.dto.js';
 import { ScraperAdminGuard } from './guards/scraper-admin.guard.js';
-import { ScrapeError } from './scrape-error.js';
+import { toHttpException } from './scrape-error.js';
+import { ScrapeRunService } from './scrape-run.service.js';
 import { ScraperRefreshService } from './scraper-refresh.service.js';
 
 @Controller('scraper')
 export class ScraperController {
-  constructor(private readonly refreshService: ScraperRefreshService) {}
+  constructor(
+    private readonly refreshService: ScraperRefreshService,
+    private readonly runs: ScrapeRunService,
+  ) {}
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
@@ -37,29 +43,20 @@ export class ScraperController {
         force: dto.force === true,
       });
     } catch (error) {
-      throw this.toHttpException(error);
+      throw toHttpException(error);
     }
   }
 
-  private toHttpException(error: unknown): HttpException {
-    if (error instanceof HttpException) {
-      return error;
+  @Get('status')
+  @UseGuards(ScraperAdminGuard)
+  getStatus(
+    @Query() query: ScraperStatusQueryDto,
+  ): Promise<ScrapeStatusResponse> {
+    const planCode = query.plan?.trim();
+    if (!planCode) {
+      throw new BadRequestException('El parámetro plan es obligatorio.');
     }
 
-    if (error instanceof ScrapeError) {
-      switch (error.code) {
-        case 'ALREADY_RUNNING':
-          return new ConflictException(error.message);
-        case 'PORTAL_UNAVAILABLE':
-        case 'EMPTY_RESULT':
-          return new BadGatewayException(error.message);
-        default:
-          return new InternalServerErrorException(error.message);
-      }
-    }
-
-    return new InternalServerErrorException(
-      'No se pudo actualizar el catálogo.',
-    );
+    return this.runs.getStatus(planCode);
   }
 }

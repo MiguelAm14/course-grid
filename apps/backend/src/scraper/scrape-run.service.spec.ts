@@ -1,3 +1,5 @@
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ScrapeStatus, ScrapeTrigger } from '../generated/prisma/client.js';
 import type { ScrapeRun } from '../generated/prisma/client.js';
@@ -23,7 +25,7 @@ function run(overrides: Partial<ScrapeRun> = {}): ScrapeRun {
 
 describe('ScrapeRunService', () => {
   const prisma = {
-    academicPlan: { upsert: vi.fn() },
+    academicPlan: { upsert: vi.fn(), findUnique: vi.fn() },
     scrapeRun: {
       create: vi.fn(),
       findFirst: vi.fn(),
@@ -36,7 +38,10 @@ describe('ScrapeRunService', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    service = new ScrapeRunService(prisma as unknown as PrismaService);
+    service = new ScrapeRunService(
+      prisma as unknown as PrismaService,
+      new ConfigService({ SCRAPER_CACHE_TTL_HOURS: '24' }),
+    );
   });
 
   describe('ensurePlan', () => {
@@ -191,5 +196,87 @@ describe('ScrapeRunService', () => {
 
     expect(summary.errorCode).toBe('PORTAL_UNAVAILABLE');
     expect(summary.errorMessage).toBe('timeout');
+  });
+
+  describe('getStatus', () => {
+    it('returns fresh cache metadata and the latest run', async () => {
+      const startedAt = new Date();
+      prisma.academicPlan.findUnique.mockResolvedValue({
+        id: 'plan-1',
+        code: 'a',
+      });
+      prisma.scrapeRun.findFirst
+        .mockResolvedValueOnce({ startedAt })
+        .mockResolvedValueOnce(run({ startedAt, finishedAt: startedAt }));
+
+      const status = await service.getStatus(' a ');
+
+      expect(status).toEqual({
+        plan: 'a',
+        lastSuccessAt: startedAt.toISOString(),
+        isStale: false,
+        nextRefreshAt: new Date(
+          startedAt.getTime() + 24 * 3_600_000,
+        ).toISOString(),
+        cacheTtlHours: 24,
+        lastRun: expect.objectContaining({
+          runId: 'run-1',
+          status: 'SUCCESS',
+          cached: false,
+        }),
+      });
+    });
+
+    it('marks the cache stale when there is no successful run', async () => {
+      prisma.academicPlan.findUnique.mockResolvedValue({
+        id: 'plan-1',
+        code: 'a',
+      });
+      prisma.scrapeRun.findFirst.mockResolvedValue(null);
+
+      const status = await service.getStatus('a');
+
+      expect(status).toMatchObject({
+        plan: 'a',
+        lastSuccessAt: null,
+        isStale: true,
+        nextRefreshAt: null,
+        cacheTtlHours: 24,
+        lastRun: null,
+      });
+    });
+
+    it('treats a run older than the TTL as stale', async () => {
+      prisma.academicPlan.findUnique.mockResolvedValue({
+        id: 'plan-1',
+        code: 'a',
+      });
+      prisma.scrapeRun.findFirst
+        .mockResolvedValueOnce({
+          startedAt: new Date(Date.now() - 48 * 3_600_000),
+        })
+        .mockResolvedValueOnce(null);
+
+      const status = await service.getStatus('a');
+
+      expect(status.isStale).toBe(true);
+      expect(status.lastSuccessAt).not.toBeNull();
+      expect(status.nextRefreshAt).not.toBeNull();
+    });
+
+    it('rejects an unknown plan', async () => {
+      prisma.academicPlan.findUnique.mockResolvedValue(null);
+
+      await expect(service.getStatus('nope')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+
+    it('rejects a blank plan before querying', async () => {
+      await expect(service.getStatus('  ')).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(prisma.academicPlan.findUnique).not.toHaveBeenCalled();
+    });
   });
 });
