@@ -1,10 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import axios, { type AxiosInstance, type AxiosResponse } from 'axios';
+import { withRetry } from '../common/with-retry.js';
 import {
   BROWSER_ACCEPT,
   BROWSER_USER_AGENT,
   REQUEST_TIMEOUT_MS,
 } from './constants.js';
+import { loadScraperConfig } from './scraper.config.js';
 
 /** In-memory cookie store kept for a single scrape (GET -> POST) exchange. */
 export type CookieJar = Map<string, string>;
@@ -17,12 +20,15 @@ export interface ScrapeResponse {
 /**
  * Thin axios wrapper for ASP.NET Web Forms. It is stateless: the cookie jar is
  * passed in by the caller so concurrent scrapes never share session state.
+ * Transient failures are retried with exponential backoff.
  */
 @Injectable()
 export class AspNetFormClient {
   private readonly http: AxiosInstance;
+  private readonly retryAttempts: number;
+  private readonly logger = new Logger(AspNetFormClient.name);
 
-  constructor() {
+  constructor(config: ConfigService) {
     this.http = axios.create({
       timeout: REQUEST_TIMEOUT_MS,
       responseType: 'text',
@@ -33,15 +39,19 @@ export class AspNetFormClient {
         'Accept-Language': 'es-MX,es;q=0.9,en;q=0.8',
       },
     });
+
+    this.retryAttempts = loadScraperConfig(config).retryAttempts;
   }
 
   async get(
     url: string,
     cookies: CookieJar = new Map(),
   ): Promise<ScrapeResponse> {
-    const response = await this.http.get<string>(url, {
-      headers: this.cookieHeader(cookies),
-    });
+    const response = await this.retry(() =>
+      this.http.get<string>(url, {
+        headers: this.cookieHeader(cookies),
+      }),
+    );
     this.absorbCookies(response, cookies);
     return { html: response.data, cookies };
   }
@@ -52,16 +62,30 @@ export class AspNetFormClient {
     cookies: CookieJar = new Map(),
   ): Promise<ScrapeResponse> {
     const body = new URLSearchParams(form).toString();
-    const response = await this.http.post<string>(url, body, {
-      headers: {
-        ...this.cookieHeader(cookies),
-        'Content-Type': 'application/x-www-form-urlencoded',
-        Referer: url,
-        Origin: new URL(url).origin,
-      },
-    });
+    const response = await this.retry(() =>
+      this.http.post<string>(url, body, {
+        headers: {
+          ...this.cookieHeader(cookies),
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Referer: url,
+          Origin: new URL(url).origin,
+        },
+      }),
+    );
     this.absorbCookies(response, cookies);
     return { html: response.data, cookies };
+  }
+
+  private retry<T>(operation: () => Promise<T>): Promise<T> {
+    return withRetry(operation, {
+      attempts: this.retryAttempts,
+      onRetry: ({ attempt, delayMs }) => {
+        this.logger.warn(
+          `Transient scraper failure; retrying in ${delayMs} ms ` +
+            `(attempt ${attempt + 1}/${this.retryAttempts})`,
+        );
+      },
+    });
   }
 
   private cookieHeader(cookies: CookieJar): Record<string, string> {
