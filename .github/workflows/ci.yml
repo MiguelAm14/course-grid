@@ -70,6 +70,9 @@ jobs:
       - name: Test backend
         run: npm test --workspace=backend
 
+      - name: Test backend (e2e)
+        run: npm run test:e2e --workspace=backend
+
   frontend:
     name: Frontend
     runs-on: ubuntu-latest

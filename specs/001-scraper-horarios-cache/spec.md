@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-06
 
-**Status**: In Progress
+**Status**: Done
 
 **Input**: Migrado de `.agent/us-01-scraper-horarios.md` — GitHub issue [#4](https://github.com/MiguelAm14/course-grid/issues/4)
 
@@ -189,6 +189,10 @@ siguiente actualización exitosa vuelve a dejar el catálogo al día.
 - **GitHub issue**: [#4](https://github.com/MiguelAm14/course-grid/issues/4)
 - **Épica**: 1 — Extracción de Datos y Autenticación ([#3](https://github.com/MiguelAm14/course-grid/issues/3))
 - **Project**: [Course Grid #1](https://github.com/users/MiguelAm14/projects/1)
+- **Implementación**: PRs [#16](https://github.com/MiguelAm14/course-grid/pull/16),
+  [#17](https://github.com/MiguelAm14/course-grid/pull/17),
+  [#18](https://github.com/MiguelAm14/course-grid/pull/18) y
+  [#19](https://github.com/MiguelAm14/course-grid/pull/19).
 - **Depende de**: configuración de base de datos.
 - **Bloquea a**: US-03 (avance de materias), US-04 (filtros) y US-05 (motor de
   horarios), que consumen el catálogo.
@@ -199,7 +203,7 @@ siguiente actualización exitosa vuelve a dejar el catálogo al día.
 | --- | --- | --- |
 | US-01.1 | Script de scraping dentro de un servicio del backend | Hecho — verificado el 2026-10-17 con 36 ofertas |
 | US-01.2 | Esquema relacional del catálogo académico | Hecho — `prisma/schema.prisma` + migración inicial |
-| US-01.3 | Evitar duplicados al actualizar la caché | Parcial — constraint único creado; upsert pendiente |
-| US-01.4 | Política de caché sobre PostgreSQL (última corrida exitosa) | Pendiente |
-| US-01.5 | Manejo de errores y reintentos del scraping | Pendiente |
-| US-01.6 | Logs detallados de cada operación de scraping | Parcial — tabla `ScrapeRun` lista; logging pendiente |
+| US-01.3 | Evitar duplicados al actualizar la caché | Hecho — upsert transaccional y soft delete |
+| US-01.4 | Política de caché sobre PostgreSQL (última corrida exitosa) | Hecho — TTL de 24 h y scheduler horario |
+| US-01.5 | Manejo de errores y reintentos del scraping | Hecho — backoff exponencial y errores clasificados |
+| US-01.6 | Logs detallados de cada operación de scraping | Hecho — `ScrapeRun` y logs estructurados |
