@@ -1,22 +1,36 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type {
   ScrapeErrorCode,
   ScrapeRunCounts,
   ScrapeRunSummary,
+  ScrapeStatusResponse,
 } from '@course-grid/shared';
 import { ScrapeStatus, ScrapeTrigger } from '../generated/prisma/client.js';
 import type { ScrapeRun } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
+  isCacheStale,
+  nextRefreshAt as computeNextRefreshAt,
+} from './cache-policy.js';
+import {
   formatErrorMessage,
   parseErrorMessage,
   ScrapeError,
 } from './scrape-error.js';
+import { loadScraperConfig } from './scraper.config.js';
 
 /** Creates and closes `ScrapeRun` rows and reads cache metadata. */
 @Injectable()
 export class ScrapeRunService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
+  ) {}
 
   /** Finds or creates the academic plan for a `ddlPlan` code. */
   async ensurePlan(planCode: string): Promise<{ id: string; code: string }> {
@@ -116,6 +130,39 @@ export class ScrapeRunService {
       where: { planId },
       orderBy: { startedAt: 'desc' },
     });
+  }
+
+  /** Cache status of a plan, including its most recent run. */
+  async getStatus(planCode: string): Promise<ScrapeStatusResponse> {
+    const code = planCode?.trim();
+    if (!code) {
+      throw new BadRequestException('El parámetro plan es obligatorio.');
+    }
+
+    const plan = await this.prisma.academicPlan.findUnique({
+      where: { code },
+      select: { id: true, code: true },
+    });
+
+    if (!plan) {
+      throw new NotFoundException(`El plan "${code}" no existe.`);
+    }
+
+    const settings = loadScraperConfig(this.config);
+    const [lastSuccessAt, lastRun] = await Promise.all([
+      this.latestSuccessAt(plan.id),
+      this.latestRun(plan.id),
+    ]);
+    const next = computeNextRefreshAt(lastSuccessAt, settings.cacheTtlHours);
+
+    return {
+      plan: plan.code,
+      lastSuccessAt: lastSuccessAt?.toISOString() ?? null,
+      isStale: isCacheStale(lastSuccessAt, settings.cacheTtlHours),
+      nextRefreshAt: next?.toISOString() ?? null,
+      cacheTtlHours: settings.cacheTtlHours,
+      lastRun: lastRun ? this.toSummary(lastRun, plan.code, false) : null,
+    };
   }
 
   /** Marks orphaned RUNNING runs as failed. Returns how many were recovered. */

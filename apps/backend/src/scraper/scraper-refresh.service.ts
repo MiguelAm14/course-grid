@@ -137,7 +137,8 @@ export class ScraperRefreshService {
       finishedRun = await this.runs.finishSuccess(runId, counts);
 
       this.logger.log(
-        `Scrape ${runId} succeeded in ${Date.now() - startedAt} ms: ` +
+        `Scrape ${runId} (${options.triggeredBy}) succeeded in ` +
+          `${Date.now() - startedAt} ms: ` +
           `${counts.offeringsFound} found, ${counts.offeringsNew} new, ` +
           `${counts.offeringsUpdated} updated, ` +
           `${counts.offeringsDeactivated} deactivated`,
@@ -154,8 +155,8 @@ export class ScraperRefreshService {
       }
 
       this.logger.error(
-        `Scrape ${runId} failed for plan ${plan.code} in ` +
-          `${Date.now() - startedAt} ms: ${code} - ${message}`,
+        `Scrape ${runId} (${options.triggeredBy}) failed for plan ` +
+          `${plan.code} in ${Date.now() - startedAt} ms: ${code} - ${message}`,
       );
 
       throw error instanceof ScrapeError
