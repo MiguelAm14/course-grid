@@ -92,16 +92,16 @@ cada una sea implementable y verificable por separado.
 
 ### Tests for User Story 2
 
-- [ ] T022 [P] [US2] Escribir los tests unitarios (fallando) de `apps/backend/src/scraper/guards/scraper-admin.guard.spec.ts`: token válido, ausente, inválido y variable de entorno no configurada (`503`).
-- [ ] T023 [P] [US2] Escribir los tests unitarios (fallando) del lock por plan y la recuperación de corridas huérfanas en `apps/backend/src/scraper/scraper-refresh.service.spec.ts`.
-- [ ] T024 [P] [US2] Escribir el e2e de autorización/`force`/`409` en `apps/backend/test/scraper-refresh.e2e-spec.ts` usando el doble del portal.
+- [x] T022 [P] [US2] Escribir los tests unitarios (fallando) de `apps/backend/src/scraper/guards/scraper-admin.guard.spec.ts`: token válido, ausente, inválido y variable de entorno no configurada (`503`).
+- [x] T023 [P] [US2] Escribir los tests unitarios (fallando) del lock por plan y la recuperación de corridas huérfanas en `apps/backend/src/scraper/scraper-refresh.service.spec.ts`.
+- [x] T024 [P] [US2] Escribir el e2e de autorización/`force`/`409` en `apps/backend/test/scraper-refresh.e2e-spec.ts` usando el doble del portal.
 
 ### Implementation for User Story 2
 
-- [ ] T025 [US2] Implementar `ScraperAdminGuard` en `apps/backend/src/scraper/guards/scraper-admin.guard.ts` con `Authorization: Bearer <token>`, `crypto.timingSafeEqual` y fail-closed (`503` si falta `SCRAPER_ADMIN_TOKEN`), hasta que T022 pase.
-- [ ] T026 [US2] Implementar el bloqueo por plan (`Set<string>`) y la recuperación de corridas `RUNNING` con más de `SCRAPER_STALE_RUN_MINUTES` en `ScraperRefreshService`, hasta que T023 pase.
-- [ ] T027 [US2] Actualizar `apps/backend/src/scraper/scraper.controller.ts`: aplicar `ScraperAdminGuard` a `POST /scraper/refresh`, aceptar `force`, devolver `ScrapeRunSummary` (o la última corrida con `cached=true` si el TTL sigue vigente) y mapear `ALREADY_RUNNING` a `409`.
-- [ ] T028 [US2] Validar T024 en verde (auth `401`/`503`, `force`, `409`).
+- [x] T025 [US2] Implementar `ScraperAdminGuard` en `apps/backend/src/scraper/guards/scraper-admin.guard.ts` con `Authorization: Bearer <token>`, `crypto.timingSafeEqual` y fail-closed (`503` si falta `SCRAPER_ADMIN_TOKEN`), hasta que T022 pase.
+- [x] T026 [US2] Implementar el bloqueo por plan (`Set<string>`) y la recuperación de corridas `RUNNING` con más de `SCRAPER_STALE_RUN_MINUTES` en `ScraperRefreshService`, hasta que T023 pase.
+- [x] T027 [US2] Actualizar `apps/backend/src/scraper/scraper.controller.ts`: aplicar `ScraperAdminGuard` a `POST /scraper/refresh`, aceptar `force`, devolver `ScrapeRunSummary` (o la última corrida con `cached=true` si el TTL sigue vigente) y mapear `ALREADY_RUNNING` a `409`.
+- [x] T028 [US2] Validar T024 en verde (auth `401`/`503`, `force`, `409`).
 
 **Checkpoint**: US1 + US2 funcionan de forma independiente.
 
