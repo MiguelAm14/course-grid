@@ -54,6 +54,10 @@ coverage/
 ### Prisma ###
 apps/backend/src/generated/prisma/
 
+### Python ###
+__pycache__/
+*.py[cod]
+
 ### React ###
 node_modules/
 build/

@@ -22,6 +22,14 @@ course-grid/
 - **`apps/frontend`** — React + Vite. The user interface.
 - **`packages/shared`** — Shared TypeScript contracts between backend and frontend.
 
+## Specs and Documentation
+
+- **Feature specs** — [`specs/`](specs/README.md), written with
+  [Spec Kit](https://github.com/github/spec-kit). The project constitution lives
+  in [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
+- **Database** — [docs/database.md](docs/database.md).
+- **Web scraper** — [docs/web-scraper.md](docs/web-scraper.md).
+
 ## Requirements
 
 - Node.js 20.19+, 22.12+ or 24+ (Prisma 7 requirement)
