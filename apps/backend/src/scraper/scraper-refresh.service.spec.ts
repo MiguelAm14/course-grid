@@ -218,4 +218,92 @@ describe('ScraperRefreshService', () => {
       ScrapeTrigger.MANUAL,
     );
   });
+
+  it('rejects a concurrent refresh for the same plan with ALREADY_RUNNING', async () => {
+    let release!: (value: CourseOffering[]) => void;
+    scraper.consultar.mockImplementationOnce(
+      () =>
+        new Promise<CourseOffering[]>((resolve) => {
+          release = resolve;
+        }),
+    );
+
+    const first = service.refresh('a', {
+      triggeredBy: ScrapeTrigger.MANUAL,
+    });
+
+    await vi.waitFor(() =>
+      expect(runs.startRunForPlan).toHaveBeenCalledTimes(1),
+    );
+
+    await expect(
+      service.refresh('a', { triggeredBy: ScrapeTrigger.MANUAL }),
+    ).rejects.toMatchObject({ code: 'ALREADY_RUNNING' });
+
+    release([rawOffering()]);
+    await expect(first).resolves.toBe(summary);
+    expect(runs.startRunForPlan).toHaveBeenCalledTimes(1);
+  });
+
+  it('releases the lock after a failed refresh', async () => {
+    scraper.consultar.mockRejectedValueOnce(
+      Object.assign(new Error('timeout'), {
+        isAxiosError: true,
+        code: 'ETIMEDOUT',
+      }),
+    );
+
+    await expect(
+      service.refresh('a', { triggeredBy: ScrapeTrigger.MANUAL }),
+    ).rejects.toBeInstanceOf(ScrapeError);
+
+    await expect(
+      service.refresh('a', { triggeredBy: ScrapeTrigger.MANUAL }),
+    ).resolves.toBe(summary);
+
+    expect(runs.startRunForPlan).toHaveBeenCalledTimes(2);
+  });
+
+  it('releases the lock after a successful refresh', async () => {
+    await service.refresh('a', { triggeredBy: ScrapeTrigger.MANUAL });
+    await service.refresh('a', { triggeredBy: ScrapeTrigger.MANUAL });
+
+    expect(runs.startRunForPlan).toHaveBeenCalledTimes(2);
+  });
+
+  it('allows different plans to refresh concurrently', async () => {
+    runs.ensurePlan.mockImplementation(async (code: string) => ({
+      id: `plan-${code}`,
+      code,
+    }));
+
+    let release!: (value: CourseOffering[]) => void;
+    scraper.consultar
+      .mockImplementationOnce(
+        () =>
+          new Promise<CourseOffering[]>((resolve) => {
+            release = resolve;
+          }),
+      )
+      .mockResolvedValueOnce([rawOffering()]);
+
+    const first = service.refresh('a', {
+      triggeredBy: ScrapeTrigger.MANUAL,
+    });
+
+    await vi.waitFor(() =>
+      expect(runs.startRunForPlan).toHaveBeenCalledWith(
+        'plan-a',
+        ScrapeTrigger.MANUAL,
+      ),
+    );
+
+    const second = service.refresh('b', {
+      triggeredBy: ScrapeTrigger.MANUAL,
+    });
+    await expect(second).resolves.toBe(summary);
+
+    release([rawOffering()]);
+    await expect(first).resolves.toBe(summary);
+  });
 });

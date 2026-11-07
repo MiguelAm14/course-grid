@@ -1,0 +1,303 @@
+import 'dotenv/config';
+
+import type { INestApplication } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PrismaModule } from '../src/prisma/prisma.module.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
+import { AspNetFormClient } from '../src/scraper/aspnet-form.client.js';
+import { ScraperModule } from '../src/scraper/scraper.module.js';
+import {
+  buildPortalResultsHtml,
+  createPortalClientDouble,
+  type PortalClientDouble,
+} from './fixtures/portal.fixture.js';
+
+const hasDatabase = Boolean(process.env.DATABASE_URL);
+const describeDb = hasDatabase ? describe : describe.skip;
+
+const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+const planCode = `e2e-refresh-${suffix}`;
+const concurrentPlanCode = `e2e-refresh-concurrent-${suffix}`;
+const clave = `REF-${suffix}`;
+const concurrentClave = `REF-C-${suffix}`;
+const professorName = `Profesor Refresh ${suffix}`;
+const concurrentProfessorName = `Profesor Refresh C ${suffix}`;
+
+function resultsFor(
+  subjectCode: string,
+  professor: string,
+  materia: string,
+): string {
+  return buildPortalResultsHtml([
+    {
+      clave: subjectCode,
+      seccion: 'A',
+      materia,
+      profesor: professor,
+      sessions: [
+        {
+          dia: 'Lunes',
+          inicio: '09:00',
+          fin: '10:00',
+          salon: 'A-1',
+        },
+        {
+          dia: 'Miércoles',
+          inicio: '09:00',
+          fin: '10:00',
+          salon: 'A-2',
+        },
+      ],
+    },
+  ]);
+}
+
+describeDb('Scraper refresh API (e2e)', () => {
+  let app: INestApplication<App>;
+  let prisma: PrismaService;
+  let portal: PortalClientDouble;
+
+  async function cleanupPlan(code: string, professor: string): Promise<void> {
+    const plan = await prisma.academicPlan.findUnique({
+      where: { code },
+      select: { id: true },
+    });
+
+    if (plan) {
+      const offerings = await prisma.courseOffering.findMany({
+        where: { subject: { planId: plan.id } },
+        select: { id: true },
+      });
+      const ids = offerings.map((item) => item.id);
+
+      if (ids.length > 0) {
+        await prisma.savedScheduleItem.deleteMany({
+          where: { offeringId: { in: ids } },
+        });
+        await prisma.classSession.deleteMany({
+          where: { offeringId: { in: ids } },
+        });
+        await prisma.courseOffering.deleteMany({ where: { id: { in: ids } } });
+      }
+
+      await prisma.subject.deleteMany({ where: { planId: plan.id } });
+      await prisma.scrapeRun.deleteMany({ where: { planId: plan.id } });
+      await prisma.academicPlan.delete({ where: { id: plan.id } });
+    }
+
+    await prisma.professor.deleteMany({ where: { name: professor } });
+  }
+
+  async function cleanup(): Promise<void> {
+    await cleanupPlan(planCode, professorName);
+    await cleanupPlan(concurrentPlanCode, concurrentProfessorName);
+  }
+
+  beforeAll(async () => {
+    portal = createPortalClientDouble(
+      resultsFor(clave, professorName, 'Materia Refresh'),
+    );
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        ConfigModule.forRoot({
+          isGlobal: true,
+          ignoreEnvFile: true,
+          load: [
+            () => ({
+              SCRAPER_ADMIN_TOKEN: 'test-admin-token',
+              SCRAPER_CACHE_TTL_HOURS: '24',
+              SCRAPER_STALE_RUN_MINUTES: '15',
+              SCRAPER_RETRY_ATTEMPTS: '1',
+            }),
+          ],
+        }),
+        PrismaModule,
+        ScraperModule,
+      ],
+    })
+      .overrideProvider(AspNetFormClient)
+      .useValue(portal)
+      .compile();
+
+    app = moduleRef.createNestApplication();
+    app.setGlobalPrefix('api');
+    await app.init();
+    prisma = app.get(PrismaService);
+
+    await cleanup();
+  }, 45_000);
+
+  afterAll(async () => {
+    await cleanup();
+    await app.close();
+  }, 45_000);
+
+  it('rejects a refresh without an admin token', async () => {
+    await request(app.getHttpServer())
+      .post('/api/scraper/refresh')
+      .send({ ddlPlan: planCode })
+      .expect(401);
+  });
+
+  it('rejects a refresh with a wrong admin token', async () => {
+    await request(app.getHttpServer())
+      .post('/api/scraper/refresh')
+      .set('Authorization', 'Bearer wrong-token')
+      .send({ ddlPlan: planCode })
+      .expect(401);
+  });
+
+  it('persists the catalog on the first manual refresh', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/scraper/refresh')
+      .set('Authorization', 'Bearer test-admin-token')
+      .send({ ddlPlan: planCode })
+      .expect(200);
+
+    expect(response.body).toMatchObject({
+      plan: planCode,
+      status: 'SUCCESS',
+      triggeredBy: 'MANUAL',
+      cached: false,
+      counts: {
+        offeringsFound: 1,
+        offeringsNew: 1,
+        offeringsUpdated: 0,
+        offeringsDeactivated: 0,
+      },
+    });
+
+    const plan = await prisma.academicPlan.findUniqueOrThrow({
+      where: { code: planCode },
+      select: { id: true },
+    });
+    const offerings = await prisma.courseOffering.findMany({
+      where: { subject: { planId: plan.id } },
+      include: { sessions: true, subject: true },
+    });
+
+    expect(offerings).toHaveLength(1);
+    expect(offerings[0].isActive).toBe(true);
+    expect(offerings[0].subject.code).toBe(clave);
+    expect(offerings[0].sessions).toHaveLength(2);
+    expect(offerings[0].sessions.map((item) => item.startMin)).toEqual([
+      540, 540,
+    ]);
+  });
+
+  it('returns the cached run within the TTL when force is false', async () => {
+    const first = await request(app.getHttpServer())
+      .post('/api/scraper/refresh')
+      .set('Authorization', 'Bearer test-admin-token')
+      .send({ ddlPlan: planCode })
+      .expect(200);
+
+    const second = await request(app.getHttpServer())
+      .post('/api/scraper/refresh')
+      .set('Authorization', 'Bearer test-admin-token')
+      .send({ ddlPlan: planCode })
+      .expect(200);
+
+    expect(second.body.cached).toBe(true);
+    expect(second.body.runId).toBe(first.body.runId);
+
+    const plan = await prisma.academicPlan.findUniqueOrThrow({
+      where: { code: planCode },
+      select: { id: true },
+    });
+    expect(await prisma.scrapeRun.count({ where: { planId: plan.id } })).toBe(
+      1,
+    );
+  });
+
+  it('creates a new run when force is true', async () => {
+    const forced = await request(app.getHttpServer())
+      .post('/api/scraper/refresh')
+      .set('Authorization', 'Bearer test-admin-token')
+      .send({ ddlPlan: planCode, force: true })
+      .expect(200);
+
+    expect(forced.body.cached).toBe(false);
+    expect(forced.body.counts).toMatchObject({
+      offeringsFound: 1,
+      offeringsNew: 0,
+      offeringsUpdated: 1,
+      offeringsDeactivated: 0,
+    });
+
+    const plan = await prisma.academicPlan.findUniqueOrThrow({
+      where: { code: planCode },
+      select: { id: true },
+    });
+    expect(await prisma.scrapeRun.count({ where: { planId: plan.id } })).toBe(
+      2,
+    );
+  });
+
+  it('rejects a refresh without ddlPlan', async () => {
+    await request(app.getHttpServer())
+      .post('/api/scraper/refresh')
+      .set('Authorization', 'Bearer test-admin-token')
+      .send({ force: true })
+      .expect(400);
+  });
+
+  it('returns 409 when the same plan is already refreshing', async () => {
+    const concurrentHtml = resultsFor(
+      concurrentClave,
+      concurrentProfessorName,
+      'Materia Concurrente',
+    );
+
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    let postStarted!: () => void;
+    const started = new Promise<void>((resolve) => {
+      postStarted = resolve;
+    });
+
+    portal.postForm.mockImplementationOnce(async () => {
+      postStarted();
+      await gate;
+      return { html: concurrentHtml, cookies: new Map() };
+    });
+
+    const callsBefore = portal.postForm.mock.calls.length;
+
+    const first = request(app.getHttpServer())
+      .post('/api/scraper/refresh')
+      .set('Authorization', 'Bearer test-admin-token')
+      .send({ ddlPlan: concurrentPlanCode, force: true })
+      .then((response) => response);
+
+    await started;
+
+    await request(app.getHttpServer())
+      .post('/api/scraper/refresh')
+      .set('Authorization', 'Bearer test-admin-token')
+      .send({ ddlPlan: concurrentPlanCode, force: true })
+      .expect(409);
+
+    release();
+    const firstResponse = await first;
+    expect(firstResponse.status).toBe(200);
+
+    expect(portal.postForm.mock.calls.length).toBe(callsBefore + 1);
+
+    const plan = await prisma.academicPlan.findUniqueOrThrow({
+      where: { code: concurrentPlanCode },
+      select: { id: true },
+    });
+    expect(await prisma.scrapeRun.count({ where: { planId: plan.id } })).toBe(
+      1,
+    );
+  }, 20_000);
+});
