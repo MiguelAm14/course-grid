@@ -237,6 +237,7 @@ components:
             - PERSISTENCE_FAILED
             - ALREADY_RUNNING
             - STALE_RUN_RECOVERED
+            - INTERNAL_ERROR
             - null
         errorMessage:
           type: [string, 'null']

@@ -100,7 +100,7 @@ Cada decisión incluye la alternativa evaluada y el motivo del descarte.
   acotado. Reintenta timeouts, errores de red, HTTP 429 y 5xx. No reintenta 4xx ni
   errores de parseo/validación. Los errores se clasifican en `ScrapeError`:
   `PORTAL_UNAVAILABLE`, `EMPTY_RESULT`, `PARSE_FAILED`, `PERSISTENCE_FAILED`,
-  `ALREADY_RUNNING`.
+  `ALREADY_RUNNING`, `STALE_RUN_RECOVERED`, `INTERNAL_ERROR`.
 - **Rationale**: el portal institucional es inestable; reintentar sin dependencias
   nuevas mantiene el transporte simple y testeable.
 - **Alternatives considered**:
@@ -201,3 +201,16 @@ Cada decisión incluye la alternativa evaluada y el motivo del descarte.
   mantener el cliente de pruebas existente.
 - **Alternatives considered**: renombrar a `plan`: rompe el contrato sin aportar
   valor; se puede aliasar en el DTO si más adelante se necesita.
+
+## R15. Persistencia del código de error sin migración
+
+- **Decision**: `ScrapeRun` no tiene columna `errorCode`. El código se serializa
+  como prefijo legible en `errorMessage` (`EMPTY_RESULT: El portal no devolvió…`)
+  y se parsea al construir la respuesta de estado.
+- **Rationale**: evita una migración por un dato derivable y mantiene el mensaje
+  legible en la base y en los logs. El contrato HTTP sigue exponiendo
+  `errorCode` por separado.
+- **Alternatives considered**:
+  - Agregar una columna `errorCode`: más limpio para filtrar por código, pero
+    innecesario para el MVP; puede hacerse en US-03 si aparece esa necesidad.
+  - Guardar JSON en `errorMessage`: menos legible en consultas manuales.

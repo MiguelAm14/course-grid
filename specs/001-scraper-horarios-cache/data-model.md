@@ -101,6 +101,8 @@ validación y las transiciones de estado que implementa la feature.
   tempranos.
 - Una corrida `RUNNING` con más de 15 min se marca `FAILED`
   (`STALE_RUN_RECOVERED`) antes de iniciar una nueva.
+- El código de error se guarda como prefijo de `errorMessage`
+  (`CODIGO: mensaje`); no hay columna dedicada en el esquema.
 - La última `SUCCESS` define la vigencia del catálogo.
 
 ### `CourseOffering`

@@ -22,7 +22,8 @@ export type ScrapeErrorCode =
   | 'PARSE_FAILED'
   | 'PERSISTENCE_FAILED'
   | 'ALREADY_RUNNING'
-  | 'STALE_RUN_RECOVERED';
+  | 'STALE_RUN_RECOVERED'
+  | 'INTERNAL_ERROR';
 
 /** Conteos de una corrida. */
 export interface ScrapeRunCounts {
@@ -92,6 +93,9 @@ export interface CatalogOfferingsResponse {
   días siguen en español.
 - `ScrapeRunSummary.errorCode` es `null` en corridas exitosas y en la respuesta
   cacheada.
+- El código de error se persiste como prefijo de `ScrapeRun.errorMessage`
+  (`CODIGO: mensaje`) y se parsea al exponer el estado; el esquema no tiene una
+  columna dedicada.
 - No se exponen IDs internos de `Subject`, `Professor` ni `ScrapeRun` más allá de
   `runId` y el `id` de la oferta (necesario para guardar horarios en US-06).
 - Los endpoints de escritura/estado no se consumen desde el frontend en este MVP;
