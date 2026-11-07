@@ -4,6 +4,7 @@ import { CatalogPersistenceService } from './catalog-persistence.service.js';
 import { HorariosHtmlParser } from './horarios-html.parser.js';
 import { HorariosScraperService } from './horarios-scraper.service.js';
 import { ScrapeRunService } from './scrape-run.service.js';
+import { ScrapeSchedulerService } from './scrape-scheduler.service.js';
 import { ScraperController } from './scraper.controller.js';
 import { ScraperRefreshService } from './scraper-refresh.service.js';
 
@@ -16,6 +17,7 @@ import { ScraperRefreshService } from './scraper-refresh.service.js';
     ScrapeRunService,
     CatalogPersistenceService,
     ScraperRefreshService,
+    ScrapeSchedulerService,
   ],
   exports: [HorariosScraperService, ScrapeRunService, ScraperRefreshService],
 })
