@@ -1,0 +1,194 @@
+openapi: 3.1.0
+info:
+  title: Course Grid — Authentication API
+  version: 1.0.0
+  description: |
+    Contrato HTTP de US-02. El prefijo `/api` se aplica globalmente en `main.ts`.
+
+    La sesión se transporta en la cookie `cg_session` (`HttpOnly`, `SameSite=Lax`,
+    `Secure` en producción). Los endpoints privados aceptan también
+    `Authorization: Bearer <jwt>` para pruebas, `curl` y herramientas.
+
+    Los endpoints de scraper definidos en `specs/001-scraper-horarios-cache`
+    (`POST /scraper/refresh`, `GET /scraper/status`) conservan su contrato de
+    negocio pero cambian su seguridad: dejan de usar `SCRAPER_ADMIN_TOKEN` y pasan
+    a exigir sesión JWT (`cookie` o `Bearer`) más un correo incluido en
+    `SCRAPER_ADMIN_EMAILS`. El catálogo (`/catalog/*`) sigue siendo público.
+
+servers:
+  - url: http://localhost:3000/api
+    description: Desarrollo local
+  - url: https://{host}/api
+    description: Producción
+    variables:
+      host:
+        default: example.com
+
+tags:
+  - name: Auth
+    description: Inicio y cierre de sesión con Google
+
+paths:
+  /auth/google:
+    get:
+      tags: [Auth]
+      summary: Inicia el flujo de autorización de Google
+      description: |
+        Genera un `state` aleatorio, lo guarda en la cookie `cg_oauth_state`
+        (`HttpOnly`, 5 minutos) y redirige a Google con los scopes `email` y
+        `profile`. Si las credenciales de Google no están configuradas, responde
+        `503` sin redirigir.
+      operationId: startGoogleLogin
+      security: []
+      responses:
+        '302':
+          description: Redirección a Google
+          headers:
+            Location:
+              schema: { type: string, format: uri }
+            Set-Cookie:
+              description: Cookie `cg_oauth_state` de corta duración
+              schema: { type: string }
+        '503':
+          description: Google OAuth no está configurado en el servidor
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+  /auth/google/callback:
+    get:
+      tags: [Auth]
+      summary: Recibe la respuesta de Google
+      description: |
+        Valida el `state` contra la cookie, intercambia el código, crea o
+        actualiza el usuario y emite la cookie de sesión. Siempre redirige al
+        frontend: `${FRONTEND_URL}/profile` si el login es exitoso y
+        `${FRONTEND_URL}/?auth=oauth_failed` si el usuario cancela, el perfil es
+        inválido o el correo pertenece a otra identidad de Google.
+
+        La API de Google no se llama desde CI; este flujo se valida manualmente.
+      operationId: googleLoginCallback
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema: { type: string }
+        - name: state
+          in: query
+          required: false
+          schema: { type: string }
+        - name: error
+          in: query
+          required: false
+          schema: { type: string }
+          description: Código de error de Google (`access_denied` si cancela)
+      responses:
+        '302':
+          description: Redirección al frontend (éxito o error)
+          headers:
+            Location:
+              schema: { type: string, format: uri }
+            Set-Cookie:
+              description: |
+                En éxito define `cg_session` y elimina `cg_oauth_state`; en error
+                solo elimina `cg_oauth_state`.
+              schema: { type: string }
+        '401':
+          description: Falta el `state` o no coincide con la cookie
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Devuelve el usuario de la sesión actual
+      operationId: getCurrentUser
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Sesión válida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthSessionResponse' }
+        '401':
+          description: Sin sesión, token inválido, expirado o usuario inexistente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Cierra la sesión actual
+      description: |
+        Incrementa `User.tokenVersion` (invalida todos los JWT del usuario),
+        elimina la cookie `cg_session` y responde `204`. Es idempotente: sin
+        sesión válida también limpia la cookie.
+      operationId: logout
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+        - {}
+      responses:
+        '204':
+          description: Sesión cerrada
+          headers:
+            Set-Cookie:
+              description: Elimina `cg_session`
+              schema: { type: string }
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: cg_session
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    AuthUser:
+      type: object
+      required: [id, email, name, photoUrl, preferredShift]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        photoUrl:
+          type: [string, 'null']
+          format: uri
+        preferredShift:
+          type: string
+          enum: [MORNING, AFTERNOON, ANY]
+
+    AuthSessionResponse:
+      type: object
+      required: [user, expiresAt]
+      properties:
+        user:
+          $ref: '#/components/schemas/AuthUser'
+        expiresAt:
+          type: string
+          format: date-time
+
+    ApiError:
+      type: object
+      required: [statusCode, message]
+      properties:
+        statusCode:
+          type: integer
+        message:
+          type: string
+        error:
+          type: string
