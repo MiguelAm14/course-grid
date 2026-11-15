@@ -18,6 +18,9 @@ env:
   CI: 'true'
   DATABASE_URL: 'postgresql://course_grid:course_grid_dev@localhost:5432/course_grid?schema=public'
   PRISMA_HIDE_UPDATE_MESSAGE: '1'
+  JWT_SECRET: 'ci-test-secret'
+  FRONTEND_URL: 'http://localhost:5173'
+  SCRAPER_ADMIN_EMAILS: 'ci-admin@example.com'
 
 jobs:
   backend:
@@ -92,6 +95,9 @@ jobs:
 
       - name: Lint frontend
         run: npm run lint --workspace=frontend
+
+      - name: Test frontend
+        run: npm test --workspace=frontend
 
       - name: Build frontend
         run: npm run build --workspace=frontend

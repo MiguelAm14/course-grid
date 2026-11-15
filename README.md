@@ -28,6 +28,7 @@ course-grid/
   [Spec Kit](https://github.com/github/spec-kit). The project constitution lives
   in [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
 - **Database** — [docs/database.md](docs/database.md).
+- **Authentication** — [docs/auth.md](docs/auth.md).
 - **Web scraper** — [docs/web-scraper.md](docs/web-scraper.md).
 
 ## Requirements

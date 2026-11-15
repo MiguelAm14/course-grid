@@ -145,14 +145,14 @@ administrador (`200`); un token expirado o de un usuario eliminado devuelve `401
 
 **Purpose**: documentación, CI y validación final.
 
-- [ ] T036 [P] Crear `docs/auth.md` con el flujo OAuth, cookies, `tokenVersion`, variables de entorno, allowlist de scraper, pruebas y limitaciones (una sesión activa, `SameSite`, revocación desde Google).
-- [ ] T037 [P] Actualizar `docs/database.md` con `User.tokenVersion`, su semántica, la migración `add_user_token_version` y la regla de que no se exponen tokens.
+- [x] T036 [P] Crear `docs/auth.md` con el flujo OAuth, cookies, `tokenVersion`, variables de entorno, allowlist de scraper, pruebas y limitaciones (una sesión activa, `SameSite`, revocación desde Google).
+- [x] T037 [P] Actualizar `docs/database.md` con `User.tokenVersion`, su semántica, la migración `add_user_token_version` y la regla de que no se exponen tokens.
 - [x] T038 [P] Actualizar `docs/web-scraper.md`: quitar `SCRAPER_ADMIN_TOKEN`, documentar JWT + `SCRAPER_ADMIN_EMAILS`, ejemplos con cookie y `Bearer`, y los códigos `401`/`403`/`503`.
 - [x] T039 [P] Actualizar `README.md` y `apps/frontend/README.md` con las variables nuevas, `VITE_API_URL`, los comandos de login/logout y el enlace a `docs/auth.md`.
-- [ ] T040 Agregar a `.github/workflows/ci.yml` las variables `JWT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `FRONTEND_URL` y `SCRAPER_ADMIN_EMAILS` para el job de backend, y el paso `npm test --workspace=frontend` en el job de frontend.
-- [ ] T041 Ejecutar los escenarios de `quickstart.md` y registrar el resultado en la descripción del PR (el login real con Google se valida manualmente; el resto debe quedar automatizado o reproducible).
-- [ ] T042 Verificación final: `npm run build:shared`, `npm run lint:check --workspace=backend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend`, `npm run build --workspace=backend`, `npm run lint --workspace=frontend`, `npm test --workspace=frontend`, `npm run build --workspace=frontend`, `npm run db:validate --workspace=backend` y `npm run db:status --workspace=backend`.
-- [ ] T043 [P] Actualizar la tabla de subtareas de `specs/002-autenticacion-google/spec.md` (US-02.1–US-02.10) y el estado en `specs/README.md` al cerrar la feature.
+- [x] T040 Agregar a `.github/workflows/ci.yml` las variables `JWT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `FRONTEND_URL` y `SCRAPER_ADMIN_EMAILS` para el job de backend, y el paso `npm test --workspace=frontend` en el job de frontend.
+- [x] T041 Ejecutar los escenarios de `quickstart.md` y registrar el resultado en la descripción del PR (el login real con Google se valida manualmente; el resto debe quedar automatizado o reproducible).
+- [x] T042 Verificación final: `npm run build:shared`, `npm run lint:check --workspace=backend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend`, `npm run build --workspace=backend`, `npm run lint --workspace=frontend`, `npm test --workspace=frontend`, `npm run build --workspace=frontend`, `npm run db:validate --workspace=backend` y `npm run db:status --workspace=backend`.
+- [x] T043 [P] Actualizar la tabla de subtareas de `specs/002-autenticacion-google/spec.md` (US-02.1–US-02.10) y el estado en `specs/README.md` al cerrar la feature.
 
 ---
 

@@ -147,7 +147,8 @@ it are handled.
 ### Student data
 
 - **`User`** — Google identity (`googleId`, `email` unique), display name,
-  photo and the global shift preference (`preferredShift`).
+  photo and the global shift preference (`preferredShift`). `tokenVersion`
+  (default `0`) is incremented on logout to revoke previously issued JWTs.
 - **`ApprovedSubject`** — composite primary key `(userId, subjectId)`; visual
   progress tracking, no prerequisite validation.
 - **`SubjectSelection`** — the "next semester" cart; unique by
@@ -158,6 +159,14 @@ it are handled.
 - **`SavedSchedule`** and **`SavedScheduleItem`** — a saved combination of
   offerings. `SavedScheduleItem` references offerings directly, so the schedule
   reflects the current catalog while keeping soft-deleted offerings available.
+
+### Session revocation
+
+The session is a stateless JWT carrying `sub` (the user id) and `ver`
+(`User.tokenVersion`). On `POST /auth/logout` the backend increments
+`tokenVersion`, so every previously issued token for that user is rejected even
+before its `exp` date. The `add_user_token_version` migration added the column
+(`INTEGER NOT NULL DEFAULT 0`); no session table is used in the MVP.
 
 ## Naming and encoding
 
@@ -273,7 +282,7 @@ it has no successful run or when
 | US-01.4 — cache service | **Done**: 24 h TTL + hourly scheduler |
 | US-01.5 — retries and error handling | **Done**: exponential backoff + classified errors |
 | US-01.6 — detailed scrape logs | **Done**: `ScrapeRun` + structured logs |
-| US-02.7 — create/update user after OAuth | **Pending**: `User` table ready; callback logic belongs to US-02 |
+| US-02.7 — create/update user after OAuth | **Done**: `User` table + `tokenVersion`; OAuth callback provisions users |
 | US-03.2 — update approved subjects | **Pending**: `ApprovedSubject` table ready; endpoint pending |
 | US-04.2 — filter payload types | **Pending**: tables ready; DTOs/logic pending |
 | US-05 — schedule engine | **Pending**: catalog tables ready; algorithm pending |
