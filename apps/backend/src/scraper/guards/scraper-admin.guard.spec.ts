@@ -57,9 +57,18 @@ describe('ScraperAdminGuard', () => {
   });
 
   it('fails closed when the allowlist is missing', () => {
-    expect(() =>
-      guardWith(undefined).canActivate(contextWith('admin@example.com')),
-    ).toThrow(ServiceUnavailableException);
+    const previous = process.env.SCRAPER_ADMIN_EMAILS;
+    delete process.env.SCRAPER_ADMIN_EMAILS;
+
+    try {
+      expect(() =>
+        guardWith(undefined).canActivate(contextWith('admin@example.com')),
+      ).toThrow(ServiceUnavailableException);
+    } finally {
+      if (previous !== undefined) {
+        process.env.SCRAPER_ADMIN_EMAILS = previous;
+      }
+    }
   });
 
   it('fails closed when the allowlist is blank', () => {

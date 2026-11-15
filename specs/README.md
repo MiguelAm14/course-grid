@@ -13,7 +13,7 @@ Spec Kit.
 | Spec | Historia | Issue | Épica | Estado | Spec |
 | --- | --- | --- | --- | --- | --- |
 | US-01 | Scraper de horarios con caché | [#4](https://github.com/MiguelAm14/course-grid/issues/4) | 1 | Done | [001-scraper-horarios-cache](./001-scraper-horarios-cache/spec.md) |
-| US-02 | Autenticación con Google OAuth | [#5](https://github.com/MiguelAm14/course-grid/issues/5) | 1 | Ready | [002-autenticacion-google](./002-autenticacion-google/spec.md) |
+| US-02 | Autenticación con Google OAuth | [#5](https://github.com/MiguelAm14/course-grid/issues/5) | 1 | Done | [002-autenticacion-google](./002-autenticacion-google/spec.md) |
 | US-03 | Control visual de avance de materias | [#7](https://github.com/MiguelAm14/course-grid/issues/7) | 2 | Draft | [003-control-avance-materias](./003-control-avance-materias/spec.md) |
 | US-04 | Filtros y preferencias de horario | [#8](https://github.com/MiguelAm14/course-grid/issues/8) | 2 | Draft | [004-filtros-preferencias](./004-filtros-preferencias/spec.md) |
 | US-05 | Algoritmo de generación sin empalmes | [#9](https://github.com/MiguelAm14/course-grid/issues/9) | 2 | Draft | [005-algoritmo-sin-empalmes](./005-algoritmo-sin-empalmes/spec.md) |

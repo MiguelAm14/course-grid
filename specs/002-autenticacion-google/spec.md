@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-06
 
-**Status**: Ready
+**Status**: Done
 
 **Input**: Migrado de `.agent/us-02-autenticacion-google.md` — GitHub issue [#5](https://github.com/MiguelAm14/course-grid/issues/5)
 
@@ -182,11 +182,11 @@ datos.
 | --- | --- | --- |
 | US-02.1 | Registrar la app en Google Cloud Console (Client ID/Secret) | Pendiente |
 | US-02.2 | Configurar URLs de redirección | Pendiente |
-| US-02.3 | Implementar `passport-google-oauth20` en NestJS | Pendiente |
-| US-02.4 | Crear la estrategia de autenticación con Google | Pendiente |
-| US-02.5 | Endpoint `/auth/google` para iniciar el flujo | Pendiente |
-| US-02.6 | Endpoint `/auth/google/callback` para la respuesta | Pendiente |
-| US-02.7 | Crear o actualizar el usuario tras autenticar | Pendiente |
-| US-02.8 | Generar y devolver el token JWT | Pendiente |
-| US-02.9 | Proteger rutas privadas con Guards JWT | Pendiente |
-| US-02.10 | Endpoint `/auth/logout` | Pendiente |
+| US-02.3 | Implementar `passport-google-oauth20` en NestJS | Done |
+| US-02.4 | Crear la estrategia de autenticación con Google | Done |
+| US-02.5 | Endpoint `/auth/google` para iniciar el flujo | Done |
+| US-02.6 | Endpoint `/auth/google/callback` para la respuesta | Done |
+| US-02.7 | Crear o actualizar el usuario tras autenticar | Done |
+| US-02.8 | Generar y devolver el token JWT | Done |
+| US-02.9 | Proteger rutas privadas con Guards JWT | Done |
+| US-02.10 | Endpoint `/auth/logout` | Done |
