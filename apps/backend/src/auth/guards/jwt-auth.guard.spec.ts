@@ -89,6 +89,46 @@ describe('JwtAuthGuard', () => {
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
+  it('rejects an expired token', async () => {
+    auth.resolveSession.mockResolvedValue(null);
+
+    await expect(
+      guard.canActivate(
+        contextWith({
+          cookies: { cg_session: 'expired-token' },
+          headers: {},
+        }),
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(auth.resolveSession).toHaveBeenCalledWith('expired-token');
+  });
+
+  it('rejects a token whose user was deleted', async () => {
+    auth.resolveSession.mockResolvedValue(null);
+
+    await expect(
+      guard.canActivate(
+        contextWith({
+          cookies: { cg_session: 'deleted-user-token' },
+          headers: {},
+        }),
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('rejects a token with a revoked session version', async () => {
+    auth.resolveSession.mockResolvedValue(null);
+
+    await expect(
+      guard.canActivate(
+        contextWith({
+          cookies: { cg_session: 'revoked-version-token' },
+          headers: {},
+        }),
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
   it('attaches the session for a valid token', async () => {
     auth.resolveSession.mockResolvedValue(session);
     const request: Record<string, unknown> = {

@@ -16,6 +16,11 @@ import {
   createPortalClientDouble,
   type PortalClientDouble,
 } from './fixtures/portal.fixture.js';
+import {
+  createTestUser,
+  deleteTestUsers,
+  signSessionToken,
+} from './fixtures/auth.fixture.js';
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 const describeDb = hasDatabase ? describe : describe.skip;
@@ -24,6 +29,8 @@ const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const planCode = `e2e-status-${suffix}`;
 const clave = `STAT-${suffix}`;
 const professorName = `Profesor Status ${suffix}`;
+const adminEmail = `admin-${suffix}@example.com`;
+const studentEmail = `student-${suffix}@example.com`;
 
 const successHtml = buildPortalResultsHtml([
   {
@@ -42,6 +49,9 @@ describeDb('Scraper status API (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let portal: PortalClientDouble;
+  let adminToken: string;
+  let studentToken: string;
+  const emails: string[] = [adminEmail, studentEmail];
 
   async function cleanup(): Promise<void> {
     const plan = await prisma.academicPlan.findUnique({
@@ -84,7 +94,7 @@ describeDb('Scraper status API (e2e)', () => {
           ignoreEnvFile: true,
           load: [
             () => ({
-              SCRAPER_ADMIN_TOKEN: 'test-admin-token',
+              SCRAPER_ADMIN_EMAILS: adminEmail,
               SCRAPER_CACHE_TTL_HOURS: '24',
               SCRAPER_STALE_RUN_MINUTES: '15',
               SCRAPER_RETRY_ATTEMPTS: '1',
@@ -106,9 +116,15 @@ describeDb('Scraper status API (e2e)', () => {
     prisma = app.get(PrismaService);
 
     await cleanup();
+
+    const admin = await createTestUser(prisma, { email: adminEmail });
+    const student = await createTestUser(prisma, { email: studentEmail });
+    adminToken = signSessionToken(admin.id);
+    studentToken = signSessionToken(student.id);
   }, 45_000);
 
   afterAll(async () => {
+    await deleteTestUsers(prisma, emails);
     await cleanup();
     await app.close();
   }, 45_000);
@@ -116,7 +132,7 @@ describeDb('Scraper status API (e2e)', () => {
   it('creates a successful run before the failure', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/scraper/refresh')
-      .set('Authorization', 'Bearer test-admin-token')
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({ ddlPlan: planCode })
       .expect(200);
 
@@ -135,7 +151,7 @@ describeDb('Scraper status API (e2e)', () => {
 
     await request(app.getHttpServer())
       .post('/api/scraper/refresh')
-      .set('Authorization', 'Bearer test-admin-token')
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({ ddlPlan: planCode, force: true })
       .expect(502);
 
@@ -152,7 +168,7 @@ describeDb('Scraper status API (e2e)', () => {
   it('exposes the failed run and the cache metadata in the status endpoint', async () => {
     const response = await request(app.getHttpServer())
       .get('/api/scraper/status')
-      .set('Authorization', 'Bearer test-admin-token')
+      .set('Authorization', `Bearer ${adminToken}`)
       .query({ plan: planCode })
       .expect(200);
 
@@ -204,13 +220,19 @@ describeDb('Scraper status API (e2e)', () => {
 
     await request(app.getHttpServer())
       .get('/api/scraper/status')
-      .set('Authorization', 'Bearer test-admin-token')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .query({ plan: planCode })
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .get('/api/scraper/status')
+      .set('Authorization', `Bearer ${adminToken}`)
       .query({ plan: 'does-not-exist' })
       .expect(404);
 
     await request(app.getHttpServer())
       .get('/api/scraper/status')
-      .set('Authorization', 'Bearer test-admin-token')
+      .set('Authorization', `Bearer ${adminToken}`)
       .expect(400);
   });
 });

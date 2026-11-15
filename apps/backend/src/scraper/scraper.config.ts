@@ -2,8 +2,8 @@ import { ConfigService } from '@nestjs/config';
 
 /** Runtime configuration for scraping and cache behavior. */
 export interface ScraperConfig {
-  /** Bearer token required by the admin-only scraper endpoints. */
-  adminToken: string | undefined;
+  /** Emails allowed to manage the scraper endpoints (normalized). */
+  adminEmails: string[];
   /** Hours a successful catalog snapshot stays valid. */
   cacheTtlHours: number;
   /** Whether the automatic refresh job is enabled. */
@@ -33,10 +33,22 @@ function toBoolean(value: string | undefined, fallback: boolean): boolean {
   return !['false', '0', 'no', 'off'].includes(value.trim().toLowerCase());
 }
 
+/** Parses a comma-separated list of emails, normalizing to lowercase. */
+function parseEmails(value: string | undefined): string[] {
+  if (!value) {
+    return [];
+  }
+
+  return value
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter((email) => email.includes('@'));
+}
+
 /** Reads the scraper settings from the environment with safe defaults. */
 export function loadScraperConfig(config: ConfigService): ScraperConfig {
   return {
-    adminToken: config.get<string>('SCRAPER_ADMIN_TOKEN'),
+    adminEmails: parseEmails(config.get<string>('SCRAPER_ADMIN_EMAILS')),
     cacheTtlHours: toPositiveInt(
       config.get<string>('SCRAPER_CACHE_TTL_HOURS'),
       DEFAULTS.cacheTtlHours,

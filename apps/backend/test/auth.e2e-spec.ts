@@ -127,4 +127,38 @@ describeDb('Auth (e2e)', () => {
       .set('Cookie', authCookie(signSessionToken(user.id, 0)))
       .expect(401);
   });
+
+  it('logs out, clears the cookie and invalidates the token', async () => {
+    const user = await createTestUser(prisma, {
+      email: `logout-${Date.now()}@example.com`,
+    });
+    emails.push(user.email);
+    const token = signSessionToken(user.id);
+
+    const response = await request(app.getHttpServer())
+      .post('/api/auth/logout')
+      .set('Cookie', authCookie(token))
+      .expect(204);
+
+    const setCookie = response.headers['set-cookie'];
+    expect(setCookie).toBeDefined();
+    const cookies = Array.isArray(setCookie) ? setCookie : [setCookie];
+    expect(cookies.some((value) => value.startsWith('cg_session=;'))).toBe(
+      true,
+    );
+
+    await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Cookie', authCookie(token))
+      .expect(401);
+
+    const refreshed = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+    });
+    expect(refreshed.tokenVersion).toBe(1);
+  });
+
+  it('logs out idempotently without a session', async () => {
+    await request(app.getHttpServer()).post('/api/auth/logout').expect(204);
+  });
 });

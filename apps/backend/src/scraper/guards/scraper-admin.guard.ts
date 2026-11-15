@@ -1,64 +1,51 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { timingSafeEqual } from 'node:crypto';
 import type { Request } from 'express';
 import { loadScraperConfig } from '../scraper.config.js';
 
-const BEARER_PATTERN = /^Bearer\s+(.+)$/i;
-
 /**
- * Protects the admin-only scraper endpoints with a static bearer token.
+ * Protects the admin-only scraper endpoints.
  *
- * This is a temporary guard until US-02.9 introduces JWT authentication. It
- * fails closed: if `SCRAPER_ADMIN_TOKEN` is not configured, every request is
- * rejected with 503 instead of leaving the endpoint open.
+ * The authenticated user must already exist (validated by `JwtAuthGuard`) and
+ * its email must be in `SCRAPER_ADMIN_EMAILS`. It fails closed: without an
+ * allowlist every request is rejected with 503 instead of leaving the endpoint
+ * open.
  */
 @Injectable()
 export class ScraperAdminGuard implements CanActivate {
   constructor(private readonly config: ConfigService) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const expected = loadScraperConfig(this.config).adminToken?.trim();
+    const allowed = loadScraperConfig(this.config).adminEmails;
 
-    if (!expected) {
+    if (allowed.length === 0) {
       throw new ServiceUnavailableException(
-        'SCRAPER_ADMIN_TOKEN no está configurado; el refresco manual está deshabilitado.',
+        'SCRAPER_ADMIN_EMAILS no está configurado; los endpoints de scraper están deshabilitados.',
       );
     }
 
-    const request = context.switchToHttp().getRequest<Request>();
-    const provided = this.extractToken(request.headers.authorization);
+    const request = context
+      .switchToHttp()
+      .getRequest<Request & { auth?: { user?: { email?: string } } }>();
+    const email = request.auth?.user?.email?.trim().toLowerCase();
 
-    if (!provided || !this.matches(provided, expected)) {
-      throw new UnauthorizedException('Token de administrador inválido.');
+    if (!email) {
+      throw new UnauthorizedException('Se requiere una sesión válida.');
+    }
+
+    if (!allowed.includes(email)) {
+      throw new ForbiddenException(
+        'No tienes permisos de administrador para esta operación.',
+      );
     }
 
     return true;
-  }
-
-  private extractToken(header: string | undefined): string | null {
-    if (!header) {
-      return null;
-    }
-
-    const match = BEARER_PATTERN.exec(header.trim());
-    return match ? match[1].trim() : null;
-  }
-
-  /** Constant-time comparison that never throws on length mismatch. */
-  private matches(provided: string, expected: string): boolean {
-    const providedBuffer = Buffer.from(provided, 'utf8');
-    const expectedBuffer = Buffer.from(expected, 'utf8');
-
-    return (
-      providedBuffer.length === expectedBuffer.length &&
-      timingSafeEqual(providedBuffer, expectedBuffer)
-    );
   }
 }

@@ -15,6 +15,11 @@ import {
   createPortalClientDouble,
   type PortalClientDouble,
 } from './fixtures/portal.fixture.js';
+import {
+  createTestUser,
+  deleteTestUsers,
+  signSessionToken,
+} from './fixtures/auth.fixture.js';
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 const describeDb = hasDatabase ? describe : describe.skip;
@@ -26,6 +31,8 @@ const clave = `REF-${suffix}`;
 const concurrentClave = `REF-C-${suffix}`;
 const professorName = `Profesor Refresh ${suffix}`;
 const concurrentProfessorName = `Profesor Refresh C ${suffix}`;
+const adminEmail = `admin-${suffix}@example.com`;
+const studentEmail = `student-${suffix}@example.com`;
 
 function resultsFor(
   subjectCode: string,
@@ -60,6 +67,9 @@ describeDb('Scraper refresh API (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let portal: PortalClientDouble;
+  let adminToken: string;
+  let studentToken: string;
+  const emails: string[] = [adminEmail, studentEmail];
 
   async function cleanupPlan(code: string, professor: string): Promise<void> {
     const plan = await prisma.academicPlan.findUnique({
@@ -109,7 +119,7 @@ describeDb('Scraper refresh API (e2e)', () => {
           ignoreEnvFile: true,
           load: [
             () => ({
-              SCRAPER_ADMIN_TOKEN: 'test-admin-token',
+              SCRAPER_ADMIN_EMAILS: adminEmail,
               SCRAPER_CACHE_TTL_HOURS: '24',
               SCRAPER_STALE_RUN_MINUTES: '15',
               SCRAPER_RETRY_ATTEMPTS: '1',
@@ -130,9 +140,15 @@ describeDb('Scraper refresh API (e2e)', () => {
     prisma = app.get(PrismaService);
 
     await cleanup();
+
+    const admin = await createTestUser(prisma, { email: adminEmail });
+    const student = await createTestUser(prisma, { email: studentEmail });
+    adminToken = signSessionToken(admin.id);
+    studentToken = signSessionToken(student.id);
   }, 45_000);
 
   afterAll(async () => {
+    await deleteTestUsers(prisma, emails);
     await cleanup();
     await app.close();
   }, 45_000);
@@ -144,18 +160,18 @@ describeDb('Scraper refresh API (e2e)', () => {
       .expect(401);
   });
 
-  it('rejects a refresh with a wrong admin token', async () => {
+  it('rejects a refresh for a non-admin user', async () => {
     await request(app.getHttpServer())
       .post('/api/scraper/refresh')
-      .set('Authorization', 'Bearer wrong-token')
+      .set('Authorization', `Bearer ${studentToken}`)
       .send({ ddlPlan: planCode })
-      .expect(401);
+      .expect(403);
   });
 
   it('persists the catalog on the first manual refresh', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/scraper/refresh')
-      .set('Authorization', 'Bearer test-admin-token')
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({ ddlPlan: planCode })
       .expect(200);
 
@@ -193,13 +209,13 @@ describeDb('Scraper refresh API (e2e)', () => {
   it('returns the cached run within the TTL when force is false', async () => {
     const first = await request(app.getHttpServer())
       .post('/api/scraper/refresh')
-      .set('Authorization', 'Bearer test-admin-token')
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({ ddlPlan: planCode })
       .expect(200);
 
     const second = await request(app.getHttpServer())
       .post('/api/scraper/refresh')
-      .set('Authorization', 'Bearer test-admin-token')
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({ ddlPlan: planCode })
       .expect(200);
 
@@ -218,7 +234,7 @@ describeDb('Scraper refresh API (e2e)', () => {
   it('creates a new run when force is true', async () => {
     const forced = await request(app.getHttpServer())
       .post('/api/scraper/refresh')
-      .set('Authorization', 'Bearer test-admin-token')
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({ ddlPlan: planCode, force: true })
       .expect(200);
 
@@ -242,7 +258,7 @@ describeDb('Scraper refresh API (e2e)', () => {
   it('rejects a refresh without ddlPlan', async () => {
     await request(app.getHttpServer())
       .post('/api/scraper/refresh')
-      .set('Authorization', 'Bearer test-admin-token')
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({ force: true })
       .expect(400);
   });
@@ -274,7 +290,7 @@ describeDb('Scraper refresh API (e2e)', () => {
 
     const first = request(app.getHttpServer())
       .post('/api/scraper/refresh')
-      .set('Authorization', 'Bearer test-admin-token')
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({ ddlPlan: concurrentPlanCode, force: true })
       .then((response) => response);
 
@@ -282,7 +298,7 @@ describeDb('Scraper refresh API (e2e)', () => {
 
     await request(app.getHttpServer())
       .post('/api/scraper/refresh')
-      .set('Authorization', 'Bearer test-admin-token')
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({ ddlPlan: concurrentPlanCode, force: true })
       .expect(409);
 
