@@ -16,9 +16,18 @@ function config(values: Record<string, string> = {}): ConfigService {
 
 describe('loadAuthConfig', () => {
   it('requires JWT_SECRET', () => {
-    expect(() => loadAuthConfig(new ConfigService({}))).toThrowError(
-      /JWT_SECRET/,
-    );
+    const previous = process.env.JWT_SECRET;
+    delete process.env.JWT_SECRET;
+
+    try {
+      expect(() => loadAuthConfig(new ConfigService({}))).toThrowError(
+        /JWT_SECRET/,
+      );
+    } finally {
+      if (previous !== undefined) {
+        process.env.JWT_SECRET = previous;
+      }
+    }
   });
 
   it('provides local defaults', () => {
