@@ -1,0 +1,160 @@
+openapi: 3.1.0
+info:
+  title: Course Grid — Progress API
+  version: 1.0.0
+  description: |
+    Contrato HTTP de US-03. El prefijo `/api` se aplica globalmente en `main.ts`.
+    Los endpoints exigen sesión JWT (`cookie` `cg_session` o
+    `Authorization: Bearer <jwt>`), según el contrato de US-02.
+
+servers:
+  - url: http://localhost:3000/api
+    description: Desarrollo local
+  - url: https://{host}/api
+    description: Producción
+    variables:
+      host:
+        default: example.com
+
+tags:
+  - name: Progress
+    description: Retícula de materias y avance del alumno
+
+paths:
+  /progress/subjects:
+    get:
+      tags: [Progress]
+      summary: Lista las materias de un plan con su estado de aprobación
+      operationId: listProgressSubjects
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - name: plan
+          in: query
+          required: true
+          schema: { type: string }
+          description: Código del plan académico
+      responses:
+        '200':
+          description: Materias del plan con el estado del usuario autenticado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProgressResponse' }
+        '400':
+          description: Falta el parámetro `plan`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '401':
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+  /progress/subjects/{subjectId}/approval:
+    put:
+      tags: [Progress]
+      summary: Marca o desmarca una materia como aprobada (idempotente)
+      operationId: updateApproval
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - name: subjectId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateApprovalRequest' }
+      responses:
+        '200':
+          description: Estado resultante de la materia
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovalResponse' }
+        '400':
+          description: subjectId inválido o approved no booleano
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '401':
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '404':
+          description: La materia no existe
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: cg_session
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ProgressSubject:
+      type: object
+      required: [subjectId, clave, materia, creditos, approved]
+      properties:
+        subjectId:
+          type: string
+          format: uuid
+        clave:
+          type: string
+        materia:
+          type: string
+        creditos:
+          type: [integer, 'null']
+        approved:
+          type: boolean
+
+    ProgressResponse:
+      type: object
+      required: [plan, subjects]
+      properties:
+        plan:
+          type: string
+        subjects:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgressSubject'
+
+    UpdateApprovalRequest:
+      type: object
+      required: [approved]
+      properties:
+        approved:
+          type: boolean
+
+    ApprovalResponse:
+      type: object
+      required: [subjectId, approved]
+      properties:
+        subjectId:
+          type: string
+          format: uuid
+        approved:
+          type: boolean
+
+    ApiError:
+      type: object
+      required: [statusCode, message]
+      properties:
+        statusCode:
+          type: integer
+        message:
+          type: string
+        error:
+          type: string
