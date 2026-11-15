@@ -1,5 +1,6 @@
 import {
   type ExecutionContext,
+  ForbiddenException,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -7,72 +8,63 @@ import { ConfigService } from '@nestjs/config';
 import { describe, expect, it } from 'vitest';
 import { ScraperAdminGuard } from './scraper-admin.guard.js';
 
-const TOKEN = 'test-admin-token';
-
-function contextWith(authorization?: string): ExecutionContext {
+function contextWith(email?: string): ExecutionContext {
   return {
     switchToHttp: () => ({
-      getRequest: () => ({ headers: { authorization } }),
+      getRequest: () =>
+        email === undefined ? {} : { auth: { user: { email } } },
     }),
   } as unknown as ExecutionContext;
 }
 
-function guardWith(token?: string): ScraperAdminGuard {
+function guardWith(emails?: string): ScraperAdminGuard {
   return new ScraperAdminGuard(
     new ConfigService(
-      token === undefined ? {} : { SCRAPER_ADMIN_TOKEN: token },
+      emails === undefined ? {} : { SCRAPER_ADMIN_EMAILS: emails },
     ),
   );
 }
 
 describe('ScraperAdminGuard', () => {
-  it('allows a valid bearer token', () => {
-    expect(guardWith(TOKEN).canActivate(contextWith(`Bearer ${TOKEN}`))).toBe(
-      true,
-    );
+  it('allows a listed admin email, ignoring case', () => {
+    expect(
+      guardWith('admin@example.com').canActivate(
+        contextWith('Admin@Example.com'),
+      ),
+    ).toBe(true);
   });
 
-  it('accepts a case-insensitive bearer scheme', () => {
-    expect(guardWith(TOKEN).canActivate(contextWith(`bearer ${TOKEN}`))).toBe(
-      true,
-    );
+  it('normalizes a list with spaces, commas and casing', () => {
+    expect(
+      guardWith(' a@example.com , B@Example.com ').canActivate(
+        contextWith('b@example.com'),
+      ),
+    ).toBe(true);
   });
 
-  it('rejects a missing authorization header', () => {
-    expect(() => guardWith(TOKEN).canActivate(contextWith())).toThrow(
-      UnauthorizedException,
-    );
-  });
-
-  it('rejects a wrong token of the same length', () => {
-    const wrong = 'test-admin-tokeX';
-
+  it('rejects an authenticated user outside the allowlist', () => {
     expect(() =>
-      guardWith(TOKEN).canActivate(contextWith(`Bearer ${wrong}`)),
+      guardWith('admin@example.com').canActivate(
+        contextWith('student@example.com'),
+      ),
+    ).toThrow(ForbiddenException);
+  });
+
+  it('rejects a request without an authenticated user', () => {
+    expect(() =>
+      guardWith('admin@example.com').canActivate(contextWith()),
     ).toThrow(UnauthorizedException);
   });
 
-  it('rejects a token with a different length without throwing from timingSafeEqual', () => {
+  it('fails closed when the allowlist is missing', () => {
     expect(() =>
-      guardWith(TOKEN).canActivate(contextWith('Bearer short')),
-    ).toThrow(UnauthorizedException);
-  });
-
-  it('rejects a non-bearer scheme', () => {
-    expect(() =>
-      guardWith(TOKEN).canActivate(contextWith(`Basic ${TOKEN}`)),
-    ).toThrow(UnauthorizedException);
-  });
-
-  it('fails closed when the admin token is not configured', () => {
-    expect(() =>
-      guardWith(undefined).canActivate(contextWith(`Bearer ${TOKEN}`)),
+      guardWith(undefined).canActivate(contextWith('admin@example.com')),
     ).toThrow(ServiceUnavailableException);
   });
 
-  it('fails closed when the admin token is blank', () => {
+  it('fails closed when the allowlist is blank', () => {
     expect(() =>
-      guardWith('   ').canActivate(contextWith('Bearer    ')),
+      guardWith('   ').canActivate(contextWith('admin@example.com')),
     ).toThrow(ServiceUnavailableException);
   });
 });

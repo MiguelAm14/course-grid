@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module.js';
 import { AspNetFormClient } from './aspnet-form.client.js';
 import { CatalogPersistenceService } from './catalog-persistence.service.js';
 import { HorariosHtmlParser } from './horarios-html.parser.js';
@@ -10,6 +11,7 @@ import { ScraperController } from './scraper.controller.js';
 import { ScraperRefreshService } from './scraper-refresh.service.js';
 
 @Module({
+  imports: [AuthModule],
   controllers: [ScraperController],
   providers: [
     AspNetFormClient,

@@ -14,6 +14,7 @@ import type {
   ScrapeStatusResponse,
 } from '@course-grid/shared';
 import { ScrapeTrigger } from '../generated/prisma/client.js';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RefreshCatalogDto } from './dto/refresh-catalog.dto.js';
 import { ScraperStatusQueryDto } from './dto/scraper-status-query.dto.js';
 import { ScraperAdminGuard } from './guards/scraper-admin.guard.js';
@@ -30,7 +31,7 @@ export class ScraperController {
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(ScraperAdminGuard)
+  @UseGuards(JwtAuthGuard, ScraperAdminGuard)
   async refresh(@Body() dto: RefreshCatalogDto): Promise<ScrapeRunSummary> {
     const planCode = dto?.ddlPlan?.trim();
     if (!planCode) {
@@ -48,7 +49,7 @@ export class ScraperController {
   }
 
   @Get('status')
-  @UseGuards(ScraperAdminGuard)
+  @UseGuards(JwtAuthGuard, ScraperAdminGuard)
   getStatus(
     @Query() query: ScraperStatusQueryDto,
   ): Promise<ScrapeStatusResponse> {

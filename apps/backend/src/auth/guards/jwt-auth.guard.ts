@@ -27,7 +27,13 @@ export function extractSessionToken(request: Request): string | null {
   return match ? match[1].trim() : null;
 }
 
-/** Rejects requests without a valid, non-revoked session. */
+/**
+ * Rejects requests without a valid, non-revoked session.
+ *
+ * The authenticated identity is derived **only** from the verified token and
+ * exposed through `request.auth.user`; protected routes must never trust a
+ * user id sent by the client.
+ */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(private readonly auth: AuthService) {}
