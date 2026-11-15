@@ -102,14 +102,14 @@ recibe `401` en `/api/auth/me`.
 
 ### Tests for User Story 2
 
-- [ ] T024 [P] [US2] Extender `apps/backend/test/auth.e2e-spec.ts` (fallando) con logout: `204`, `Set-Cookie` que expira `cg_session`, cookie anterior rechazada (`401`), `tokenVersion` incrementado, segundo logout sin sesión también `204`.
-- [ ] T025 [P] [US2] Escribir los tests (fallando) del botón "Cerrar sesión" en `apps/frontend/src/pages/ProfilePage.test.tsx`: llama a `POST /auth/logout`, limpia la sesión y vuelve a `/`.
+- [x] T024 [P] [US2] Extender `apps/backend/test/auth.e2e-spec.ts` (fallando) con logout: `204`, `Set-Cookie` que expira `cg_session`, cookie anterior rechazada (`401`), `tokenVersion` incrementado, segundo logout sin sesión también `204`.
+- [x] T025 [P] [US2] Escribir los tests (fallando) del botón "Cerrar sesión" en `apps/frontend/src/pages/ProfilePage.test.tsx`: llama a `POST /auth/logout`, limpia la sesión y vuelve a `/`.
 
 ### Implementation for User Story 2
 
-- [ ] T026 [US2] Asegurar en `AuthService`/`AuthController` el incremento atómico de `tokenVersion` y el borrado de la cookie (`maxAge: 0`) hasta que T024 pase.
-- [ ] T027 [US2] Implementar el cierre de sesión en `AuthProvider` y `ProfilePage` hasta que T025 pase; al terminar, la ruta protegida debe dejar de mostrar el perfil.
-- [ ] T028 [US2] Validar T024–T027 en verde y los escenarios 5–6 de `quickstart.md` (logout, sesión expirada con `JWT_EXPIRES_IN` corto).
+- [x] T026 [US2] Asegurar en `AuthService`/`AuthController` el incremento atómico de `tokenVersion` y el borrado de la cookie (`maxAge: 0`) hasta que T024 pase.
+- [x] T027 [US2] Implementar el cierre de sesión en `AuthProvider` y `ProfilePage` hasta que T025 pase; al terminar, la ruta protegida debe dejar de mostrar el perfil.
+- [x] T028 [US2] Validar T024–T027 en verde y los escenarios 5–6 de `quickstart.md` (logout, sesión expirada con `JWT_EXPIRES_IN` corto).
 
 **Checkpoint**: US1 + US2 funcionan de forma independiente.
 
@@ -126,16 +126,16 @@ administrador (`200`); un token expirado o de un usuario eliminado devuelve `401
 
 ### Tests for User Story 3
 
-- [ ] T029 [P] [US3] Extender `apps/backend/src/auth/guards/jwt-auth.guard.spec.ts` (fallando) con token expirado, usuario eliminado, `tokenVersion` distinta, cookie ausente pero `Bearer` presente y token con `sub` inexistente.
-- [ ] T030 [P] [US3] Reescribir los tests (fallando) de `apps/backend/src/scraper/guards/scraper-admin.guard.spec.ts`: `503` sin `SCRAPER_ADMIN_EMAILS`, `403` para un correo fuera de la lista, `401` sin `request.user` y `200` para un administrador (comparación sin distinguir mayúsculas).
-- [ ] T031 [P] [US3] Actualizar `apps/backend/test/scraper-refresh.e2e-spec.ts` y `apps/backend/test/scrape-status.e2e-spec.ts` (fallando) para usar JWT de administrador: sin sesión `401`, alumno `403`, admin `200`; eliminar el header del token estático.
+- [x] T029 [P] [US3] Extender `apps/backend/src/auth/guards/jwt-auth.guard.spec.ts` (fallando) con token expirado, usuario eliminado, `tokenVersion` distinta, cookie ausente pero `Bearer` presente y token con `sub` inexistente.
+- [x] T030 [P] [US3] Reescribir los tests (fallando) de `apps/backend/src/scraper/guards/scraper-admin.guard.spec.ts`: `503` sin `SCRAPER_ADMIN_EMAILS`, `403` para un correo fuera de la lista, `401` sin `request.user` y `200` para un administrador (comparación sin distinguir mayúsculas).
+- [x] T031 [P] [US3] Actualizar `apps/backend/test/scraper-refresh.e2e-spec.ts` y `apps/backend/test/scrape-status.e2e-spec.ts` (fallando) para usar JWT de administrador: sin sesión `401`, alumno `403`, admin `200`; eliminar el header del token estático.
 
 ### Implementation for User Story 3
 
-- [ ] T032 [US3] Ajustar `apps/backend/src/auth/guards/jwt-auth.guard.ts` hasta que T029 pase y documentar en el código que el `userId` solo se toma de `request.user`.
-- [ ] T033 [US3] Reemplazar `adminToken` por `adminEmails: string[]` en `apps/backend/src/scraper/scraper.config.ts` y reescribir `apps/backend/src/scraper/guards/scraper-admin.guard.ts` para usar `request.user.email` + `SCRAPER_ADMIN_EMAILS`, hasta que T030 pase.
-- [ ] T034 [US3] Aplicar `@UseGuards(JwtAuthGuard, ScraperAdminGuard)` en `apps/backend/src/scraper/scraper.controller.ts`, importar `AuthModule` en `apps/backend/src/scraper/scraper.module.ts` y eliminar `SCRAPER_ADMIN_TOKEN` de la configuración.
-- [ ] T035 [US3] Validar T031–T034 en verde y los escenarios 9–10 de `quickstart.md` (401/403/200, Bearer y cookie, aislamiento entre usuarios).
+- [x] T032 [US3] Ajustar `apps/backend/src/auth/guards/jwt-auth.guard.ts` hasta que T029 pase y documentar en el código que el `userId` solo se toma de `request.user`.
+- [x] T033 [US3] Reemplazar `adminToken` por `adminEmails: string[]` en `apps/backend/src/scraper/scraper.config.ts` y reescribir `apps/backend/src/scraper/guards/scraper-admin.guard.ts` para usar `request.user.email` + `SCRAPER_ADMIN_EMAILS`, hasta que T030 pase.
+- [x] T034 [US3] Aplicar `@UseGuards(JwtAuthGuard, ScraperAdminGuard)` en `apps/backend/src/scraper/scraper.controller.ts`, importar `AuthModule` en `apps/backend/src/scraper/scraper.module.ts` y eliminar `SCRAPER_ADMIN_TOKEN` de la configuración.
+- [x] T035 [US3] Validar T031–T034 en verde y los escenarios 9–10 de `quickstart.md` (401/403/200, Bearer y cookie, aislamiento entre usuarios).
 
 **Checkpoint**: las tres historias funcionan y son verificables por separado.
 
@@ -147,8 +147,8 @@ administrador (`200`); un token expirado o de un usuario eliminado devuelve `401
 
 - [ ] T036 [P] Crear `docs/auth.md` con el flujo OAuth, cookies, `tokenVersion`, variables de entorno, allowlist de scraper, pruebas y limitaciones (una sesión activa, `SameSite`, revocación desde Google).
 - [ ] T037 [P] Actualizar `docs/database.md` con `User.tokenVersion`, su semántica, la migración `add_user_token_version` y la regla de que no se exponen tokens.
-- [ ] T038 [P] Actualizar `docs/web-scraper.md`: quitar `SCRAPER_ADMIN_TOKEN`, documentar JWT + `SCRAPER_ADMIN_EMAILS`, ejemplos con cookie y `Bearer`, y los códigos `401`/`403`/`503`.
-- [ ] T039 [P] Actualizar `README.md` y `apps/frontend/README.md` con las variables nuevas, `VITE_API_URL`, los comandos de login/logout y el enlace a `docs/auth.md`.
+- [x] T038 [P] Actualizar `docs/web-scraper.md`: quitar `SCRAPER_ADMIN_TOKEN`, documentar JWT + `SCRAPER_ADMIN_EMAILS`, ejemplos con cookie y `Bearer`, y los códigos `401`/`403`/`503`.
+- [x] T039 [P] Actualizar `README.md` y `apps/frontend/README.md` con las variables nuevas, `VITE_API_URL`, los comandos de login/logout y el enlace a `docs/auth.md`.
 - [ ] T040 Agregar a `.github/workflows/ci.yml` las variables `JWT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `FRONTEND_URL` y `SCRAPER_ADMIN_EMAILS` para el job de backend, y el paso `npm test --workspace=frontend` en el job de frontend.
 - [ ] T041 Ejecutar los escenarios de `quickstart.md` y registrar el resultado en la descripción del PR (el login real con Google se valida manualmente; el resto debe quedar automatizado o reproducible).
 - [ ] T042 Verificación final: `npm run build:shared`, `npm run lint:check --workspace=backend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend`, `npm run build --workspace=backend`, `npm run lint --workspace=frontend`, `npm test --workspace=frontend`, `npm run build --workspace=frontend`, `npm run db:validate --workspace=backend` y `npm run db:status --workspace=backend`.

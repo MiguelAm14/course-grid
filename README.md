@@ -82,23 +82,27 @@ One command runs both services with auto-reload.
 ## Scraper Cache and Catalog
 
 The backend keeps the academic catalog in PostgreSQL. The first manual refresh
-seeds it and the hourly scheduler keeps it fresh (24 h TTL).
+seeds it and the hourly scheduler keeps it fresh (24 h TTL). The refresh and
+status endpoints require an authenticated administrator: a valid session (JWT
+in the `cg_session` cookie or an `Authorization: Bearer <jwt>` header) whose
+email is listed in `SCRAPER_ADMIN_EMAILS`.
 
 Add the scraper settings to `apps/backend/.env` (see `.env.example`):
 
 ```dotenv
-SCRAPER_ADMIN_TOKEN=dev-admin-token
+SCRAPER_ADMIN_EMAILS=admin@example.com
 SCRAPER_CACHE_TTL_HOURS=24
 SCRAPER_REFRESH_ENABLED=true
 SCRAPER_RETRY_ATTEMPTS=3
 SCRAPER_STALE_RUN_MINUTES=15
 ```
 
-Manual refresh (use the portal's `ddlPlan` value):
+Log in through the UI and copy the `cg_session` cookie (or use its JWT value)
+to call the endpoints (use the portal's `ddlPlan` value):
 
 ```bash
 curl -X POST http://localhost:3000/api/scraper/refresh \
-  -H "Authorization: Bearer dev-admin-token" \
+  -H "Authorization: Bearer <jwt>" \
   -H "Content-Type: application/json" \
   -d '{"ddlPlan":"a"}'
 ```
@@ -106,7 +110,7 @@ curl -X POST http://localhost:3000/api/scraper/refresh \
 Send `"force": true` to ignore the cache. On PowerShell:
 
 ```powershell
-$headers = @{ Authorization = "Bearer dev-admin-token" }
+$headers = @{ Authorization = "Bearer <jwt>" }
 Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/scraper/refresh `
   -Headers $headers -ContentType 'application/json' -Body '{"ddlPlan":"a"}'
 ```
@@ -114,7 +118,7 @@ Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/scraper/refresh `
 Status and catalog reads:
 
 ```bash
-curl -H "Authorization: Bearer dev-admin-token" \
+curl -H "Authorization: Bearer <jwt>" \
   "http://localhost:3000/api/scraper/status?plan=a"
 curl http://localhost:3000/api/catalog/plans
 curl "http://localhost:3000/api/catalog/offerings?plan=a"

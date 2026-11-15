@@ -89,8 +89,9 @@ expose credits; the field is reserved for the persistence layer.
 ## API
 
 The `api` prefix is set globally in `main.ts` (`app.setGlobalPrefix('api')`).
-Write and status endpoints require `Authorization: Bearer <SCRAPER_ADMIN_TOKEN>`;
-this guard is temporary until US-02.9 introduces JWT.
+Write and status endpoints require an authenticated administrator: a valid
+session JWT (via the `cg_session` cookie or `Authorization: Bearer <jwt>`) whose
+email is in `SCRAPER_ADMIN_EMAILS`.
 
 ### `POST /api/scraper/refresh`
 
@@ -131,9 +132,10 @@ returns a `ScrapeRunSummary`:
 - `force: false` with a fresh cache returns the last successful run with
   `cached: true` and never calls the portal.
 - `force: true` always queries the portal.
-- Errors: `400` missing `ddlPlan`, `401` bad token, `409` refresh already in
-  progress for that plan, `502` portal/unexpected-empty/parse failure, `500`
-  persistence or internal failure.
+- Errors: `400` missing `ddlPlan`, `401` missing/invalid session, `403`
+  authenticated non-admin, `409` refresh already in progress for that plan,
+  `502` portal/unexpected-empty/parse failure, `500` persistence or internal
+  failure, `503` admin allowlist not configured.
 
 ### `GET /api/scraper/status?plan=<code>`
 
@@ -161,7 +163,7 @@ Environment variables (see `apps/backend/.env.example`):
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `SCRAPER_ADMIN_TOKEN` | — | Bearer token for the admin endpoints. Missing/blank → `503`. |
+| `SCRAPER_ADMIN_EMAILS` | — | Comma-separated emails allowed to use the admin endpoints. Missing/blank → `503`. |
 | `SCRAPER_CACHE_TTL_HOURS` | `24` | Hours a successful snapshot stays valid. |
 | `SCRAPER_REFRESH_ENABLED` | `true` | Enables the hourly scheduled refresh. |
 | `SCRAPER_RETRY_ATTEMPTS` | `3` | HTTP attempts per request (including the first). |
