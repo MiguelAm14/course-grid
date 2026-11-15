@@ -16,3 +16,10 @@ export type {
   ScrapeStatusResponse,
   ScrapeTrigger,
 } from './catalog.js';
+
+export type {
+  AuthRedirectError,
+  AuthSessionResponse,
+  AuthUser,
+  Shift,
+} from './auth.js';
