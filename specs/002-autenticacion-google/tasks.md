@@ -77,16 +77,16 @@ comprobar que no se duplica el usuario.
 
 ### Tests for User Story 1
 
-- [ ] T017 [P] [US1] Crear `apps/backend/test/fixtures/auth.fixture.ts` (usuario de prueba, JWT firmado y limpieza) y `apps/backend/test/auth.e2e-spec.ts`: primer login crea el usuario, segundo login reutiliza el mismo `id`, el perfil se actualiza, `/auth/me` responde `200` con `AuthSessionResponse` y `401` sin cookie.
-- [ ] T018 [P] [US1] Escribir los tests (fallando) de `apps/frontend/src/auth/AuthProvider.test.tsx`: estado inicial `loading`, sesión anónima tras `401`, sesión autenticada con `/auth/me` `200` y `login()` navegando a `${VITE_API_URL}/auth/google`.
-- [ ] T019 [P] [US1] Escribir los tests (fallando) de `apps/frontend/src/pages/HomePage.test.tsx`: el botón "Iniciar sesión con Google" es visible sin sesión y muestra el mensaje de error con `?auth=oauth_failed`.
+- [x] T017 [P] [US1] Crear `apps/backend/test/fixtures/auth.fixture.ts` (usuario de prueba, JWT firmado y limpieza) y `apps/backend/test/auth.e2e-spec.ts`: primer login crea el usuario, segundo login reutiliza el mismo `id`, el perfil se actualiza, `/auth/me` responde `200` con `AuthSessionResponse` y `401` sin cookie.
+- [x] T018 [P] [US1] Escribir los tests (fallando) de `apps/frontend/src/auth/AuthProvider.test.tsx`: estado inicial `loading`, sesión anónima tras `401`, sesión autenticada con `/auth/me` `200` y `login()` navegando a `${VITE_API_URL}/auth/google`.
+- [x] T019 [P] [US1] Escribir los tests (fallando) de `apps/frontend/src/pages/HomePage.test.tsx`: el botón "Iniciar sesión con Google" es visible sin sesión y muestra el mensaje de error con `?auth=oauth_failed`.
 
 ### Implementation for User Story 1
 
-- [ ] T020 [US1] Implementar `apps/frontend/src/lib/api.ts` con `API_URL` desde `VITE_API_URL` (default `http://localhost:3000/api`) y `credentials: 'include'`; implementar `apps/frontend/src/auth/AuthProvider.tsx` hasta que T018 pase.
-- [ ] T021 [US1] Implementar `apps/frontend/src/pages/HomePage.tsx` hasta que T019 pase, con el botón de Google como acción principal y el resto de la landing.
-- [ ] T022 [US1] Implementar `apps/frontend/src/pages/ProfilePage.tsx`, `apps/frontend/src/auth/ProtectedRoute.tsx` y las rutas de `apps/frontend/src/App.tsx` + `main.tsx` (`/` y `/profile`), con `apps/frontend/src/App.test.tsx` cubriendo que la ruta protegida redirige a `/` sin sesión y muestra el perfil con sesión.
-- [ ] T023 [US1] Validar T017–T022 en verde: `npm test --workspace=frontend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend` y los escenarios 1–4 de `quickstart.md` (el login real requiere credenciales de Google).
+- [x] T020 [US1] Implementar `apps/frontend/src/lib/api.ts` con `API_URL` desde `VITE_API_URL` (default `http://localhost:3000/api`) y `credentials: 'include'`; implementar `apps/frontend/src/auth/AuthProvider.tsx` hasta que T018 pase.
+- [x] T021 [US1] Implementar `apps/frontend/src/pages/HomePage.tsx` hasta que T019 pase, con el botón de Google como acción principal y el resto de la landing.
+- [x] T022 [US1] Implementar `apps/frontend/src/pages/ProfilePage.tsx`, `apps/frontend/src/auth/ProtectedRoute.tsx` y las rutas de `apps/frontend/src/App.tsx` + `main.tsx` (`/` y `/profile`), con `apps/frontend/src/App.test.tsx` cubriendo que la ruta protegida redirige a `/` sin sesión y muestra el perfil con sesión.
+- [x] T023 [US1] Validar T017–T022 en verde: `npm test --workspace=frontend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend` y los escenarios 1–4 de `quickstart.md` (el login real requiere credenciales de Google).
 
 **Checkpoint**: US1 funcional (login, alta automática, perfil y sesión persistente).
 
