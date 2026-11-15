@@ -180,8 +180,8 @@ datos.
 
 | ID | Subtarea | Estado |
 | --- | --- | --- |
-| US-02.1 | Registrar la app en Google Cloud Console (Client ID/Secret) | Pendiente |
-| US-02.2 | Configurar URLs de redirección | Pendiente |
+| US-02.1 | Registrar la app en Google Cloud Console (Client ID/Secret) | Done: validado manualmente |
+| US-02.2 | Configurar URLs de redirección | Done: callback local registrado |
 | US-02.3 | Implementar `passport-google-oauth20` en NestJS | Done |
 | US-02.4 | Crear la estrategia de autenticación con Google | Done |
 | US-02.5 | Endpoint `/auth/google` para iniciar el flujo | Done |
