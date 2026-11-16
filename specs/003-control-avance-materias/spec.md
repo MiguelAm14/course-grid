@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-06
 
-**Status**: Ready
+**Status**: Done
 
 **Input**: Migrado de `.agent/us-03-control-avance-materias.md` — GitHub issue [#7](https://github.com/MiguelAm14/course-grid/issues/7)
 
@@ -131,5 +131,5 @@ las materias del plan con su estado (aprobada o pendiente).
 
 | ID | Subtarea | Estado |
 | --- | --- | --- |
-| US-03.1 | Componentes de interfaz para renderizar el listado de materias | Pendiente |
-| US-03.2 | Endpoint para actualizar las materias aprobadas del usuario | Pendiente |
+| US-03.1 | Componentes de interfaz para renderizar el listado de materias | Done: `ProgressPage` con toggle y estado vacío |
+| US-03.2 | Endpoint para actualizar las materias aprobadas del usuario | Done: `GET /progress/subjects` + `PUT .../approval` |
