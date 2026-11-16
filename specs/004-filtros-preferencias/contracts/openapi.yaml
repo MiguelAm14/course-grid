@@ -1,0 +1,340 @@
+openapi: 3.1.0
+info:
+  title: Course Grid — Preferences API
+  version: 1.0.0
+  description: |
+    Contrato HTTP de US-04. El prefijo `/api` se aplica globalmente en `main.ts`.
+    Los endpoints de `/preferences` exigen sesión JWT (cookie `cg_session` o
+    `Authorization: Bearer <jwt>`), según el contrato de US-02. La búsqueda de
+    materias es una lectura pública del catálogo.
+
+servers:
+  - url: http://localhost:3000/api
+    description: Desarrollo local
+  - url: https://{host}/api
+    description: Producción
+    variables:
+      host:
+        default: example.com
+
+tags:
+  - name: Preferences
+    description: Selección de materias, exclusiones y turno del alumno
+
+paths:
+  /catalog/subjects:
+    get:
+      tags: [Catalog]
+      summary: Busca materias de un plan por clave o nombre
+      operationId: searchSubjects
+      parameters:
+        - name: plan
+          in: query
+          required: true
+          schema: { type: string }
+          description: Código del plan académico
+        - name: q
+          in: query
+          required: false
+          schema: { type: string }
+          description: Texto de búsqueda (clave o nombre); vacío lista todas
+      responses:
+        '200':
+          description: Materias coincidentes con sus profesores
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubjectSearchResponse' }
+        '400':
+          description: Falta el parámetro `plan`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+  /preferences:
+    get:
+      tags: [Preferences]
+      summary: Devuelve la configuración completa del alumno
+      operationId: getPreferences
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Selección, exclusiones y turno del usuario autenticado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PreferencesResponse' }
+        '401':
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+  /preferences/subjects/{subjectId}:
+    parameters:
+      - name: subjectId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      tags: [Preferences]
+      summary: Agrega una materia al carrito (idempotente)
+      operationId: addSelection
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Materia agregada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SelectionResponse' }
+        '400':
+          description: subjectId inválido
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '401':
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '404':
+          description: La materia no existe
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+    delete:
+      tags: [Preferences]
+      summary: Quita una materia del carrito (idempotente)
+      operationId: removeSelection
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Materia quitada (o ya ausente)
+        '401':
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+  /preferences/subjects/{subjectId}/exclusions/{professorId}:
+    parameters:
+      - name: subjectId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: professorId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      tags: [Preferences]
+      summary: Excluye un profesor de una materia (idempotente)
+      operationId: addExclusion
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profesor excluido
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExclusionResponse' }
+        '400':
+          description: subjectId o professorId inválido
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '401':
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '404':
+          description: La materia o el profesor no existen
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+    delete:
+      tags: [Preferences]
+      summary: Vuelve a habilitar un profesor (idempotente)
+      operationId: removeExclusion
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Profesor habilitado (o ya ausente)
+        '401':
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+  /preferences/shift:
+    put:
+      tags: [Preferences]
+      summary: Actualiza la preferencia global de turno
+      operationId: updateShift
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShiftPayload' }
+      responses:
+        '200':
+          description: Turno actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShiftPayload' }
+        '400':
+          description: shift fuera del enum
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '401':
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: cg_session
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Shift:
+      type: string
+      enum: [MORNING, AFTERNOON, ANY]
+
+    ProfessorRef:
+      type: object
+      required: [professorId, nombre]
+      properties:
+        professorId:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+
+    SubjectSearchResult:
+      type: object
+      required: [subjectId, clave, materia, creditos, profesores]
+      properties:
+        subjectId:
+          type: string
+          format: uuid
+        clave:
+          type: string
+        materia:
+          type: string
+        creditos:
+          type: [integer, 'null']
+        profesores:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProfessorRef'
+
+    SubjectSearchResponse:
+      type: object
+      required: [plan, query, subjects]
+      properties:
+        plan:
+          type: string
+        query:
+          type: string
+        subjects:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubjectSearchResult'
+
+    SelectedSubject:
+      type: object
+      required: [subjectId, clave, materia, creditos]
+      properties:
+        subjectId:
+          type: string
+          format: uuid
+        clave:
+          type: string
+        materia:
+          type: string
+        creditos:
+          type: [integer, 'null']
+
+    SubjectExclusions:
+      type: object
+      required: [subjectId, profesores]
+      properties:
+        subjectId:
+          type: string
+          format: uuid
+        profesores:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProfessorRef'
+
+    PreferencesResponse:
+      type: object
+      required: [selectedSubjects, exclusions, shift]
+      properties:
+        selectedSubjects:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectedSubject'
+        exclusions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubjectExclusions'
+        shift:
+          $ref: '#/components/schemas/Shift'
+
+    SelectionResponse:
+      type: object
+      required: [subjectId]
+      properties:
+        subjectId:
+          type: string
+          format: uuid
+
+    ExclusionResponse:
+      type: object
+      required: [subjectId, professorId]
+      properties:
+        subjectId:
+          type: string
+          format: uuid
+        professorId:
+          type: string
+          format: uuid
+
+    ShiftPayload:
+      type: object
+      required: [shift]
+      properties:
+        shift:
+          $ref: '#/components/schemas/Shift'
+
+    ApiError:
+      type: object
+      required: [statusCode, message]
+      properties:
+        statusCode:
+          type: integer
+        message:
+          type: string
+        error:
+          type: string

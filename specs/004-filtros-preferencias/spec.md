@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-06
 
-**Status**: Draft
+**Status**: Ready
 
 **Input**: Migrado de `.agent/us-04-filtros-preferencias.md` — GitHub issue [#8](https://github.com/MiguelAm14/course-grid/issues/8)
 
