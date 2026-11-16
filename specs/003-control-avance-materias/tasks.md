@@ -32,8 +32,8 @@ migración de Prisma en esta feature (`ApprovedSubject` ya existe).
 
 **Purpose**: contratos y DTO que usan las dos historias.
 
-- [ ] T001 [P] Crear `packages/shared/src/progress.ts` con `ProgressSubject`, `ProgressResponse`, `UpdateApprovalRequest` y `ApprovalResponse` según `contracts/shared-types.md`; re-exportarlos desde `packages/shared/src/index.ts` y ejecutar `npm run build:shared`.
-- [ ] T002 [P] Crear `apps/backend/src/progress/dto/update-approval.dto.ts` con `approved!: boolean` (DTO simple, sin decoradores; el controlador valida el tipo).
+- [X] T001 [P] Crear `packages/shared/src/progress.ts` con `ProgressSubject`, `ProgressResponse`, `UpdateApprovalRequest` y `ApprovalResponse` según `contracts/shared-types.md`; re-exportarlos desde `packages/shared/src/index.ts` y ejecutar `npm run build:shared`.
+- [X] T002 [P] Crear `apps/backend/src/progress/dto/update-approval.dto.ts` con `approved!: boolean` (DTO simple, sin decoradores; el controlador valida el tipo).
 
 ---
 
@@ -42,11 +42,11 @@ migración de Prisma en esta feature (`ApprovedSubject` ya existe).
 **Purpose**: servicio y controlador de avance, con wiring del módulo.
 **⚠️ CRITICAL**: ninguna historia puede implementarse hasta completar esta fase.
 
-- [ ] T003 [P] Escribir los tests unitarios (fallando) de `apps/backend/src/progress/progress.service.spec.ts` con Prisma mockeado: `listSubjects(planCode, userId)` proyecta `ProgressSubject[]` con `approved` correcto y orden por `clave`; `setApproval(subjectId, userId, true)` hace upsert por `userId_subjectId` y es idempotente; `setApproval(..., false)` hace `deleteMany` y es idempotente; `subjectId` inexistente lanza `NotFoundException`; las consultas siempre filtran por `userId`.
-- [ ] T004 Implementar `apps/backend/src/progress/progress.service.ts` hasta que T003 pase.
-- [ ] T005 [P] Escribir los tests unitarios (fallando) de `apps/backend/src/progress/progress.controller.spec.ts`: `GET /progress/subjects` requiere `plan` (`400` si falta), `PUT /progress/subjects/:subjectId/approval` valida `approved` booleano (`400` si no), mapea `NotFoundException` a `404`, devuelve `ApprovalResponse` y aplica `JwtAuthGuard`.
-- [ ] T006 Implementar `apps/backend/src/progress/progress.controller.ts` (`GET /progress/subjects`, `PUT /progress/subjects/:subjectId/approval` con `ParseUUIDPipe`), crear `apps/backend/src/progress/progress.module.ts` (importa `AuthModule`, usa `JwtAuthGuard` + `CurrentUser`) y registrar `ProgressModule` en `apps/backend/src/app.module.ts`.
-- [ ] T007 Validar T003–T006 en verde: `npm test --workspace=backend`.
+- [X] T003 [P] Escribir los tests unitarios (fallando) de `apps/backend/src/progress/progress.service.spec.ts` con Prisma mockeado: `listSubjects(planCode, userId)` proyecta `ProgressSubject[]` con `approved` correcto y orden por `clave`; `setApproval(subjectId, userId, true)` hace upsert por `userId_subjectId` y es idempotente; `setApproval(..., false)` hace `deleteMany` y es idempotente; `subjectId` inexistente lanza `NotFoundException`; las consultas siempre filtran por `userId`.
+- [X] T004 Implementar `apps/backend/src/progress/progress.service.ts` hasta que T003 pase.
+- [X] T005 [P] Escribir los tests unitarios (fallando) de `apps/backend/src/progress/progress.controller.spec.ts`: `GET /progress/subjects` requiere `plan` (`400` si falta), `PUT /progress/subjects/:subjectId/approval` valida `approved` booleano (`400` si no), mapea `NotFoundException` a `404`, devuelve `ApprovalResponse` y aplica `JwtAuthGuard`.
+- [X] T006 Implementar `apps/backend/src/progress/progress.controller.ts` (`GET /progress/subjects`, `PUT /progress/subjects/:subjectId/approval` con `ParseUUIDPipe`), crear `apps/backend/src/progress/progress.module.ts` (importa `AuthModule`, usa `JwtAuthGuard` + `CurrentUser`) y registrar `ProgressModule` en `apps/backend/src/app.module.ts`.
+- [X] T007 Validar T003–T006 en verde: `npm test --workspace=backend`.
 
 **Checkpoint**: servicio y controlador listos. Las historias pueden comenzar.
 

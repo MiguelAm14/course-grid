@@ -23,3 +23,10 @@ export type {
   AuthUser,
   Shift,
 } from './auth.js';
+
+export type {
+  ApprovalResponse,
+  ProgressResponse,
+  ProgressSubject,
+  UpdateApprovalRequest,
+} from './progress.js';
