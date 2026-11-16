@@ -61,14 +61,14 @@ repetir la marca y confirmar que no se duplica.
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Escribir el e2e en `apps/backend/test/progress.e2e-spec.ts`: sembrar catálogo (plan + materias) y dos usuarios; marcar con el usuario A crea una fila; doble marca no duplica; desmarcar la elimina; el usuario B ve `approved: false` y no puede alterar el avance de A; `401` sin sesión; `404` con `subjectId` inexistente.
-- [ ] T009 [P] [US1] Escribir los tests (fallando) de `apps/frontend/src/pages/ProgressPage.test.tsx`: renderiza la lista de materias y, al activar el toggle, llama a `PUT /progress/subjects/:id/approval` con `{ approved }`.
+- [X] T008 [P] [US1] Escribir el e2e en `apps/backend/test/progress.e2e-spec.ts`: sembrar catálogo (plan + materias) y dos usuarios; marcar con el usuario A crea una fila; doble marca no duplica; desmarcar la elimina; el usuario B ve `approved: false` y no puede alterar el avance de A; `401` sin sesión; `404` con `subjectId` inexistente.
+- [X] T009 [P] [US1] Escribir los tests (fallando) de `apps/frontend/src/pages/ProgressPage.test.tsx`: renderiza la lista de materias y, al activar el toggle, llama a `PUT /progress/subjects/:id/approval` con `{ approved }`.
 
 ### Implementation for User Story 1
 
-- [ ] T010 [US1] Implementar `apps/frontend/src/pages/ProgressPage.tsx`: obtiene el primer plan con `GET /catalog/plans`, carga `GET /progress/subjects?plan=`, muestra cada materia con un toggle y persiste el cambio con `PUT .../approval` (actualización optimista), hasta que T009 pase.
-- [ ] T011 [US1] Agregar la ruta `/progress` con `ProtectedRoute` en `apps/frontend/src/App.tsx` y el enlace "Mi avance" en `apps/frontend/src/pages/HomePage.tsx` cuando hay sesión.
-- [ ] T012 [US1] Validar T008–T011 en verde: `npm run test:e2e --workspace=backend`, `npm test --workspace=frontend` y los escenarios 2–5 de `quickstart.md`.
+- [X] T010 [US1] Implementar `apps/frontend/src/pages/ProgressPage.tsx`: obtiene el primer plan con `GET /catalog/plans`, carga `GET /progress/subjects?plan=`, muestra cada materia con un toggle y persiste el cambio con `PUT .../approval` (actualización optimista), hasta que T009 pase.
+- [X] T011 [US1] Agregar la ruta `/progress` con `ProtectedRoute` en `apps/frontend/src/App.tsx` y el enlace "Mi avance" en `apps/frontend/src/pages/HomePage.tsx` cuando hay sesión.
+- [X] T012 [US1] Validar T008–T011 en verde: `npm run test:e2e --workspace=backend`, `npm test --workspace=frontend` y los escenarios 2–5 de `quickstart.md`.
 
 **Checkpoint**: marcar/desmarcar funcional y persistente.
 
