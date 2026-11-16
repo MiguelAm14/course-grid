@@ -41,6 +41,13 @@
   border: 1px solid var(--accent-border);
 }
 
+.session-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
 .logout-button {
   background: transparent;
   color: var(--text);

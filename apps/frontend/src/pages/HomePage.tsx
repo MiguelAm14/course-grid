@@ -20,9 +20,14 @@ export function HomePage() {
       )}
 
       {status === 'authenticated' ? (
-        <a className="button-secondary" href="/profile">
-          Ir a mi perfil
-        </a>
+        <nav className="session-links">
+          <a className="button-secondary" href="/progress">
+            Mi avance
+          </a>
+          <a className="button-secondary" href="/profile">
+            Ir a mi perfil
+          </a>
+        </nav>
       ) : (
         <a className="button-google" href={buildLoginUrl()}>
           Iniciar sesión con Google
