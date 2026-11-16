@@ -150,7 +150,9 @@ it are handled.
   photo and the global shift preference (`preferredShift`). `tokenVersion`
   (default `0`) is incremented on logout to revoke previously issued JWTs.
 - **`ApprovedSubject`** — composite primary key `(userId, subjectId)`; visual
-  progress tracking, no prerequisite validation.
+  progress tracking, no prerequisite validation. Marking is an idempotent upsert
+  by the composite key, unmarking is an idempotent `deleteMany`, and every query
+  is scoped to the authenticated user (the API never accepts a `userId`).
 - **`SubjectSelection`** — the "next semester" cart; unique by
   `(userId, subjectId)`.
 - **`ProfessorExclusion`** — blacklist of professors for a subject; composite
@@ -159,6 +161,21 @@ it are handled.
 - **`SavedSchedule`** and **`SavedScheduleItem`** — a saved combination of
   offerings. `SavedScheduleItem` references offerings directly, so the schedule
   reflects the current catalog while keeping soft-deleted offerings available.
+
+### Visual progress (US-03)
+
+`ApprovedSubject` rows are created only by the student's explicit mark; the row is
+informational and does not validate prerequisites, credits or chains.
+
+| Operation | Write | Idempotency |
+| --- | --- | --- |
+| Mark approved | `upsert` by `(userId, subjectId)` | Repeating it keeps a single row |
+| Unmark | `deleteMany` by `(userId, subjectId)` | Repeating it leaves zero rows |
+
+The `userId` always comes from the verified JWT (`JwtAuthGuard` +
+`@CurrentUser()`); no request body or URL carries a user id. The composite primary
+key prevents duplicates at the database level, and rows for subjects that
+disappear from the catalog are preserved.
 
 ### Session revocation
 
@@ -283,7 +300,7 @@ it has no successful run or when
 | US-01.5 — retries and error handling | **Done**: exponential backoff + classified errors |
 | US-01.6 — detailed scrape logs | **Done**: `ScrapeRun` + structured logs |
 | US-02.7 — create/update user after OAuth | **Done**: `User` table + `tokenVersion`; OAuth callback provisions users |
-| US-03.2 — update approved subjects | **Pending**: `ApprovedSubject` table ready; endpoint pending |
+| US-03.2 — update approved subjects | **Done**: `ApprovedSubject` table + `/progress` endpoints |
 | US-04.2 — filter payload types | **Pending**: tables ready; DTOs/logic pending |
 | US-05 — schedule engine | **Pending**: catalog tables ready; algorithm pending |
 | US-06.1 — saved schedule CRUD | **Pending**: `SavedSchedule` tables ready; endpoints pending |
@@ -293,8 +310,9 @@ All US-01 subtasks are checked in
 
 ## Pending work
 
-US-01 is complete. The remaining database work belongs to later stories:
+US-01, US-02 and US-03 are complete. The remaining database work belongs to later
+stories:
 
-- Google OAuth user creation (US-02.7).
-- CRUD/read endpoints for progress, preferences and saved schedules (US-03–US-06).
-- Schedule-engine queries over the active catalog (US-05).
+- US-04: cart and professor-exclusion endpoints.
+- US-05: schedule-engine queries over the active catalog.
+- US-06: saved-schedule CRUD.

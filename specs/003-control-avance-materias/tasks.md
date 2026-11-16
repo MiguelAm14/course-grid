@@ -98,9 +98,9 @@ materias del plan y que ambos estados se distinguen visualmente.
 
 **Purpose**: documentación y validación final.
 
-- [ ] T016 [P] Actualizar `docs/database.md`: confirmar la semántica de `ApprovedSubject` (clave compuesta, idempotencia, aislamiento) y marcar la fila de trazabilidad `US-03.2` como **Done**.
-- [ ] T017 [P] Actualizar la tabla de subtareas de `specs/003-control-avance-materias/spec.md` (US-03.1, US-03.2) y el estado en `specs/README.md` al cerrar la feature.
-- [ ] T018 Ejecutar los escenarios de `quickstart.md` y la verificación final: `npm run build:shared`, `npm run lint:check --workspace=backend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend`, `npm run build --workspace=backend`, `npm run lint --workspace=frontend`, `npm test --workspace=frontend`, `npm run build --workspace=frontend`; confirmar que `apps/backend/prisma/` no tiene cambios.
+- [X] T016 [P] Actualizar `docs/database.md`: confirmar la semántica de `ApprovedSubject` (clave compuesta, idempotencia, aislamiento) y marcar la fila de trazabilidad `US-03.2` como **Done**.
+- [X] T017 [P] Actualizar la tabla de subtareas de `specs/003-control-avance-materias/spec.md` (US-03.1, US-03.2) y el estado en `specs/README.md` al cerrar la feature.
+- [X] T018 Ejecutar los escenarios de `quickstart.md` y la verificación final: `npm run build:shared`, `npm run lint:check --workspace=backend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend`, `npm run build --workspace=backend`, `npm run lint --workspace=frontend`, `npm test --workspace=frontend`, `npm run build --workspace=frontend`; confirmar que `apps/backend/prisma/` no tiene cambios.
 
 ---
 
