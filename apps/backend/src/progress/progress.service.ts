@@ -1,0 +1,76 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import type {
+  ApprovalResponse,
+  ProgressResponse,
+  ProgressSubject,
+} from '@course-grid/shared';
+import { PrismaService } from '../prisma/prisma.service.js';
+
+/** Reads and updates the student's visual progress over the catalog. */
+@Injectable()
+export class ProgressService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Lists every subject of a plan with the user's approval flag. */
+  async listSubjects(
+    planCode: string,
+    userId: string,
+  ): Promise<ProgressResponse> {
+    const code = planCode.trim();
+
+    const [subjects, approvals] = await Promise.all([
+      this.prisma.subject.findMany({
+        where: { plan: { code } },
+        select: { id: true, code: true, name: true, credits: true },
+        orderBy: { code: 'asc' },
+      }),
+      this.prisma.approvedSubject.findMany({
+        where: { userId },
+        select: { subjectId: true },
+      }),
+    ]);
+
+    const approvedIds = new Set(approvals.map((entry) => entry.subjectId));
+    const progressSubjects: ProgressSubject[] = subjects
+      .map((subject) => ({
+        subjectId: subject.id,
+        clave: subject.code,
+        materia: subject.name,
+        creditos: subject.credits,
+        approved: approvedIds.has(subject.id),
+      }))
+      .sort((a, b) => a.clave.localeCompare(b.clave));
+
+    return { plan: code, subjects: progressSubjects };
+  }
+
+  /** Marks or unmarks a subject; both directions are idempotent. */
+  async setApproval(
+    subjectId: string,
+    userId: string,
+    approved: boolean,
+  ): Promise<ApprovalResponse> {
+    const subject = await this.prisma.subject.findUnique({
+      where: { id: subjectId },
+      select: { id: true },
+    });
+
+    if (!subject) {
+      throw new NotFoundException(`La materia "${subjectId}" no existe.`);
+    }
+
+    if (approved) {
+      await this.prisma.approvedSubject.upsert({
+        where: { userId_subjectId: { userId, subjectId } },
+        create: { userId, subjectId },
+        update: {},
+      });
+    } else {
+      await this.prisma.approvedSubject.deleteMany({
+        where: { userId, subjectId },
+      });
+    }
+
+    return { subjectId, approved };
+  }
+}
