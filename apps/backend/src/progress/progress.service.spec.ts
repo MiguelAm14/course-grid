@@ -60,6 +60,27 @@ describe('ProgressService', () => {
       });
     });
 
+    it('keeps a deterministic order by clave with mixed approval states', async () => {
+      prisma.subject.findMany.mockResolvedValue([
+        { id: 'subject-c', code: 'MAT203', name: 'Ecuaciones', credits: 3 },
+        { id: 'subject-a', code: 'MAT101', name: 'Cálculo', credits: 4 },
+        { id: 'subject-b', code: 'MAT102', name: 'Álgebra', credits: 3 },
+      ]);
+      prisma.approvedSubject.findMany.mockResolvedValue([
+        { subjectId: 'subject-c' },
+      ]);
+
+      const result = await service.listSubjects('a', 'user-1');
+
+      expect(
+        result.subjects.map((subject) => [subject.clave, subject.approved]),
+      ).toEqual([
+        ['MAT101', false],
+        ['MAT102', false],
+        ['MAT203', true],
+      ]);
+    });
+
     it('returns an empty grid for a plan without subjects', async () => {
       prisma.subject.findMany.mockResolvedValue([]);
       prisma.approvedSubject.findMany.mockResolvedValue([]);

@@ -83,12 +83,12 @@ materias del plan y que ambos estados se distinguen visualmente.
 
 ### Tests for User Story 2
 
-- [ ] T013 [P] [US2] Extender `apps/backend/src/progress/progress.service.spec.ts` y `apps/backend/test/progress.e2e-spec.ts`: un plan sin materias devuelve `subjects: []`; la lista incluye materias aprobadas y pendientes; el orden es determinista por `clave`.
+- [X] T013 [P] [US2] Extender `apps/backend/src/progress/progress.service.spec.ts` y `apps/backend/test/progress.e2e-spec.ts`: un plan sin materias devuelve `subjects: []`; la lista incluye materias aprobadas y pendientes; el orden es determinista por `clave`.
 
 ### Implementation for User Story 2
 
-- [ ] T014 [US2] Añadir la distinción visual en `apps/frontend/src/pages/ProgressPage.tsx` y `apps/frontend/src/App.css` (estado aprobado vs pendiente) y el estado vacío.
-- [ ] T015 [US2] Validar T013–T014 en verde y los escenarios 1, 6 y 7 de `quickstart.md`.
+- [X] T014 [US2] Añadir la distinción visual en `apps/frontend/src/pages/ProgressPage.tsx` y `apps/frontend/src/App.css` (estado aprobado vs pendiente) y el estado vacío.
+- [X] T015 [US2] Validar T013–T014 en verde y los escenarios 1, 6 y 7 de `quickstart.md`.
 
 **Checkpoint**: US1 + US2 funcionan de forma independiente.
 
