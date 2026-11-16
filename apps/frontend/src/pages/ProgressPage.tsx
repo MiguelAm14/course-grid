@@ -113,6 +113,8 @@ export function ProgressPage() {
         <p className="loading">Cargando…</p>
       ) : !plan ? (
         <p>No hay planes disponibles.</p>
+      ) : subjects.length === 0 ? (
+        <p className="empty-state">Este plan no tiene materias registradas.</p>
       ) : (
         <ul className="progress-list">
           {subjects.map((subject) => (
@@ -137,6 +139,13 @@ export function ProgressPage() {
                     {subject.creditos} créditos
                   </span>
                 )}
+                <span
+                  className={`subject-status ${
+                    subject.approved ? 'approved' : 'pending'
+                  }`}
+                >
+                  {subject.approved ? 'Aprobada' : 'Pendiente'}
+                </span>
               </label>
             </li>
           ))}

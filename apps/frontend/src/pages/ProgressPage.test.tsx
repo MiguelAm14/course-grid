@@ -71,6 +71,39 @@ describe('ProgressPage', () => {
       (screen.getByRole('checkbox', { name: 'Física' }) as HTMLInputElement)
         .checked,
     ).toBe(true);
+
+    expect(screen.getByText('Cálculo').closest('li')?.className).toContain(
+      'pending',
+    );
+    expect(screen.getByText('Física').closest('li')?.className).toContain(
+      'approved',
+    );
+    expect(screen.getByText('Pendiente')).toBeTruthy();
+    expect(screen.getByText('Aprobada')).toBeTruthy();
+  });
+
+  it('shows an empty state when the plan has no subjects', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => [{ ...plan, subjects: 0 }],
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({ plan: 'a', subjects: [] }),
+        }),
+    );
+
+    render(<ProgressPage />);
+
+    expect(
+      await screen.findByText('Este plan no tiene materias registradas.'),
+    ).toBeTruthy();
   });
 
   it('marks a subject optimistically and persists the change', async () => {

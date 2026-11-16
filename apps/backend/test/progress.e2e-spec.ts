@@ -27,6 +27,7 @@ import {
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 const describeDb = hasDatabase ? describe : describe.skip;
 const planCode = `e2e-prg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+const emptyPlanCode = `${planCode}-empty`;
 
 describeDb('Progress API (e2e)', () => {
   let app: INestApplication<App>;
@@ -38,9 +39,9 @@ describeDb('Progress API (e2e)', () => {
   let userB: User;
   const emails: string[] = [];
 
-  async function cleanup(): Promise<void> {
+  async function deletePlan(code: string): Promise<void> {
     const existing = await prisma.academicPlan.findUnique({
-      where: { code: planCode },
+      where: { code },
       select: { id: true },
     });
 
@@ -48,7 +49,11 @@ describeDb('Progress API (e2e)', () => {
       await prisma.subject.deleteMany({ where: { planId: existing.id } });
       await prisma.academicPlan.delete({ where: { id: existing.id } });
     }
+  }
 
+  async function cleanup(): Promise<void> {
+    await deletePlan(emptyPlanCode);
+    await deletePlan(planCode);
     await deleteTestUsers(prisma, emails);
   }
 
@@ -92,10 +97,13 @@ describeDb('Progress API (e2e)', () => {
     plan = await prisma.academicPlan.create({
       data: { code: planCode, name: 'Plan E2E Progress' },
     });
+    await prisma.academicPlan.create({
+      data: { code: emptyPlanCode, name: 'Plan E2E Vacío' },
+    });
     subjectA = await prisma.subject.create({
       data: {
         planId: plan.id,
-        code: 'PRG-101',
+        code: 'PRG-201',
         name: 'Cálculo',
         credits: 4,
       },
@@ -183,18 +191,18 @@ describeDb('Progress API (e2e)', () => {
       plan: planCode,
       subjects: [
         {
-          subjectId: subjectA.id,
-          clave: 'PRG-101',
-          materia: 'Cálculo',
-          creditos: 4,
-          approved: true,
-        },
-        {
           subjectId: subjectB.id,
           clave: 'PRG-102',
           materia: 'Física',
           creditos: null,
           approved: false,
+        },
+        {
+          subjectId: subjectA.id,
+          clave: 'PRG-201',
+          materia: 'Cálculo',
+          creditos: 4,
+          approved: true,
         },
       ],
     });
@@ -205,6 +213,16 @@ describeDb('Progress API (e2e)', () => {
         (subject: { approved: boolean }) => subject.approved,
       ),
     ).toEqual([false, false]);
+  });
+
+  it('returns an empty grid for a plan without subjects', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/api/progress/subjects')
+      .query({ plan: emptyPlanCode })
+      .set('Cookie', authCookie(sessionToken(userA)))
+      .expect(200);
+
+    expect(response.body).toEqual({ plan: emptyPlanCode, subjects: [] });
   });
 
   it('does not let one user change another user progress', async () => {
@@ -219,10 +237,16 @@ describeDb('Progress API (e2e)', () => {
     expect(userARow).not.toBeNull();
 
     const userAView = await listProgress(userA).expect(200);
-    expect(userAView.body.subjects[0].approved).toBe(true);
+    const userASubject = userAView.body.subjects.find(
+      (subject: { subjectId: string }) => subject.subjectId === subjectA.id,
+    );
+    expect(userASubject.approved).toBe(true);
 
     const userBView = await listProgress(userB).expect(200);
-    expect(userBView.body.subjects[0].approved).toBe(false);
+    const userBSubject = userBView.body.subjects.find(
+      (subject: { subjectId: string }) => subject.subjectId === subjectA.id,
+    );
+    expect(userBSubject.approved).toBe(false);
   });
 
   it('returns 404 for an unknown subject', async () => {
