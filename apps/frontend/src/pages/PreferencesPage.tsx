@@ -6,11 +6,19 @@ import type {
   ProfessorRef,
   SelectedSubject,
   SelectionResponse,
+  Shift,
+  ShiftPayload,
   SubjectExclusions,
   SubjectSearchResponse,
   SubjectSearchResult,
 } from '@course-grid/shared';
 import { apiFetch } from '../lib/api';
+
+const SHIFT_OPTIONS: { value: Shift; label: string }[] = [
+  { value: 'ANY', label: 'Sin preferencia' },
+  { value: 'MORNING', label: 'Solo mañana' },
+  { value: 'AFTERNOON', label: 'Solo tarde' },
+];
 
 function byClave(a: { clave: string }, b: { clave: string }): number {
   return a.clave.localeCompare(b.clave);
@@ -69,6 +77,7 @@ export function PreferencesPage() {
   const [selected, setSelected] = useState<SelectedSubject[]>([]);
   const [catalog, setCatalog] = useState<SubjectSearchResult[]>([]);
   const [exclusions, setExclusions] = useState<SubjectExclusions[]>([]);
+  const [shift, setShift] = useState<Shift>('ANY');
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SubjectSearchResult[]>([]);
   const [searched, setSearched] = useState(false);
@@ -78,6 +87,7 @@ export function PreferencesPage() {
   const [savingExclusionKey, setSavingExclusionKey] = useState<string | null>(
     null,
   );
+  const [savingShift, setSavingShift] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -113,6 +123,7 @@ export function PreferencesPage() {
             profesores: [...entry.profesores],
           })),
         );
+        setShift(preferences.shift);
         setCatalog(catalogResponse?.subjects ?? []);
       } catch {
         if (active) {
@@ -257,6 +268,29 @@ export function PreferencesPage() {
       setError('No pudimos actualizar la exclusión. Inténtalo de nuevo.');
     } finally {
       setSavingExclusionKey(null);
+    }
+  }
+
+  async function changeShift(next: Shift): Promise<void> {
+    if (next === shift) {
+      return;
+    }
+
+    const previous = shift;
+    setShift(next);
+    setSavingShift(true);
+    setError(null);
+
+    try {
+      await apiFetch<ShiftPayload>('/preferences/shift', {
+        method: 'PUT',
+        body: JSON.stringify({ shift: next }),
+      });
+    } catch {
+      setShift(previous);
+      setError('No pudimos guardar el turno. Inténtalo de nuevo.');
+    } finally {
+      setSavingShift(false);
     }
   }
 
@@ -447,6 +481,30 @@ export function PreferencesPage() {
             );
           })
         )}
+      </section>
+
+      <section aria-labelledby="shift-title">
+        <h2 id="shift-title">Turno</h2>
+
+        <div
+          className="shift-options"
+          role="radiogroup"
+          aria-labelledby="shift-title"
+        >
+          {SHIFT_OPTIONS.map((option) => (
+            <label key={option.value}>
+              <input
+                type="radio"
+                name="shift"
+                value={option.value}
+                checked={shift === option.value}
+                disabled={savingShift}
+                onChange={() => void changeShift(option.value)}
+              />
+              <span>{option.label}</span>
+            </label>
+          ))}
+        </div>
       </section>
     </main>
   );

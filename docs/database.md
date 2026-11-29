@@ -154,10 +154,12 @@ it are handled.
   by the composite key, unmarking is an idempotent `deleteMany`, and every query
   is scoped to the authenticated user (the API never accepts a `userId`).
 - **`SubjectSelection`** — the "next semester" cart; unique by
-  `(userId, subjectId)`.
+  `(userId, subjectId)`. Adding is an idempotent upsert, removing is an idempotent
+  `deleteMany`, and every query is scoped to the authenticated user.
 - **`ProfessorExclusion`** — blacklist of professors for a subject; composite
-  primary key `(userId, subjectId, professorId)`. An empty list means every
-  professor is allowed.
+  primary key `(userId, subjectId, professorId)`. Adding/removing is idempotent
+  and scoped to the authenticated user; an empty list means every professor is
+  allowed.
 - **`SavedSchedule`** and **`SavedScheduleItem`** — a saved combination of
   offerings. `SavedScheduleItem` references offerings directly, so the schedule
   reflects the current catalog while keeping soft-deleted offerings available.
@@ -176,6 +178,24 @@ The `userId` always comes from the verified JWT (`JwtAuthGuard` +
 `@CurrentUser()`); no request body or URL carries a user id. The composite primary
 key prevents duplicates at the database level, and rows for subjects that
 disappear from the catalog are preserved.
+
+### Schedule preferences (US-04)
+
+`SubjectSelection`, `ProfessorExclusion` and `User.preferredShift` are created only
+by the student's explicit configuration; they are informational inputs for the
+schedule engine and do not validate credits or prerequisites.
+
+| Operation | Write | Idempotency |
+| --- | --- | --- |
+| Add to cart | `upsert` by `(userId, subjectId)` | Repeating it keeps a single row |
+| Remove from cart | `deleteMany` by `(userId, subjectId)` | Repeating it leaves zero rows |
+| Exclude professor | `upsert` by `(userId, subjectId, professorId)` | Repeating it keeps a single row |
+| Re-enable professor | `deleteMany` by the composite key | Repeating it leaves zero rows |
+| Update shift | `update User.preferredShift` | Setting the same value is a no-op |
+
+The `userId` always comes from the verified JWT; no request body or URL carries a
+user id. The composite keys prevent duplicates, and preferences are preserved when
+a subject loses its active offerings.
 
 ### Session revocation
 
@@ -301,7 +321,7 @@ it has no successful run or when
 | US-01.6 — detailed scrape logs | **Done**: `ScrapeRun` + structured logs |
 | US-02.7 — create/update user after OAuth | **Done**: `User` table + `tokenVersion`; OAuth callback provisions users |
 | US-03.2 — update approved subjects | **Done**: `ApprovedSubject` table + `/progress` endpoints |
-| US-04.2 — filter payload types | **Pending**: tables ready; DTOs/logic pending |
+| US-04.2 — filter payload types | **Done**: shared preference contracts + `/preferences` endpoints |
 | US-05 — schedule engine | **Pending**: catalog tables ready; algorithm pending |
 | US-06.1 — saved schedule CRUD | **Pending**: `SavedSchedule` tables ready; endpoints pending |
 
@@ -310,9 +330,8 @@ All US-01 subtasks are checked in
 
 ## Pending work
 
-US-01, US-02 and US-03 are complete. The remaining database work belongs to later
-stories:
+US-01, US-02, US-03 and US-04 are complete. The remaining database work belongs to
+later stories:
 
-- US-04: cart and professor-exclusion endpoints.
 - US-05: schedule-engine queries over the active catalog.
 - US-06: saved-schedule CRUD.

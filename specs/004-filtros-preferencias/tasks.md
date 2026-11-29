@@ -106,13 +106,13 @@ la exclusión persiste; volver a habilitarlo y confirmar que desaparece.
 
 ### Tests for User Story 3
 
-- [ ] T018 [P] [US3] Extender `apps/backend/test/preferences.e2e-spec.ts`: `GET /preferences` devuelve `shift: ANY` por defecto; `PUT /preferences/shift` persiste `MORNING`/`AFTERNOON`; `400` con `shift` inválido; el usuario B no puede cambiar el turno de A.
-- [ ] T019 [P] [US3] Extender `apps/frontend/src/pages/PreferencesPage.test.tsx`: renderiza el selector de turno y, al cambiarlo, llama a `PUT /preferences/shift` con `{ shift }`.
+- [X] T018 [P] [US3] Extender `apps/backend/test/preferences.e2e-spec.ts`: `GET /preferences` devuelve `shift: ANY` por defecto; `PUT /preferences/shift` persiste `MORNING`/`AFTERNOON`; `400` con `shift` inválido; el usuario B no puede cambiar el turno de A.
+- [X] T019 [P] [US3] Extender `apps/frontend/src/pages/PreferencesPage.test.tsx`: renderiza el selector de turno y, al cambiarlo, llama a `PUT /preferences/shift` con `{ shift }`.
 
 ### Implementation for User Story 3
 
-- [ ] T020 [US3] Implementar el selector de turno (Sin preferencia / Solo mañana / Solo tarde) en `apps/frontend/src/pages/PreferencesPage.tsx` y su persistencia vía `PUT /preferences/shift`, hasta que T019 pase.
-- [ ] T021 [US3] Validar T018–T020 en verde y el escenario 7 de `quickstart.md`.
+- [X] T020 [US3] Implementar el selector de turno (Sin preferencia / Solo mañana / Solo tarde) en `apps/frontend/src/pages/PreferencesPage.tsx` y su persistencia vía `PUT /preferences/shift`, hasta que T019 pase.
+- [X] T021 [US3] Validar T018–T020 en verde y el escenario 7 de `quickstart.md`.
 
 **Checkpoint**: US1 + US2 + US3 funcionan de forma independiente.
 
@@ -122,9 +122,9 @@ la exclusión persiste; volver a habilitarlo y confirmar que desaparece.
 
 **Purpose**: documentación y validación final.
 
-- [ ] T022 [P] Actualizar `docs/database.md`: confirmar la semántica de `SubjectSelection`, `ProfessorExclusion` y `User.preferredShift` (claves únicas, idempotencia, aislamiento) y marcar la fila de trazabilidad `US-04.2` como **Done**.
-- [ ] T023 [P] Actualizar la tabla de subtareas de `specs/004-filtros-preferencias/spec.md` (US-04.1, US-04.2) y el estado en `specs/README.md` al cerrar la feature.
-- [ ] T024 Ejecutar los escenarios de `quickstart.md` y la verificación final: `npm run build:shared`, `npm run lint:check --workspace=backend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend`, `npm run build --workspace=backend`, `npm run lint --workspace=frontend`, `npm test --workspace=frontend`, `npm run build --workspace=frontend`; confirmar que `apps/backend/prisma/` no tiene cambios.
+- [X] T022 [P] Actualizar `docs/database.md`: confirmar la semántica de `SubjectSelection`, `ProfessorExclusion` y `User.preferredShift` (claves únicas, idempotencia, aislamiento) y marcar la fila de trazabilidad `US-04.2` como **Done**.
+- [X] T023 [P] Actualizar la tabla de subtareas de `specs/004-filtros-preferencias/spec.md` (US-04.1, US-04.2) y el estado en `specs/README.md` al cerrar la feature.
+- [X] T024 Ejecutar los escenarios de `quickstart.md` y la verificación final: `npm run build:shared`, `npm run lint:check --workspace=backend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend`, `npm run build --workspace=backend`, `npm run lint --workspace=frontend`, `npm test --workspace=frontend`, `npm run build --workspace=frontend`; confirmar que `apps/backend/prisma/` no tiene cambios.
 
 ---
 

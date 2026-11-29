@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-06
 
-**Status**: Ready
+**Status**: Done
 
 **Input**: Migrado de `.agent/us-04-filtros-preferencias.md` — GitHub issue [#8](https://github.com/MiguelAm14/course-grid/issues/8)
 
@@ -167,5 +167,5 @@ generadas respetan esa preferencia.
 
 | ID | Subtarea | Estado |
 | --- | --- | --- |
-| US-04.1 | Manejar el estado del formulario complejo en React | Pendiente |
-| US-04.2 | Definir interfaces estrictas del payload de filtros | Pendiente |
+| US-04.1 | Manejar el estado del formulario complejo en React | Done: `PreferencesPage` con búsqueda, carrito, exclusiones y turno |
+| US-04.2 | Definir interfaces estrictas del payload de filtros | Done: contratos en `packages/shared` + endpoints `/preferences` |

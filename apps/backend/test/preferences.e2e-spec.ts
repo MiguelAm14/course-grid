@@ -108,6 +108,13 @@ describeDb('Preferences API (e2e)', () => {
       .set('Cookie', sessionCookie(user));
   }
 
+  function updateShift(user: User, shift: unknown) {
+    return request(app.getHttpServer())
+      .put('/api/preferences/shift')
+      .set('Cookie', sessionCookie(user))
+      .send({ shift });
+  }
+
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
@@ -183,6 +190,10 @@ describeDb('Preferences API (e2e)', () => {
     await prisma.professorExclusion.deleteMany({
       where: { userId: { in: [userA.id, userB.id] } },
     });
+    await prisma.user.updateMany({
+      where: { id: { in: [userA.id, userB.id] } },
+      data: { preferredShift: 'ANY' },
+    });
   });
 
   afterAll(async () => {
@@ -211,6 +222,11 @@ describeDb('Preferences API (e2e)', () => {
       .delete(
         `/api/preferences/subjects/${subjectA.id}/exclusions/${professorA.id}`,
       )
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .put('/api/preferences/shift')
+      .send({ shift: 'MORNING' })
       .expect(401);
   });
 
@@ -414,6 +430,50 @@ describeDb('Preferences API (e2e)', () => {
       .put('/api/preferences/subjects/not-a-uuid')
       .set('Cookie', sessionCookie(userA))
       .expect(400);
+  });
+
+  it('returns ANY by default and persists shift changes', async () => {
+    const initial = await getPreferences(userA).expect(200);
+    expect(initial.body.shift).toBe('ANY');
+
+    const morning = await updateShift(userA, 'MORNING').expect(200);
+    expect(morning.body).toEqual({ shift: 'MORNING' });
+
+    const stored = await prisma.user.findUniqueOrThrow({
+      where: { id: userA.id },
+      select: { preferredShift: true },
+    });
+    expect(stored.preferredShift).toBe('MORNING');
+
+    await updateShift(userA, 'AFTERNOON').expect(200);
+
+    const updated = await getPreferences(userA).expect(200);
+    expect(updated.body.shift).toBe('AFTERNOON');
+  });
+
+  it('rejects an invalid shift', async () => {
+    await updateShift(userA, 'NIGHT').expect(400);
+
+    const stored = await prisma.user.findUniqueOrThrow({
+      where: { id: userA.id },
+      select: { preferredShift: true },
+    });
+    expect(stored.preferredShift).toBe('ANY');
+  });
+
+  it('isolates the shift between users', async () => {
+    await updateShift(userA, 'MORNING').expect(200);
+
+    const userBView = await getPreferences(userB).expect(200);
+    expect(userBView.body.shift).toBe('ANY');
+
+    await updateShift(userB, 'AFTERNOON').expect(200);
+
+    const userAView = await getPreferences(userA).expect(200);
+    expect(userAView.body.shift).toBe('MORNING');
+
+    const updatedUserBView = await getPreferences(userB).expect(200);
+    expect(updatedUserBView.body.shift).toBe('AFTERNOON');
   });
 
   it('searches subjects by plan and query with their professors', async () => {
