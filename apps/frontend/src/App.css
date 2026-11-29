@@ -386,6 +386,57 @@
   color: var(--text);
 }
 
+.schedule-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.schedule-save label {
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.schedule-save input {
+  flex: 1 1 14rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+}
+
+.success-banner {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--accent-border);
+  border-radius: 8px;
+  background: var(--accent-bg);
+  color: var(--text-h);
+}
+
+.schedule-combination-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.schedule-combination-header h2 {
+  margin: 0;
+}
+
+.schedule-combination-header .button-action {
+  display: inline-block;
+  margin: 0;
+  padding: 0.45rem 0.9rem;
+}
+
 .schedule-list {
   display: flex;
   flex-direction: column;

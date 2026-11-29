@@ -151,4 +151,60 @@ describe('SchedulesPage', () => {
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   });
+
+  it('saves a combination with the chosen name', async () => {
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (url.endsWith('/schedules/generate')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => generation,
+        });
+      }
+
+      if (url.endsWith('/saved-schedules')) {
+        return Promise.resolve({
+          ok: true,
+          status: 201,
+          json: async () => ({
+            id: 'saved-1',
+            name: 'Opción A',
+            createdAt: '2026-11-29T12:00:00.000Z',
+            sections: [],
+          }),
+        });
+      }
+
+      return Promise.reject(new Error(`Unexpected request: ${url}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<SchedulesPage />);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Generar horarios' }),
+    );
+    await screen.findByText('Combinación 1');
+
+    fireEvent.change(screen.getByLabelText('Nombre del horario'), {
+      target: { value: 'Opción A' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Guardar combinación 1' }),
+    );
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:3000/api/saved-schedules',
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({
+            name: 'Opción A',
+            offeringIds: ['fis-a', 'mat-b'],
+          }),
+        }),
+      ),
+    );
+    expect(await screen.findByText('Horario guardado.')).toBeTruthy();
+  });
 });

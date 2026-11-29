@@ -1,0 +1,280 @@
+import 'dotenv/config';
+
+import type { INestApplication } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { Test } from '@nestjs/testing';
+import cookieParser from 'cookie-parser';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { AuthModule } from '../src/auth/auth.module.js';
+import type {
+  AcademicPlan,
+  Subject,
+  User,
+} from '../src/generated/prisma/client.js';
+import { PrismaModule } from '../src/prisma/prisma.module.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
+import { SavedSchedulesModule } from '../src/saved-schedules/saved-schedules.module.js';
+import {
+  authCookie,
+  createTestUser,
+  deleteTestUsers,
+  signSessionToken,
+} from './fixtures/auth.fixture.js';
+
+const hasDatabase = Boolean(process.env.DATABASE_URL);
+const describeDb = hasDatabase ? describe : describe.skip;
+const planCode = `e2e-sav-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+describeDb('Saved schedules API (e2e)', () => {
+  let app: INestApplication<App>;
+  let prisma: PrismaService;
+  let plan: AcademicPlan;
+  let subjectA: Subject;
+  let subjectB: Subject;
+  let offeringA: string;
+  let offeringB: string;
+  let userA: User;
+  let userB: User;
+  const emails: string[] = [];
+  const professorNames: string[] = [];
+
+  async function cleanup(): Promise<void> {
+    await deleteTestUsers(prisma, emails);
+
+    const existing = await prisma.academicPlan.findUnique({
+      where: { code: planCode },
+      select: { id: true },
+    });
+
+    if (existing) {
+      const subjects = await prisma.subject.findMany({
+        where: { planId: existing.id },
+        select: { id: true },
+      });
+      const subjectIds = subjects.map((subject) => subject.id);
+
+      if (subjectIds.length > 0) {
+        await prisma.courseOffering.deleteMany({
+          where: { subjectId: { in: subjectIds } },
+        });
+      }
+
+      await prisma.subject.deleteMany({ where: { planId: existing.id } });
+      await prisma.academicPlan.delete({ where: { id: existing.id } });
+    }
+
+    await prisma.professor.deleteMany({
+      where: { name: { in: professorNames } },
+    });
+  }
+
+  function sessionCookie(user: User): string {
+    return authCookie(signSessionToken(user.id, user.tokenVersion));
+  }
+
+  function save(user: User, name: string, offeringIds: string[]) {
+    return request(app.getHttpServer())
+      .post('/api/saved-schedules')
+      .set('Cookie', sessionCookie(user))
+      .send({ name, offeringIds });
+  }
+
+  function list(user: User) {
+    return request(app.getHttpServer())
+      .get('/api/saved-schedules')
+      .set('Cookie', sessionCookie(user));
+  }
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        ConfigModule.forRoot({ isGlobal: true }),
+        PrismaModule,
+        AuthModule,
+        SavedSchedulesModule,
+      ],
+    }).compile();
+
+    app = moduleRef.createNestApplication();
+    app.setGlobalPrefix('api');
+    app.use(cookieParser());
+    await app.init();
+
+    prisma = app.get(PrismaService);
+
+    await cleanup();
+
+    plan = await prisma.academicPlan.create({
+      data: { code: planCode, name: 'Plan E2E Guardados' },
+    });
+    subjectA = await prisma.subject.create({
+      data: {
+        planId: plan.id,
+        code: 'MAT101',
+        name: 'Cálculo',
+        credits: 4,
+      },
+    });
+    subjectB = await prisma.subject.create({
+      data: {
+        planId: plan.id,
+        code: 'FIS201',
+        name: 'Física',
+        credits: null,
+      },
+    });
+
+    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const ana = await prisma.professor.create({
+      data: { name: `Ana E2E ${suffix}` },
+    });
+    const beto = await prisma.professor.create({
+      data: { name: `Beto E2E ${suffix}` },
+    });
+    professorNames.push(ana.name, beto.name);
+
+    const createdA = await prisma.courseOffering.create({
+      data: { subjectId: subjectA.id, professorId: ana.id, section: 'A' },
+    });
+    const createdB = await prisma.courseOffering.create({
+      data: { subjectId: subjectB.id, professorId: beto.id, section: 'B' },
+    });
+    offeringA = createdA.id;
+    offeringB = createdB.id;
+
+    await prisma.classSession.createMany({
+      data: [
+        {
+          offeringId: offeringA,
+          weekday: 'MONDAY',
+          startMin: 540,
+          endMin: 600,
+          classroom: 'A-1',
+        },
+        {
+          offeringId: offeringB,
+          weekday: 'TUESDAY',
+          startMin: 600,
+          endMin: 660,
+          classroom: 'B-1',
+        },
+      ],
+    });
+
+    userA = await createTestUser(prisma, {
+      email: `saved-a-${suffix}@example.com`,
+    });
+    userB = await createTestUser(prisma, {
+      email: `saved-b-${suffix}@example.com`,
+    });
+    emails.push(userA.email, userB.email);
+  }, 45_000);
+
+  beforeEach(async () => {
+    await prisma.savedSchedule.deleteMany({
+      where: { userId: { in: [userA.id, userB.id] } },
+    });
+  });
+
+  afterAll(async () => {
+    await cleanup();
+    await app.close();
+  }, 45_000);
+
+  it('requires a session', async () => {
+    await request(app.getHttpServer())
+      .post('/api/saved-schedules')
+      .send({ name: 'Opción', offeringIds: [offeringA] })
+      .expect(401);
+
+    await request(app.getHttpServer()).get('/api/saved-schedules').expect(401);
+
+    await request(app.getHttpServer())
+      .delete(`/api/saved-schedules/${randomUUID()}`)
+      .expect(401);
+  });
+
+  it('saves a combination and reconstructs its sections', async () => {
+    const response = await save(userA, 'Opción A', [
+      offeringA,
+      offeringB,
+    ]).expect(201);
+
+    expect(response.body.name).toBe('Opción A');
+    expect(typeof response.body.createdAt).toBe('string');
+    expect(response.body.sections).toHaveLength(2);
+    expect(
+      response.body.sections.map(
+        (section: { clave: string; seccion: string }) =>
+          `${section.clave}-${section.seccion}`,
+      ),
+    ).toEqual(['FIS201-B', 'MAT101-A']);
+    expect(response.body.sections[1].horarios).toEqual([
+      {
+        dia: 'Lunes',
+        horaInicio: '09:00',
+        horaFin: '10:00',
+        salon: 'A-1',
+      },
+    ]);
+    expect(response.body.sections[1].isActive).toBe(true);
+
+    const schedules = await prisma.savedSchedule.findMany({
+      where: { userId: userA.id },
+      include: { items: true },
+    });
+    expect(schedules).toHaveLength(1);
+    expect(schedules[0].items).toHaveLength(2);
+  });
+
+  it('rejects a duplicate combination regardless of order', async () => {
+    await save(userA, 'Opción A', [offeringA, offeringB]).expect(201);
+
+    const response = await save(userA, 'Opción A bis', [
+      offeringB,
+      offeringA,
+    ]).expect(409);
+
+    expect(response.body.statusCode).toBe(409);
+    const count = await prisma.savedSchedule.count({
+      where: { userId: userA.id },
+    });
+    expect(count).toBe(1);
+  });
+
+  it('isolates saved schedules between users', async () => {
+    const saved = await save(userA, 'Opción A', [offeringA, offeringB]).expect(
+      201,
+    );
+
+    const userAList = await list(userA).expect(200);
+    expect(userAList.body).toHaveLength(1);
+    expect(userAList.body[0].id).toBe(saved.body.id);
+
+    const userBList = await list(userB).expect(200);
+    expect(userBList.body).toEqual([]);
+  });
+
+  it('returns an empty list for a user without schedules', async () => {
+    const response = await list(userA).expect(200);
+    expect(response.body).toEqual([]);
+  });
+
+  it('returns 404 for an unknown offering', async () => {
+    const response = await save(userA, 'Opción', [randomUUID()]).expect(404);
+    expect(response.body.statusCode).toBe(404);
+
+    const count = await prisma.savedSchedule.count({
+      where: { userId: userA.id },
+    });
+    expect(count).toBe(0);
+  });
+
+  it('rejects an empty name or offering list', async () => {
+    await save(userA, '   ', [offeringA]).expect(400);
+    await save(userA, 'Opción', []).expect(400);
+  });
+});
