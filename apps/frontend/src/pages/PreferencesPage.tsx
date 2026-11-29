@@ -81,6 +81,7 @@ export function PreferencesPage() {
   const [shift, setShift] = useState<Shift>('ANY');
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SubjectSearchResult[]>([]);
+  const [selectedResultId, setSelectedResultId] = useState('');
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
@@ -161,6 +162,7 @@ export function PreferencesPage() {
         `/catalog/subjects?plan=${encodeURIComponent(plan.code)}&q=${encodeURIComponent(text)}`,
       );
       setResults(response.subjects);
+      setSelectedResultId('');
       setCatalog((current) => mergeCatalog(current, response.subjects));
     } catch {
       setError('No pudimos buscar materias. Inténtalo de nuevo.');
@@ -197,6 +199,18 @@ export function PreferencesPage() {
     } finally {
       setSavingId(null);
     }
+  }
+
+  const selectedResult =
+    results.find((subject) => subject.subjectId === selectedResultId) ?? null;
+
+  async function addSelected(): Promise<void> {
+    if (!selectedResult) {
+      return;
+    }
+
+    await add(selectedResult);
+    setSelectedResultId('');
   }
 
   async function remove(subject: SelectedSubject): Promise<void> {
@@ -334,6 +348,48 @@ export function PreferencesPage() {
               {searching ? 'Buscando…' : 'Buscar'}
             </button>
           </form>
+        )}
+
+        {results.length > 0 && (
+          <div className="subject-combobox">
+            <label htmlFor="subject-select">Seleccionar materia</label>
+            <select
+              id="subject-select"
+              value={selectedResultId}
+              onChange={(event) => setSelectedResultId(event.target.value)}
+            >
+              <option value="">Elige una materia</option>
+              {results.map((subject) => {
+                const inCart = selected.some(
+                  (item) => item.subjectId === subject.subjectId,
+                );
+
+                return (
+                  <option
+                    key={subject.subjectId}
+                    value={subject.subjectId}
+                    disabled={inCart}
+                  >
+                    {subject.clave} · {subject.materia}
+                    {inCart ? ' (en el carrito)' : ''}
+                  </option>
+                );
+              })}
+            </select>
+            <button
+              type="button"
+              className="button-action"
+              disabled={
+                !selectedResult ||
+                selected.some(
+                  (item) => item.subjectId === selectedResult.subjectId,
+                )
+              }
+              onClick={() => void addSelected()}
+            >
+              Agregar seleccionada
+            </button>
+          </div>
         )}
 
         {searched && results.length === 0 && (

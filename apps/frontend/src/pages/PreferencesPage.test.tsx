@@ -159,6 +159,38 @@ describe('PreferencesPage', () => {
     ).toBeTruthy();
   });
 
+  it('adds a subject selected from the combobox', async () => {
+    const fetchMock = stubFetch();
+
+    render(<PreferencesPage />);
+
+    await screen.findByText('Aún no has agregado materias.');
+
+    fireEvent.change(screen.getByLabelText('Buscar materia'), {
+      target: { value: 'cal' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+
+    const combo = await screen.findByRole('combobox', {
+      name: 'Seleccionar materia',
+    });
+    fireEvent.change(combo, { target: { value: 'subject-1' } });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Agregar seleccionada' }),
+    );
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:3000/api/preferences/subjects/subject-1',
+        expect.objectContaining({ method: 'PUT' }),
+      ),
+    );
+    expect(
+      await screen.findByRole('button', { name: 'Quitar Cálculo' }),
+    ).toBeTruthy();
+  });
+
   it('removes a subject from the persisted cart', async () => {
     const fetchMock = stubFetch({
       preferences: {

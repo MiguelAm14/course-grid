@@ -246,6 +246,30 @@
   cursor: not-allowed;
 }
 
+.subject-combobox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.subject-combobox label {
+  flex: 1 1 100%;
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.subject-combobox select {
+  flex: 1 1 16rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+}
+
 .search-results,
 .cart-list {
   display: flex;
