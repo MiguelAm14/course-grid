@@ -122,9 +122,9 @@ la exclusión persiste; volver a habilitarlo y confirmar que desaparece.
 
 **Purpose**: documentación y validación final.
 
-- [ ] T022 [P] Actualizar `docs/database.md`: confirmar la semántica de `SubjectSelection`, `ProfessorExclusion` y `User.preferredShift` (claves únicas, idempotencia, aislamiento) y marcar la fila de trazabilidad `US-04.2` como **Done**.
-- [ ] T023 [P] Actualizar la tabla de subtareas de `specs/004-filtros-preferencias/spec.md` (US-04.1, US-04.2) y el estado en `specs/README.md` al cerrar la feature.
-- [ ] T024 Ejecutar los escenarios de `quickstart.md` y la verificación final: `npm run build:shared`, `npm run lint:check --workspace=backend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend`, `npm run build --workspace=backend`, `npm run lint --workspace=frontend`, `npm test --workspace=frontend`, `npm run build --workspace=frontend`; confirmar que `apps/backend/prisma/` no tiene cambios.
+- [X] T022 [P] Actualizar `docs/database.md`: confirmar la semántica de `SubjectSelection`, `ProfessorExclusion` y `User.preferredShift` (claves únicas, idempotencia, aislamiento) y marcar la fila de trazabilidad `US-04.2` como **Done**.
+- [X] T023 [P] Actualizar la tabla de subtareas de `specs/004-filtros-preferencias/spec.md` (US-04.1, US-04.2) y el estado en `specs/README.md` al cerrar la feature.
+- [X] T024 Ejecutar los escenarios de `quickstart.md` y la verificación final: `npm run build:shared`, `npm run lint:check --workspace=backend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend`, `npm run build --workspace=backend`, `npm run lint --workspace=frontend`, `npm test --workspace=frontend`, `npm run build --workspace=frontend`; confirmar que `apps/backend/prisma/` no tiene cambios.
 
 ---
 
