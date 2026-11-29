@@ -1,0 +1,90 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+Course Grid generates conflict-free student schedules from the ITLALAGUNA academic offering. npm workspaces monorepo:
+
+- `apps/backend` — NestJS 12 API: portal scraper, catalog, schedule engine, Google OAuth, student data (Prisma 7 + PostgreSQL 17).
+- `apps/frontend` — React 19 + Vite 8 SPA (react-router).
+- `packages/shared` (`@course-grid/shared`) — API contracts (request/response types) shared by both apps. Consumed from its compiled `dist/`.
+
+The project constitution in [.specify/memory/constitution.md](.specify/memory/constitution.md) overrides other practices. Read it before planning non-trivial changes.
+
+## Commands
+
+Run from the repo root. Node 20.19+/22.12+/24+, Docker for PostgreSQL.
+
+```bash
+cp apps/backend/.env.example apps/backend/.env   # PowerShell: Copy-Item
+npm install
+npm run db:up                                    # start PostgreSQL container
+npm run db:migrate --workspace=backend           # prisma migrate dev
+npm run dev                                      # build shared, then backend (watch) + frontend (Vite)
+```
+
+`packages/shared` must be built before the apps compile or test. The `prebuild`/`pretest`/`prestart*` hooks in each app already run `build:shared` (and `prisma generate` in the backend). If you call `vitest` or `tsc` directly, run `npm run build:shared` first. After changing a shared contract, rebuild it before touching consumers.
+
+Backend (`--workspace=backend`):
+
+```bash
+npm test --workspace=backend                       # unit: src/**/*.spec.ts
+npm run test:e2e --workspace=backend               # e2e: test/**/*.e2e-spec.ts (needs PostgreSQL + migrations)
+npm run lint:check --workspace=backend             # CI uses lint:check; `lint` runs --fix
+npm run build --workspace=backend
+npm run db:validate|db:format|db:status|db:studio --workspace=backend
+```
+
+Frontend (`--workspace=frontend`):
+
+```bash
+npm test --workspace=frontend                      # vitest + jsdom: src/**/*.test.{ts,tsx}
+npm run lint --workspace=frontend
+npm run build --workspace=frontend                 # tsc -b && vite build
+```
+
+Single test file or test name (from the workspace directory, after `npm run build:shared`):
+
+```bash
+cd apps/backend && npx vitest run src/schedules/schedule-engine.spec.ts
+cd apps/backend && npx vitest run --config ./vitest.config.e2e.ts test/schedules.e2e-spec.ts
+cd apps/frontend && npx vitest run src/pages/PreferencesPage.test.tsx -t "<test name>"
+```
+
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on PRs to `main`. Backend job: `db:validate`, `db:deploy`, `db:status`, build, `lint:check`, unit, e2e. Frontend job: lint, test, build. The PR template asks for this same verification table.
+
+## Architecture
+
+**Data flow.** The scraper pulls the offering from the portal into PostgreSQL. The catalog API serves it, the schedule engine combines it with the student's stored preferences, and the frontend renders the result. The frontend never touches business rules or the DB. The apps never import each other; they only share types through `@course-grid/shared`.
+
+**Backend modules** (`apps/backend/src`, one Nest module per feature, all registered in `app.module.ts`, global prefix `/api`):
+
+- `scraper/` — Two-step ASP.NET Web Forms flow: GET the form, extract `__VIEWSTATE`/`__EVENTVALIDATION`, then POST with a shared cookie jar. Transport is `aspnet-form.client`, parsing is `horarios-html.parser` (Cheerio), and mapping to the DB is `catalog-mapper`, `catalog-persistence.service`. Orchestration lives in `scraper-refresh.service` and `scrape-run.service` (`ScrapeRun` rows track runs and recover stale ones). `scrape-scheduler.service` refreshes hourly against a TTL (`cache-policy.ts`). Refresh and status endpoints are guarded by `scraper-admin.guard` (email in `SCRAPER_ADMIN_EMAILS`). Details: [docs/web-scraper.md](docs/web-scraper.md).
+- `catalog/` — Public reads of plans and offerings.
+- `auth/` — Google OAuth (passport) issues a JWT stored in the `cg_session` cookie, also accepted as `Authorization: Bearer`. `JwtAuthGuard` plus the `@CurrentUser()` decorator scope all student data to the user. Details: [docs/auth.md](docs/auth.md).
+- `progress/` (approved subjects), `preferences/` (selected subjects, excluded professors, shift), `saved-schedules/` — per-user CRUD.
+- `schedules/` — `schedule-engine.ts` holds pure functions: shift and exclusion filtering plus backtracking combination generation with overlap checks. Most of the engine's tests target it. `schedules.service.ts` loads preferences and offerings from Prisma, runs the engine and maps results to shared contracts.
+- `common/time.ts` — Minutes-since-midnight helpers and Spanish weekday labels.
+
+**Persistence rules** ([docs/database.md](docs/database.md)):
+
+- Prisma 7 requires the `@prisma/adapter-pg` driver adapter (see `prisma/prisma.service.ts`). The client is generated into `src/generated/prisma/`, which is gitignored and excluded from lint. Stay on Prisma 7; never install `prisma@latest`.
+- Every `schema.prisma` change needs a versioned migration and an update to `docs/database.md` in the same change. Don't edit applied migrations.
+- The catalog uses soft delete (`CourseOffering.isActive` + `lastSeenAt`). Offerings that vanish from the portal are deactivated, not deleted, so saved schedules can still reference them.
+- Times are stored as `startMin`/`endMin` (minutes since midnight). The API exposes Spanish day labels and `HH:MM` strings, while the DB uses an English `Weekday` enum.
+- Code identifiers are in English. User-facing and stored values may be Spanish (contract fields like `materia`, `seccion`, `profesor`, `dia` mirror the portal).
+
+**Frontend** (`apps/frontend/src`): `lib/api.ts` `apiFetch` calls `VITE_API_URL` (default `http://localhost:3000/api`) with `credentials: 'include'` for the session cookie. `auth/AuthProvider` + `ProtectedRoute` gate the pages in `pages/`, one page per user story.
+
+## Conventions
+
+- **Backend is native ESM** (`"type": "module"`, `nodenext`). Relative imports must end in `.js` even in `.ts` files. Tests use Vitest globals (not Jest).
+- **Frontend TS** uses `verbatimModuleSyntax` (use `import type`), `noUnusedLocals`/`noUnusedParameters`.
+- Prettier: `singleQuote`, `trailingComma: all`.
+- MVP scope is limited to the six user stories (US-01…US-06). Don't add credit limits, prerequisite validation or other unspecified rules. The progress grid is visual only.
+- Conventional Commits with scope (`feat(scraper): …`, `fix(frontend): …`, `docs(us-06): …`). Use short branches off `main`.
+
+## Spec-driven workflow
+
+Features are specified with Spec Kit under `specs/NNN-slug/` (`spec.md`, `plan.md`, `tasks.md`). Task IDs `US-NN.M` / `TXXX` are kept across issues, branches, commits and PRs. The active feature directory is set in `.specify/feature.json`. Spec Kit commands are project skills in `.claude/skills/`: `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze`, `/speckit-implement`, `/speckit-converge`. Mark tasks complete only once verified (lint, tests, build in the affected workspaces). See [specs/README.md](specs/README.md).

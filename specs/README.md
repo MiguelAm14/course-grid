@@ -45,7 +45,7 @@ registrarse con una migración versionada y reflejarse en ese documento.
 - **Cada tarea técnica es una subtarea de la historia**, con un ID estable
   `US-NN.M` que se puede referenciar en commits, ramas, PRs y comentarios. La
   tabla de subtareas heredadas se mantiene al final de cada spec hasta que
-  `/speckit.tasks` genere el desglose definitivo.
+  `/speckit-tasks` genere el desglose definitivo.
 - El estado de la spec replica las columnas del project: `Draft` (Backlog),
   `Ready`, `In Progress`, `In Review`, `Done`.
 - Las subtareas se marcan completadas solo cuando están verificadas en el repo.
@@ -54,17 +54,17 @@ registrarse con una migración versionada y reflejarse en ese documento.
 
 ## Flujo de trabajo
 
-Los comandos se ejecutan en el chat de opencode, no en la terminal:
+Los comandos se ejecutan en el chat de Claude Code, no en la terminal:
 
 ```text
-/speckit.constitution   # una vez por proyecto (ya generada)
-/speckit.specify        # nueva feature → specs/NNN-slug/spec.md
-/speckit.clarify        # opcional: resolver ambigüedades
-/speckit.plan           # plan técnico de la feature
-/speckit.tasks          # desglose de tareas
-/speckit.analyze        # opcional: consistencia entre artefactos
-/speckit.implement      # implementación
-/speckit.converge       # detectar trabajo restante
+/speckit-constitution   # una vez por proyecto (ya generada)
+/speckit-specify        # nueva feature → specs/NNN-slug/spec.md
+/speckit-clarify        # opcional: resolver ambigüedades
+/speckit-plan           # plan técnico de la feature
+/speckit-tasks          # desglose de tareas
+/speckit-analyze        # opcional: consistencia entre artefactos
+/speckit-implement      # implementación
+/speckit-converge       # detectar trabajo restante
 ```
 
 El directorio activo se guarda en `.specify/feature.json`. Para trabajar una

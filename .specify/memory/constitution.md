@@ -58,7 +58,7 @@
 ## Governance
 
 - Esta constitución **prevalece** sobre cualquier otra práctica o preferencia. Si una decisión de implementación la contradice, se rechaza o se enmienda la constitución primero.
-- La verificación de cumplimiento es obligatoria en `/speckit.plan` (sección *Constitution Check*) y en `/speckit.analyze`. Cualquier violación debe justificarse en *Complexity Tracking* o resolverse antes de implementar.
+- La verificación de cumplimiento es obligatoria en `/speckit-plan` (sección *Constitution Check*) y en `/speckit-analyze`. Cualquier violación debe justificarse en *Complexity Tracking* o resolverse antes de implementar.
 - Las enmiendas requieren un PR que explique el motivo, actualice la versión y registre la fecha. El versionado sigue SemVer: **MAJOR** para cambios incompatibles de principios, **MINOR** para nuevos principios o secciones, **PATCH** para aclaraciones.
 - Toda revisión de código debe verificar el cumplimiento de los cinco principios. La complejidad agregada sin justificación es motivo de rechazo.
 - La guía operativa del día a día vive en `README.md`, `docs/database.md` y `docs/web-scraper.md`.
