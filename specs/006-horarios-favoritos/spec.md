@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-06
 
-**Status**: Ready
+**Status**: Done
 
 **Input**: Migrado de `.agent/us-06-horarios-favoritos.md` — GitHub issue [#11](https://github.com/MiguelAm14/course-grid/issues/11)
 
@@ -156,5 +156,5 @@ valor sin ella, pero la lista se vuelve inmanejable con el tiempo.
 
 | ID | Subtarea | Estado |
 | --- | --- | --- |
-| US-06.1 | Endpoints CRUD (crear, leer, eliminar) de horarios del usuario | Pendiente |
-| US-06.2 | Componente de cuadrícula semanal para visualizar el horario | Pendiente |
+| US-06.1 | Endpoints CRUD (crear, leer, eliminar) de horarios del usuario | Done: `/saved-schedules` + `SavedSchedule`/`SavedScheduleItem` |
+| US-06.2 | Componente de cuadrícula semanal para visualizar el horario | Done: `SavedSchedulesPage` con cuadrícula Lunes–Viernes |

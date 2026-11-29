@@ -88,6 +88,12 @@ describeDb('Saved schedules API (e2e)', () => {
       .set('Cookie', sessionCookie(user));
   }
 
+  function remove(user: User, id: string) {
+    return request(app.getHttpServer())
+      .delete(`/api/saved-schedules/${id}`)
+      .set('Cookie', sessionCookie(user));
+  }
+
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
@@ -313,5 +319,43 @@ describeDb('Saved schedules API (e2e)', () => {
   it('rejects an empty name or offering list', async () => {
     await save(userA, '   ', [offeringA]).expect(400);
     await save(userA, 'Opción', []).expect(400);
+  });
+
+  it('deletes a saved schedule', async () => {
+    const saved = await save(userA, 'Opción A', [offeringA, offeringB]).expect(
+      201,
+    );
+
+    await remove(userA, saved.body.id).expect(204);
+
+    const response = await list(userA).expect(200);
+    expect(response.body).toEqual([]);
+
+    const count = await prisma.savedSchedule.count({
+      where: { userId: userA.id },
+    });
+    expect(count).toBe(0);
+  });
+
+  it('rejects deleting a foreign or unknown schedule', async () => {
+    const saved = await save(userA, 'Opción A', [offeringA]).expect(201);
+
+    await remove(userB, saved.body.id).expect(404);
+    await remove(userA, randomUUID()).expect(404);
+
+    const response = await list(userA).expect(200);
+    expect(response.body).toHaveLength(1);
+    expect(response.body[0].id).toBe(saved.body.id);
+  });
+
+  it('keeps the other schedules after deleting one', async () => {
+    const first = await save(userA, 'Opción A', [offeringA]).expect(201);
+    await save(userA, 'Opción B', [offeringB]).expect(201);
+
+    await remove(userA, first.body.id).expect(204);
+
+    const response = await list(userA).expect(200);
+    expect(response.body).toHaveLength(1);
+    expect(response.body[0].name).toBe('Opción B');
   });
 });

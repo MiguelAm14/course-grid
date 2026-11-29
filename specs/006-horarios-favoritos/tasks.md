@@ -99,12 +99,12 @@ migración de Prisma (`SavedSchedule` y `SavedScheduleItem` ya existen).
 
 ### Tests for User Story 3
 
-- [ ] T015 [P] [US3] Extender `apps/backend/test/saved-schedules.e2e-spec.ts`: eliminar el propio devuelve `204` y lo quita de `GET`; eliminar un horario ajeno o inexistente devuelve `404`; el resto de horarios permanece.
-- [ ] T016 [P] [US3] Extender `apps/frontend/src/pages/SavedSchedulesPage.test.tsx`: el botón "Eliminar" llama a `DELETE /saved-schedules/:id` y quita el horario de la lista.
+- [X] T015 [P] [US3] Extender `apps/backend/test/saved-schedules.e2e-spec.ts`: eliminar el propio devuelve `204` y lo quita de `GET`; eliminar un horario ajeno o inexistente devuelve `404`; el resto de horarios permanece.
+- [X] T016 [P] [US3] Extender `apps/frontend/src/pages/SavedSchedulesPage.test.tsx`: el botón "Eliminar" llama a `DELETE /saved-schedules/:id` y quita el horario de la lista.
 
 ### Implementation for User Story 3
 
-- [ ] T017 [US3] Implementar la eliminación en `apps/frontend/src/pages/SavedSchedulesPage.tsx` vía `DELETE /saved-schedules/:id` (actualización optimista), hasta que T016 pase. Validar T015–T016 en verde y el escenario 4 de `quickstart.md`.
+- [X] T017 [US3] Implementar la eliminación en `apps/frontend/src/pages/SavedSchedulesPage.tsx` vía `DELETE /saved-schedules/:id` (actualización optimista), hasta que T016 pase. Validar T015–T016 en verde y el escenario 4 de `quickstart.md`.
 
 **Checkpoint**: US1 + US2 + US3 funcionan de forma independiente.
 
@@ -114,9 +114,9 @@ migración de Prisma (`SavedSchedule` y `SavedScheduleItem` ya existen).
 
 **Purpose**: documentación y validación final.
 
-- [ ] T018 [P] Actualizar `docs/database.md`: confirmar la semántica de `SavedSchedule`/`SavedScheduleItem` (`onDelete: Restrict` en la oferta, cascada de items, deduplicación sin firma) y marcar la fila de trazabilidad `US-06.1` como **Done**.
-- [ ] T019 [P] Actualizar la tabla de subtareas de `specs/006-horarios-favoritos/spec.md` (US-06.1, US-06.2) y el estado en `specs/README.md` al cerrar la feature.
-- [ ] T020 Ejecutar los escenarios de `quickstart.md` y la verificación final: `npm run build:shared`, `npm run lint:check --workspace=backend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend`, `npm run build --workspace=backend`, `npm run lint --workspace=frontend`, `npm test --workspace=frontend`, `npm run build --workspace=frontend`; confirmar que `apps/backend/prisma/` no tiene cambios.
+- [X] T018 [P] Actualizar `docs/database.md`: confirmar la semántica de `SavedSchedule`/`SavedScheduleItem` (`onDelete: Restrict` en la oferta, cascada de items, deduplicación sin firma) y marcar la fila de trazabilidad `US-06.1` como **Done**.
+- [X] T019 [P] Actualizar la tabla de subtareas de `specs/006-horarios-favoritos/spec.md` (US-06.1, US-06.2) y el estado en `specs/README.md` al cerrar la feature.
+- [X] T020 Ejecutar los escenarios de `quickstart.md` y la verificación final: `npm run build:shared`, `npm run lint:check --workspace=backend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend`, `npm run build --workspace=backend`, `npm run lint --workspace=frontend`, `npm test --workspace=frontend`, `npm run build --workspace=frontend`; confirmar que `apps/backend/prisma/` no tiene cambios.
 
 ---
 
