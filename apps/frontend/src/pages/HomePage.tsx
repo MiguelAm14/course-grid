@@ -24,6 +24,9 @@ export function HomePage() {
           <a className="button-secondary" href="/progress">
             Mi avance
           </a>
+          <a className="button-secondary" href="/preferences">
+            Preferencias
+          </a>
           <a className="button-secondary" href="/profile">
             Ir a mi perfil
           </a>

@@ -1,0 +1,313 @@
+import 'dotenv/config';
+
+import type { INestApplication } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { Test } from '@nestjs/testing';
+import cookieParser from 'cookie-parser';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { AuthModule } from '../src/auth/auth.module.js';
+import { CatalogModule } from '../src/catalog/catalog.module.js';
+import type {
+  AcademicPlan,
+  Subject,
+  User,
+} from '../src/generated/prisma/client.js';
+import { PrismaModule } from '../src/prisma/prisma.module.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
+import { PreferencesModule } from '../src/preferences/preferences.module.js';
+import {
+  authCookie,
+  createTestUser,
+  deleteTestUsers,
+  signSessionToken,
+} from './fixtures/auth.fixture.js';
+
+const hasDatabase = Boolean(process.env.DATABASE_URL);
+const describeDb = hasDatabase ? describe : describe.skip;
+const planCode = `e2e-pre-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+describeDb('Preferences API (e2e)', () => {
+  let app: INestApplication<App>;
+  let prisma: PrismaService;
+  let plan: AcademicPlan;
+  let subjectA: Subject;
+  let subjectB: Subject;
+  let userA: User;
+  let userB: User;
+  const emails: string[] = [];
+  const professorNames: string[] = [];
+
+  async function cleanup(): Promise<void> {
+    const existing = await prisma.academicPlan.findUnique({
+      where: { code: planCode },
+      select: { id: true },
+    });
+
+    if (existing) {
+      const subjects = await prisma.subject.findMany({
+        where: { planId: existing.id },
+        select: { id: true },
+      });
+      const subjectIds = subjects.map((subject) => subject.id);
+
+      if (subjectIds.length > 0) {
+        await prisma.courseOffering.deleteMany({
+          where: { subjectId: { in: subjectIds } },
+        });
+      }
+
+      await prisma.subject.deleteMany({ where: { planId: existing.id } });
+      await prisma.academicPlan.delete({ where: { id: existing.id } });
+    }
+
+    await prisma.professor.deleteMany({
+      where: { name: { in: professorNames } },
+    });
+    await deleteTestUsers(prisma, emails);
+  }
+
+  function sessionCookie(user: User): string {
+    return authCookie(signSessionToken(user.id, user.tokenVersion));
+  }
+
+  function getPreferences(user: User) {
+    return request(app.getHttpServer())
+      .get('/api/preferences')
+      .set('Cookie', sessionCookie(user));
+  }
+
+  function addSelection(user: User, subjectId: string) {
+    return request(app.getHttpServer())
+      .put(`/api/preferences/subjects/${subjectId}`)
+      .set('Cookie', sessionCookie(user));
+  }
+
+  function removeSelection(user: User, subjectId: string) {
+    return request(app.getHttpServer())
+      .delete(`/api/preferences/subjects/${subjectId}`)
+      .set('Cookie', sessionCookie(user));
+  }
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        ConfigModule.forRoot({ isGlobal: true }),
+        PrismaModule,
+        AuthModule,
+        CatalogModule,
+        PreferencesModule,
+      ],
+    }).compile();
+
+    app = moduleRef.createNestApplication();
+    app.setGlobalPrefix('api');
+    app.use(cookieParser());
+    await app.init();
+
+    prisma = app.get(PrismaService);
+
+    await cleanup();
+
+    plan = await prisma.academicPlan.create({
+      data: { code: planCode, name: 'Plan E2E Preferencias' },
+    });
+    subjectA = await prisma.subject.create({
+      data: {
+        planId: plan.id,
+        code: 'MAT101',
+        name: 'Cálculo',
+        credits: 4,
+      },
+    });
+    subjectB = await prisma.subject.create({
+      data: {
+        planId: plan.id,
+        code: 'FIS201',
+        name: 'Física',
+        credits: null,
+      },
+    });
+
+    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const ana = await prisma.professor.create({
+      data: { name: `Ana E2E ${suffix}` },
+    });
+    const beto = await prisma.professor.create({
+      data: { name: `Beto E2E ${suffix}` },
+    });
+    professorNames.push(ana.name, beto.name);
+
+    await prisma.courseOffering.createMany({
+      data: [
+        { subjectId: subjectA.id, professorId: ana.id, section: 'A' },
+        { subjectId: subjectA.id, professorId: beto.id, section: 'B' },
+        { subjectId: subjectB.id, professorId: ana.id, section: 'A' },
+      ],
+    });
+
+    userA = await createTestUser(prisma, {
+      email: `preferences-a-${suffix}@example.com`,
+    });
+    userB = await createTestUser(prisma, {
+      email: `preferences-b-${suffix}@example.com`,
+    });
+    emails.push(userA.email, userB.email);
+  }, 45_000);
+
+  beforeEach(async () => {
+    await prisma.subjectSelection.deleteMany({
+      where: { userId: { in: [userA.id, userB.id] } },
+    });
+    await prisma.professorExclusion.deleteMany({
+      where: { userId: { in: [userA.id, userB.id] } },
+    });
+  });
+
+  afterAll(async () => {
+    await cleanup();
+    await app.close();
+  }, 45_000);
+
+  it('requires a session', async () => {
+    await request(app.getHttpServer()).get('/api/preferences').expect(401);
+
+    await request(app.getHttpServer())
+      .put(`/api/preferences/subjects/${subjectA.id}`)
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .delete(`/api/preferences/subjects/${subjectA.id}`)
+      .expect(401);
+  });
+
+  it('returns an empty configuration for a new user', async () => {
+    const response = await getPreferences(userA).expect(200);
+
+    expect(response.body).toEqual({
+      selectedSubjects: [],
+      exclusions: [],
+      shift: 'ANY',
+    });
+  });
+
+  it('adds a subject and stays idempotent when repeated', async () => {
+    const first = await addSelection(userA, subjectA.id).expect(200);
+    expect(first.body).toEqual({ subjectId: subjectA.id });
+
+    await addSelection(userA, subjectA.id).expect(200);
+
+    const rows = await prisma.subjectSelection.findMany({
+      where: { userId: userA.id, subjectId: subjectA.id },
+    });
+    expect(rows).toHaveLength(1);
+
+    const response = await getPreferences(userA).expect(200);
+    expect(response.body.selectedSubjects).toEqual([
+      {
+        subjectId: subjectA.id,
+        clave: 'MAT101',
+        materia: 'Cálculo',
+        creditos: 4,
+      },
+    ]);
+  });
+
+  it('removes a subject and stays idempotent when repeated', async () => {
+    await addSelection(userA, subjectA.id).expect(200);
+
+    await removeSelection(userA, subjectA.id).expect(204);
+    await removeSelection(userA, subjectA.id).expect(204);
+
+    const count = await prisma.subjectSelection.count({
+      where: { userId: userA.id, subjectId: subjectA.id },
+    });
+    expect(count).toBe(0);
+
+    const response = await getPreferences(userA).expect(200);
+    expect(response.body.selectedSubjects).toEqual([]);
+  });
+
+  it('isolates carts between users', async () => {
+    await addSelection(userA, subjectA.id).expect(200);
+
+    const userBView = await getPreferences(userB).expect(200);
+    expect(userBView.body.selectedSubjects).toEqual([]);
+
+    await removeSelection(userB, subjectA.id).expect(204);
+
+    const userARow = await prisma.subjectSelection.findUnique({
+      where: {
+        userId_subjectId: { userId: userA.id, subjectId: subjectA.id },
+      },
+    });
+    expect(userARow).not.toBeNull();
+
+    await addSelection(userB, subjectA.id).expect(200);
+
+    const userACount = await prisma.subjectSelection.count({
+      where: { userId: userA.id, subjectId: subjectA.id },
+    });
+    const userBCount = await prisma.subjectSelection.count({
+      where: { userId: userB.id, subjectId: subjectA.id },
+    });
+    expect(userACount).toBe(1);
+    expect(userBCount).toBe(1);
+  });
+
+  it('returns 404 for an unknown subject', async () => {
+    const response = await addSelection(userA, randomUUID()).expect(404);
+    expect(response.body.statusCode).toBe(404);
+
+    const count = await prisma.subjectSelection.count({
+      where: { userId: userA.id },
+    });
+    expect(count).toBe(0);
+  });
+
+  it('rejects a malformed subject id', async () => {
+    await request(app.getHttpServer())
+      .put('/api/preferences/subjects/not-a-uuid')
+      .set('Cookie', sessionCookie(userA))
+      .expect(400);
+  });
+
+  it('searches subjects by plan and query with their professors', async () => {
+    const all = await request(app.getHttpServer())
+      .get('/api/catalog/subjects')
+      .query({ plan: planCode })
+      .expect(200);
+
+    expect(all.body.plan).toBe(planCode);
+    expect(all.body.query).toBe('');
+    expect(
+      all.body.subjects.map((subject: { clave: string }) => subject.clave),
+    ).toEqual(['FIS201', 'MAT101']);
+
+    const calculo = all.body.subjects.find(
+      (subject: { clave: string }) => subject.clave === 'MAT101',
+    );
+    expect(calculo.materia).toBe('Cálculo');
+    expect(calculo.creditos).toBe(4);
+    expect(
+      calculo.profesores.map(
+        (professor: { nombre: string }) => professor.nombre,
+      ),
+    ).toEqual(professorNames.slice().sort((a, b) => a.localeCompare(b)));
+
+    const filtered = await request(app.getHttpServer())
+      .get('/api/catalog/subjects')
+      .query({ plan: planCode, q: 'fis' })
+      .expect(200);
+
+    expect(
+      filtered.body.subjects.map((subject: { clave: string }) => subject.clave),
+    ).toEqual(['FIS201']);
+  });
+
+  it('requires the plan parameter for search', async () => {
+    await request(app.getHttpServer()).get('/api/catalog/subjects').expect(400);
+  });
+});

@@ -83,5 +83,8 @@ describe('HomePage', () => {
     expect(
       screen.getByRole('link', { name: 'Mi avance' }).getAttribute('href'),
     ).toBe('/progress');
+    expect(
+      screen.getByRole('link', { name: 'Preferencias' }).getAttribute('href'),
+    ).toBe('/preferences');
   });
 });
