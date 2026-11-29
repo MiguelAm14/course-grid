@@ -99,6 +99,15 @@ function stubFetch(options?: {
       );
     }
 
+    if (url.endsWith('/preferences/shift')) {
+      const body =
+        typeof init?.body === 'string'
+          ? (JSON.parse(init.body) as { shift?: string })
+          : {};
+
+      return Promise.resolve(jsonResponse({ shift: body.shift ?? 'ANY' }));
+    }
+
     return Promise.reject(new Error(`Unexpected request: ${url}`));
   });
 
@@ -237,5 +246,35 @@ describe('PreferencesPage', () => {
     expect(
       await screen.findByRole('checkbox', { name: 'Excluir Ana' }),
     ).toBeTruthy();
+  });
+
+  it('renders the persisted shift and updates it', async () => {
+    const fetchMock = stubFetch({
+      preferences: { ...emptyPreferences, shift: 'AFTERNOON' },
+    });
+
+    render(<PreferencesPage />);
+
+    const afternoon = (await screen.findByRole('radio', {
+      name: 'Solo tarde',
+    })) as HTMLInputElement;
+    expect(afternoon.checked).toBe(true);
+
+    const morning = screen.getByRole('radio', {
+      name: 'Solo mañana',
+    }) as HTMLInputElement;
+
+    fireEvent.click(morning);
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:3000/api/preferences/shift',
+        expect.objectContaining({
+          method: 'PUT',
+          body: JSON.stringify({ shift: 'MORNING' }),
+        }),
+      ),
+    );
+    expect(morning.checked).toBe(true);
   });
 });

@@ -106,13 +106,13 @@ la exclusión persiste; volver a habilitarlo y confirmar que desaparece.
 
 ### Tests for User Story 3
 
-- [ ] T018 [P] [US3] Extender `apps/backend/test/preferences.e2e-spec.ts`: `GET /preferences` devuelve `shift: ANY` por defecto; `PUT /preferences/shift` persiste `MORNING`/`AFTERNOON`; `400` con `shift` inválido; el usuario B no puede cambiar el turno de A.
-- [ ] T019 [P] [US3] Extender `apps/frontend/src/pages/PreferencesPage.test.tsx`: renderiza el selector de turno y, al cambiarlo, llama a `PUT /preferences/shift` con `{ shift }`.
+- [X] T018 [P] [US3] Extender `apps/backend/test/preferences.e2e-spec.ts`: `GET /preferences` devuelve `shift: ANY` por defecto; `PUT /preferences/shift` persiste `MORNING`/`AFTERNOON`; `400` con `shift` inválido; el usuario B no puede cambiar el turno de A.
+- [X] T019 [P] [US3] Extender `apps/frontend/src/pages/PreferencesPage.test.tsx`: renderiza el selector de turno y, al cambiarlo, llama a `PUT /preferences/shift` con `{ shift }`.
 
 ### Implementation for User Story 3
 
-- [ ] T020 [US3] Implementar el selector de turno (Sin preferencia / Solo mañana / Solo tarde) en `apps/frontend/src/pages/PreferencesPage.tsx` y su persistencia vía `PUT /preferences/shift`, hasta que T019 pase.
-- [ ] T021 [US3] Validar T018–T020 en verde y el escenario 7 de `quickstart.md`.
+- [X] T020 [US3] Implementar el selector de turno (Sin preferencia / Solo mañana / Solo tarde) en `apps/frontend/src/pages/PreferencesPage.tsx` y su persistencia vía `PUT /preferences/shift`, hasta que T019 pase.
+- [X] T021 [US3] Validar T018–T020 en verde y el escenario 7 de `quickstart.md`.
 
 **Checkpoint**: US1 + US2 + US3 funcionan de forma independiente.
 
