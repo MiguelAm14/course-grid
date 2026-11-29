@@ -211,6 +211,42 @@ describe('App routes', () => {
     ).toBeTruthy();
   });
 
+  it('redirects anonymous visitors from /schedules to the landing page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({}),
+      }),
+    );
+
+    renderApp(['/schedules']);
+
+    expect(
+      await screen.findByRole('link', {
+        name: 'Iniciar sesión con Google',
+      }),
+    ).toBeTruthy();
+  });
+
+  it('shows the schedules page for an authenticated visitor', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => session,
+      }),
+    );
+
+    renderApp(['/schedules']);
+
+    expect(
+      await screen.findByRole('button', { name: 'Generar horarios' }),
+    ).toBeTruthy();
+  });
+
   it('shows the profile for an authenticated visitor', async () => {
     vi.stubGlobal(
       'fetch',

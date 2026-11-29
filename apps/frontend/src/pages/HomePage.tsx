@@ -27,6 +27,9 @@ export function HomePage() {
           <a className="button-secondary" href="/preferences">
             Preferencias
           </a>
+          <a className="button-secondary" href="/schedules">
+            Horarios
+          </a>
           <a className="button-secondary" href="/profile">
             Ir a mi perfil
           </a>
