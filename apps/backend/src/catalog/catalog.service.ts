@@ -7,6 +7,9 @@ import type {
   CatalogOfferingsResponse,
   CatalogPlanSummary,
   DiaSemana,
+  ProfessorRef,
+  SubjectSearchResponse,
+  SubjectSearchResult,
 } from '@course-grid/shared';
 import { ScrapeStatus, Weekday } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -88,6 +91,68 @@ export class CatalogService {
       activeOfferings: activeCounts[index],
       lastSuccessAt: lastSuccessByPlan.get(plan.id)?.toISOString() ?? null,
     }));
+  }
+
+  /** Searches subjects of a plan by clave or name, with their professors. */
+  async searchSubjects(
+    planCode: string,
+    query?: string,
+  ): Promise<SubjectSearchResponse> {
+    const code = planCode?.trim();
+    if (!code) {
+      throw new BadRequestException('El parámetro plan es obligatorio.');
+    }
+
+    const text = query?.trim() ?? '';
+    const subjects = await this.prisma.subject.findMany({
+      where: {
+        plan: { code },
+        ...(text
+          ? {
+              OR: [
+                { code: { contains: text, mode: 'insensitive' as const } },
+                { name: { contains: text, mode: 'insensitive' as const } },
+              ],
+            }
+          : {}),
+      },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        credits: true,
+        offerings: {
+          where: { isActive: true },
+          select: { professor: { select: { id: true, name: true } } },
+        },
+      },
+      orderBy: { code: 'asc' },
+    });
+
+    const results: SubjectSearchResult[] = subjects
+      .map((subject) => {
+        const professors = new Map<string, ProfessorRef>();
+
+        for (const offering of subject.offerings) {
+          professors.set(offering.professor.id, {
+            professorId: offering.professor.id,
+            nombre: offering.professor.name,
+          });
+        }
+
+        return {
+          subjectId: subject.id,
+          clave: subject.code,
+          materia: subject.name,
+          creditos: subject.credits,
+          profesores: [...professors.values()].sort((a, b) =>
+            a.nombre.localeCompare(b.nombre),
+          ),
+        };
+      })
+      .sort((a, b) => a.clave.localeCompare(b.clave));
+
+    return { plan: code, query: text, subjects: results };
   }
 
   /** Returns the active offerings of a plan, ordered deterministically. */

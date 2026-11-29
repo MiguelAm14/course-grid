@@ -30,3 +30,15 @@ export type {
   ProgressSubject,
   UpdateApprovalRequest,
 } from './progress.js';
+
+export type {
+  ExclusionResponse,
+  PreferencesResponse,
+  ProfessorRef,
+  SelectedSubject,
+  SelectionResponse,
+  ShiftPayload,
+  SubjectExclusions,
+  SubjectSearchResponse,
+  SubjectSearchResult,
+} from './preferences.js';
