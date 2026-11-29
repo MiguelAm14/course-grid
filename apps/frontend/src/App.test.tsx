@@ -158,6 +158,26 @@ describe('App routes', () => {
         });
       }
 
+      if (url.includes('/catalog/subjects')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            plan: 'a',
+            query: '',
+            subjects: [
+              {
+                subjectId: 'subject-1',
+                clave: 'MAT101',
+                materia: 'Cálculo',
+                creditos: 4,
+                profesores: [{ professorId: 'professor-1', nombre: 'Ana' }],
+              },
+            ],
+          }),
+        });
+      }
+
       if (url.endsWith('/preferences')) {
         return Promise.resolve({
           ok: true,
