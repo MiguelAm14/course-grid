@@ -33,7 +33,7 @@ migración de Prisma en esta feature (`SubjectSelection`, `ProfessorExclusion` y
 
 **Purpose**: contratos que usan las tres historias.
 
-- [ ] T001 [P] Crear `packages/shared/src/preferences.ts` con `ProfessorRef`, `SubjectSearchResult`, `SubjectSearchResponse`, `SelectedSubject`, `SubjectExclusions`, `PreferencesResponse`, `SelectionResponse`, `ExclusionResponse` y `ShiftPayload` (reutilizando `Shift` de `auth.ts`) según `contracts/shared-types.md`; re-exportarlos desde `packages/shared/src/index.ts` y ejecutar `npm run build:shared`.
+- [X] T001 [P] Crear `packages/shared/src/preferences.ts` con `ProfessorRef`, `SubjectSearchResult`, `SubjectSearchResponse`, `SelectedSubject`, `SubjectExclusions`, `PreferencesResponse`, `SelectionResponse`, `ExclusionResponse` y `ShiftPayload` (reutilizando `Shift` de `auth.ts`) según `contracts/shared-types.md`; re-exportarlos desde `packages/shared/src/index.ts` y ejecutar `npm run build:shared`.
 
 ---
 
@@ -42,13 +42,13 @@ migración de Prisma en esta feature (`SubjectSelection`, `ProfessorExclusion` y
 **Purpose**: servicio y controlador de preferencias, búsqueda de materias y wiring del módulo.
 **⚠️ CRITICAL**: ninguna historia puede implementarse hasta completar esta fase.
 
-- [ ] T002 [P] Escribir los tests unitarios (fallando) de `apps/backend/src/preferences/preferences.service.spec.ts` con Prisma mockeado: `getPreferences(userId)` proyecta `PreferencesResponse` con `selectedSubjects`, `exclusions` agrupadas por materia y `shift`; `addSelection(subjectId, userId)` hace upsert por `userId_subjectId` y es idempotente; `removeSelection(...)` hace `deleteMany` y es idempotente; `addExclusion(subjectId, professorId, userId)` hace upsert por la clave compuesta; `removeExclusion(...)` hace `deleteMany`; `setShift(userId, shift)` actualiza `preferredShift`; `subjectId`/`professorId` inexistentes lanzan `NotFoundException`; las consultas siempre filtran por `userId`.
-- [ ] T003 Implementar `apps/backend/src/preferences/preferences.service.ts` hasta que T002 pase.
-- [ ] T004 [P] Escribir los tests unitarios (fallando) de `apps/backend/src/preferences/preferences.controller.spec.ts`: `GET /preferences` devuelve `PreferencesResponse`; `PUT /preferences/subjects/:subjectId` valida `subjectId` y devuelve `SelectionResponse`; `DELETE ...` devuelve `204`; `PUT .../exclusions/:professorId` y `DELETE ...` validan ambos ids; `PUT /preferences/shift` valida `shift` (`400` si no es `MORNING`/`AFTERNOON`/`ANY`); mapea `NotFoundException` a `404` y aplica `JwtAuthGuard`.
-- [ ] T005 Implementar `apps/backend/src/preferences/preferences.controller.ts` (con `ParseUUIDPipe`) y el DTO `apps/backend/src/preferences/dto/update-shift.dto.ts`; crear `apps/backend/src/preferences/preferences.module.ts` (importa `AuthModule`, usa `JwtAuthGuard` + `CurrentUser`) y registrar `PreferencesModule` en `apps/backend/src/app.module.ts`.
-- [ ] T006 [P] Escribir los tests unitarios (fallando) de `catalog.service.spec.ts` para `searchSubjects(planCode, q)`: filtra por `plan` y por `q` (clave o nombre, insensible a mayúsculas), ordena por `clave`, incluye los profesores de las ofertas activas y rechaza `plan` en blanco con `BadRequestException`.
-- [ ] T007 Implementar `searchSubjects` en `apps/backend/src/catalog/catalog.service.ts` y `GET /catalog/subjects` en `apps/backend/src/catalog/catalog.controller.ts` (`@Query('plan')`, `@Query('q')`), hasta que T006 pase.
-- [ ] T008 Validar T002–T007 en verde: `npm test --workspace=backend`.
+- [X] T002 [P] Escribir los tests unitarios (fallando) de `apps/backend/src/preferences/preferences.service.spec.ts` con Prisma mockeado: `getPreferences(userId)` proyecta `PreferencesResponse` con `selectedSubjects`, `exclusions` agrupadas por materia y `shift`; `addSelection(subjectId, userId)` hace upsert por `userId_subjectId` y es idempotente; `removeSelection(...)` hace `deleteMany` y es idempotente; `addExclusion(subjectId, professorId, userId)` hace upsert por la clave compuesta; `removeExclusion(...)` hace `deleteMany`; `setShift(userId, shift)` actualiza `preferredShift`; `subjectId`/`professorId` inexistentes lanzan `NotFoundException`; las consultas siempre filtran por `userId`.
+- [X] T003 Implementar `apps/backend/src/preferences/preferences.service.ts` hasta que T002 pase.
+- [X] T004 [P] Escribir los tests unitarios (fallando) de `apps/backend/src/preferences/preferences.controller.spec.ts`: `GET /preferences` devuelve `PreferencesResponse`; `PUT /preferences/subjects/:subjectId` valida `subjectId` y devuelve `SelectionResponse`; `DELETE ...` devuelve `204`; `PUT .../exclusions/:professorId` y `DELETE ...` validan ambos ids; `PUT /preferences/shift` valida `shift` (`400` si no es `MORNING`/`AFTERNOON`/`ANY`); mapea `NotFoundException` a `404` y aplica `JwtAuthGuard`.
+- [X] T005 Implementar `apps/backend/src/preferences/preferences.controller.ts` (con `ParseUUIDPipe`) y el DTO `apps/backend/src/preferences/dto/update-shift.dto.ts`; crear `apps/backend/src/preferences/preferences.module.ts` (importa `AuthModule`, usa `JwtAuthGuard` + `CurrentUser`) y registrar `PreferencesModule` en `apps/backend/src/app.module.ts`.
+- [X] T006 [P] Escribir los tests unitarios (fallando) de `catalog.service.spec.ts` para `searchSubjects(planCode, q)`: filtra por `plan` y por `q` (clave o nombre, insensible a mayúsculas), ordena por `clave`, incluye los profesores de las ofertas activas y rechaza `plan` en blanco con `BadRequestException`.
+- [X] T007 Implementar `searchSubjects` en `apps/backend/src/catalog/catalog.service.ts` y `GET /catalog/subjects` en `apps/backend/src/catalog/catalog.controller.ts` (`@Query('plan')`, `@Query('q')`), hasta que T006 pase.
+- [X] T008 Validar T002–T007 en verde: `npm test --workspace=backend`.
 
 **Checkpoint**: servicio, controlador y búsqueda listos. Las historias pueden comenzar.
 

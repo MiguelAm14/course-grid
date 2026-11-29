@@ -6,6 +6,7 @@ import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { PreferencesModule } from './preferences/preferences.module.js';
 import { ProgressModule } from './progress/progress.module.js';
 import { ScraperModule } from './scraper/scraper.module.js';
 
@@ -18,6 +19,7 @@ import { ScraperModule } from './scraper/scraper.module.js';
     ScraperModule,
     CatalogModule,
     ProgressModule,
+    PreferencesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

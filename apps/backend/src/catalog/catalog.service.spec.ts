@@ -17,6 +17,7 @@ describe('CatalogService', () => {
   const prisma = {
     academicPlan: { findMany: vi.fn(), findUnique: vi.fn() },
     courseOffering: { count: vi.fn(), findMany: vi.fn() },
+    subject: { findMany: vi.fn() },
     scrapeRun: { findMany: vi.fn(), findFirst: vi.fn() },
   };
 
@@ -193,6 +194,105 @@ describe('CatalogService', () => {
 
       expect(result.offerings).toEqual([]);
       expect(Number.isNaN(Date.parse(result.generatedAt))).toBe(false);
+    });
+  });
+
+  describe('searchSubjects', () => {
+    it('filters by plan and query, orders by clave and deduplicates professors', async () => {
+      prisma.subject.findMany.mockResolvedValue([
+        {
+          id: 'subject-2',
+          code: 'MAT102',
+          name: 'Álgebra',
+          credits: 3,
+          offerings: [{ professor: { id: 'professor-2', name: 'Beto' } }],
+        },
+        {
+          id: 'subject-1',
+          code: 'MAT101',
+          name: 'Cálculo',
+          credits: 4,
+          offerings: [
+            { professor: { id: 'professor-1', name: 'Ana' } },
+            { professor: { id: 'professor-1', name: 'Ana' } },
+            { professor: { id: 'professor-2', name: 'Beto' } },
+          ],
+        },
+      ]);
+
+      await expect(service.searchSubjects(' a ', 'cal')).resolves.toEqual({
+        plan: 'a',
+        query: 'cal',
+        subjects: [
+          {
+            subjectId: 'subject-1',
+            clave: 'MAT101',
+            materia: 'Cálculo',
+            creditos: 4,
+            profesores: [
+              { professorId: 'professor-1', nombre: 'Ana' },
+              { professorId: 'professor-2', nombre: 'Beto' },
+            ],
+          },
+          {
+            subjectId: 'subject-2',
+            clave: 'MAT102',
+            materia: 'Álgebra',
+            creditos: 3,
+            profesores: [{ professorId: 'professor-2', nombre: 'Beto' }],
+          },
+        ],
+      });
+
+      expect(prisma.subject.findMany).toHaveBeenCalledWith({
+        where: {
+          plan: { code: 'a' },
+          OR: [
+            { code: { contains: 'cal', mode: 'insensitive' } },
+            { name: { contains: 'cal', mode: 'insensitive' } },
+          ],
+        },
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          credits: true,
+          offerings: {
+            where: { isActive: true },
+            select: { professor: { select: { id: true, name: true } } },
+          },
+        },
+        orderBy: { code: 'asc' },
+      });
+    });
+
+    it('lists every subject of the plan when the query is empty', async () => {
+      prisma.subject.findMany.mockResolvedValue([]);
+
+      await expect(service.searchSubjects('a', '  ')).resolves.toEqual({
+        plan: 'a',
+        query: '',
+        subjects: [],
+      });
+
+      expect(prisma.subject.findMany).toHaveBeenCalledWith({
+        where: { plan: { code: 'a' } },
+        select: expect.objectContaining({
+          id: true,
+          code: true,
+          name: true,
+          credits: true,
+        }),
+        orderBy: { code: 'asc' },
+      });
+    });
+
+    it('rejects a blank plan before querying', async () => {
+      await expect(service.searchSubjects('  ', 'cal')).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+
+      expect(prisma.subject.findMany).not.toHaveBeenCalled();
     });
   });
 });
