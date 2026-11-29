@@ -160,9 +160,11 @@ it are handled.
   primary key `(userId, subjectId, professorId)`. Adding/removing is idempotent
   and scoped to the authenticated user; an empty list means every professor is
   allowed.
-- **`SavedSchedule`** and **`SavedScheduleItem`** — a saved combination of
-  offerings. `SavedScheduleItem` references offerings directly, so the schedule
-  reflects the current catalog while keeping soft-deleted offerings available.
+- **`SavedSchedule`** and **`SavedScheduleItem`** - a saved combination of
+  offerings. `SavedScheduleItem` has composite primary key
+  `(savedScheduleId, offeringId)`, cascades when the saved schedule is deleted and
+  references offerings directly with `onDelete: Restrict`, so the schedule reflects
+  the current catalog while keeping soft-deleted offerings available.
 
 ### Visual progress (US-03)
 
@@ -215,6 +217,19 @@ it does not add tables or columns.
 
 No migration was required for US-05; the normalized `startMin`/`endMin` columns
 from US-01 already support the overlap check.
+
+### Saved schedules (US-06)
+
+`SavedSchedule` and `SavedScheduleItem` persist a generated combination as offering
+references (no text snapshot).
+
+- `SavedScheduleItem` uses `onDelete: Cascade` from its schedule and
+  `onDelete: Restrict` to `CourseOffering`, so an inactive offering stays referenced
+  and the UI can warn about it.
+- Duplicate combinations are detected by comparing the set of `offeringId` per user;
+  no `signature` column or migration was added.
+- The `userId` always comes from the JWT; deleting another user's schedule returns
+  `404` and leaves it intact.
 
 ### Session revocation
 
@@ -342,14 +357,11 @@ it has no successful run or when
 | US-03.2 — update approved subjects | **Done**: `ApprovedSubject` table + `/progress` endpoints |
 | US-04.2 — filter payload types | **Done**: shared preference contracts + `/preferences` endpoints |
 | US-05 - schedule engine | **Done**: pure overlap/combination engine + `/schedules/generate` (no schema change) |
-| US-06.1 - saved schedule CRUD | **Pending**: `SavedSchedule` tables ready; endpoints pending |
+| US-06.1 - saved schedule CRUD | **Done**: `SavedSchedule`/`SavedScheduleItem` + `/saved-schedules` endpoints |
 
 All US-01 subtasks are checked in
 [`specs/001-scraper-horarios-cache/spec.md`](../specs/001-scraper-horarios-cache/spec.md).
 
 ## Pending work
 
-US-01, US-02, US-03, US-04 and US-05 are complete. The remaining database work
-belongs to the last MVP story:
-
-- US-06: saved-schedule CRUD.
+All six MVP stories are complete. No pending database work remains.
