@@ -113,6 +113,84 @@ describe('App routes', () => {
     expect(await screen.findByText('Cálculo')).toBeTruthy();
   });
 
+  it('redirects anonymous visitors from /preferences to the landing page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({}),
+      }),
+    );
+
+    renderApp(['/preferences']);
+
+    expect(
+      await screen.findByRole('link', {
+        name: 'Iniciar sesión con Google',
+      }),
+    ).toBeTruthy();
+  });
+
+  it('shows the preferences page for an authenticated visitor', async () => {
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (url.endsWith('/auth/me')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => session,
+        });
+      }
+
+      if (url.endsWith('/catalog/plans')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => [
+            {
+              code: 'a',
+              name: 'Plan A',
+              subjects: 1,
+              activeOfferings: 0,
+              lastSuccessAt: null,
+            },
+          ],
+        });
+      }
+
+      if (url.endsWith('/preferences')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            selectedSubjects: [
+              {
+                subjectId: 'subject-1',
+                clave: 'MAT101',
+                materia: 'Cálculo',
+                creditos: 4,
+              },
+            ],
+            exclusions: [],
+            shift: 'ANY',
+          }),
+        });
+      }
+
+      return Promise.reject(new Error(`Unexpected request: ${url}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderApp(['/preferences']);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Preferencias' }),
+    ).toBeTruthy();
+    expect(
+      await screen.findByRole('button', { name: 'Quitar Cálculo' }),
+    ).toBeTruthy();
+  });
+
   it('shows the profile for an authenticated visitor', async () => {
     vi.stubGlobal(
       'fetch',

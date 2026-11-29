@@ -63,14 +63,14 @@ conservan; repetir el agregado y confirmar que no se duplica.
 
 ### Tests for User Story 1
 
-- [ ] T009 [P] [US1] Escribir el e2e en `apps/backend/test/preferences.e2e-spec.ts`: sembrar catálogo (plan + materias + profesores) y dos usuarios; agregar con el usuario A crea una fila; doble agregado no duplica; quitar la elimina; el usuario B ve su carrito vacío y no puede alterar el de A; `401` sin sesión; `404` con `subjectId` inexistente.
-- [ ] T010 [P] [US1] Escribir los tests (fallando) de `apps/frontend/src/pages/PreferencesPage.test.tsx`: busca materias (`GET /catalog/subjects`) y, al agregar/quitar, llama a `PUT`/`DELETE /preferences/subjects/:id`.
+- [X] T009 [P] [US1] Escribir el e2e en `apps/backend/test/preferences.e2e-spec.ts`: sembrar catálogo (plan + materias + profesores) y dos usuarios; agregar con el usuario A crea una fila; doble agregado no duplica; quitar la elimina; el usuario B ve su carrito vacío y no puede alterar el de A; `401` sin sesión; `404` con `subjectId` inexistente.
+- [X] T010 [P] [US1] Escribir los tests (fallando) de `apps/frontend/src/pages/PreferencesPage.test.tsx`: busca materias (`GET /catalog/subjects`) y, al agregar/quitar, llama a `PUT`/`DELETE /preferences/subjects/:id`.
 
 ### Implementation for User Story 1
 
-- [ ] T011 [US1] Implementar `apps/frontend/src/pages/PreferencesPage.tsx`: cargar `GET /preferences`, buscar con `GET /catalog/subjects?plan=&q=`, mostrar el carrito con agregar/quitar (actualización optimista) vía `PUT`/`DELETE .../subjects/:id`, hasta que T010 pase.
-- [ ] T012 [US1] Agregar la ruta `/preferences` con `ProtectedRoute` en `apps/frontend/src/App.tsx` y el enlace "Preferencias" en `apps/frontend/src/pages/HomePage.tsx` cuando hay sesión.
-- [ ] T013 [US1] Validar T009–T012 en verde: `npm run test:e2e --workspace=backend`, `npm test --workspace=frontend` y los escenarios 1–5 de `quickstart.md`.
+- [X] T011 [US1] Implementar `apps/frontend/src/pages/PreferencesPage.tsx`: cargar `GET /preferences`, buscar con `GET /catalog/subjects?plan=&q=`, mostrar el carrito con agregar/quitar (actualización optimista) vía `PUT`/`DELETE .../subjects/:id`, hasta que T010 pase.
+- [X] T012 [US1] Agregar la ruta `/preferences` con `ProtectedRoute` en `apps/frontend/src/App.tsx` y el enlace "Preferencias" en `apps/frontend/src/pages/HomePage.tsx` cuando hay sesión.
+- [X] T013 [US1] Validar T009–T012 en verde: `npm run test:e2e --workspace=backend`, `npm test --workspace=frontend` y los escenarios 1–5 de `quickstart.md`.
 
 **Checkpoint**: selección de materias funcional y persistente.
 

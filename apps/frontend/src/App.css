@@ -178,3 +178,94 @@
   color: var(--text);
   text-align: center;
 }
+
+.preferences {
+  width: min(46rem, 100% - 2rem);
+  margin: 6vh auto;
+  padding: 0 0 3rem;
+  text-align: left;
+}
+
+.preferences h1 {
+  margin: 0 0 0.5rem;
+  font-size: 2.4rem;
+  text-align: center;
+}
+
+.preferences section {
+  margin-top: 2rem;
+}
+
+.preferences h2 {
+  margin-bottom: 0.75rem;
+  font-size: 1.3rem;
+}
+
+.search-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.search-form label {
+  flex: 1 1 100%;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.search-form input {
+  flex: 1 1 14rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+}
+
+.search-form button,
+.button-action {
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--accent-border);
+  border-radius: 8px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.search-form button:disabled,
+.button-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.search-results,
+.cart-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-result,
+.cart-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.search-professors {
+  margin-top: 0.25rem;
+  color: var(--text);
+  font-size: 0.9rem;
+}
