@@ -117,4 +117,38 @@ describe('SchedulesPage', () => {
     expect((await screen.findAllByText('Física')).length).toBe(2);
     expect(screen.getByText(/Mostrando 2 de 3 combinaciones/)).toBeTruthy();
   });
+
+  it('shows the empty reason and allows retrying', async () => {
+    const emptyReason =
+      'Las condiciones son demasiado estrictas y no producen combinaciones sin empalmes. Ajusta tus filtros o materias.';
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        combinations: [],
+        total: 0,
+        returned: 0,
+        truncated: false,
+        emptyReason,
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<SchedulesPage />);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Generar horarios' }),
+    );
+
+    expect(await screen.findByText(emptyReason)).toBeTruthy();
+    expect(
+      screen.getByText('Ajusta tus filtros o materias y vuelve a generar.'),
+    ).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Generar horarios' }),
+    );
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
 });

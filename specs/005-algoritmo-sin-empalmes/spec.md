@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-06
 
-**Status**: Ready
+**Status**: Done
 
 **Input**: Migrado de `.agent/us-05-algoritmo-sin-empalmes.md` — GitHub issue [#9](https://github.com/MiguelAm14/course-grid/issues/9)
 
@@ -176,5 +176,5 @@ verificar que la interfaz muestra un mensaje claro y accionable.
 
 | ID | Subtarea | Estado |
 | --- | --- | --- |
-| US-05.1 | Lógica de combinatoria en el backend (núcleo del proyecto) | Pendiente |
-| US-05.2 | Normalizar las horas del scraper a un formato matemático para validar empalmes | Pendiente |
+| US-05.1 | Lógica de combinatoria en el backend (núcleo del proyecto) | Done: motor puro + `POST /schedules/generate` |
+| US-05.2 | Normalizar las horas del scraper a un formato matemático para validar empalmes | Done: `startMin`/`endMin` desde US-01 + regla medio abierta |

@@ -49,9 +49,10 @@ export function SchedulesPage() {
 
       {result &&
         (result.total === 0 ? (
-          <p className="empty-state">
-            {result.emptyReason ?? 'No hay combinaciones disponibles.'}
-          </p>
+          <div className="empty-state" role="status">
+            <p>{result.emptyReason ?? 'No hay combinaciones disponibles.'}</p>
+            <p>Ajusta tus filtros o materias y vuelve a generar.</p>
+          </div>
         ) : (
           <>
             <p className="schedule-summary">

@@ -10,6 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AuthModule } from '../src/auth/auth.module.js';
 import type {
   AcademicPlan,
+  Professor,
   Subject,
   User,
 } from '../src/generated/prisma/client.js';
@@ -46,6 +47,7 @@ describeDb('Schedules API (e2e)', () => {
   let plan: AcademicPlan;
   let subjectA: Subject;
   let subjectB: Subject;
+  let professorAna: Professor;
   let user: User;
   const emails: string[] = [];
   const professorNames: string[] = [];
@@ -90,12 +92,12 @@ describeDb('Schedules API (e2e)', () => {
       .send(body ?? {});
   }
 
-  function assertNoOverlaps(combinations: CombinationBody[]): void {
-    const toMinutes = (value: string): number => {
-      const [hours, minutes] = value.split(':').map(Number);
-      return hours * 60 + minutes;
-    };
+  function toMinutes(value: string): number {
+    const [hours, minutes] = value.split(':').map(Number);
+    return hours * 60 + minutes;
+  }
 
+  function assertNoOverlaps(combinations: CombinationBody[]): void {
     for (const combination of combinations) {
       const sessions = combination.sections.flatMap((section) =>
         section.horarios.map((session) => ({
@@ -169,6 +171,7 @@ describeDb('Schedules API (e2e)', () => {
     const carla = await prisma.professor.create({
       data: { name: `Carla E2E ${suffix}` },
     });
+    professorAna = ana;
     professorNames.push(ana.name, beto.name, carla.name);
 
     const fisicaA = await prisma.courseOffering.create({
@@ -183,6 +186,14 @@ describeDb('Schedules API (e2e)', () => {
     const calculoB = await prisma.courseOffering.create({
       data: { subjectId: subjectA.id, professorId: ana.id, section: 'B' },
     });
+    const inactive = await prisma.courseOffering.create({
+      data: {
+        subjectId: subjectA.id,
+        professorId: beto.id,
+        section: 'C',
+        isActive: false,
+      },
+    });
 
     await prisma.classSession.createMany({
       data: [
@@ -196,8 +207,8 @@ describeDb('Schedules API (e2e)', () => {
         {
           offeringId: fisicaB.id,
           weekday: 'WEDNESDAY',
-          startMin: 540,
-          endMin: 600,
+          startMin: 900,
+          endMin: 960,
           classroom: 'F-B',
         },
         {
@@ -213,6 +224,13 @@ describeDb('Schedules API (e2e)', () => {
           startMin: 540,
           endMin: 600,
           classroom: 'M-B',
+        },
+        {
+          offeringId: inactive.id,
+          weekday: 'THURSDAY',
+          startMin: 540,
+          endMin: 600,
+          classroom: 'M-C',
         },
       ],
     });
@@ -316,5 +334,109 @@ describeDb('Schedules API (e2e)', () => {
 
   it('rejects an invalid limit', async () => {
     await generate({ limit: 0 }).expect(400);
+  });
+
+  it('respects professor exclusions', async () => {
+    await prisma.professorExclusion.create({
+      data: {
+        userId: user.id,
+        subjectId: subjectA.id,
+        professorId: professorAna.id,
+      },
+    });
+
+    const response = await generate().expect(200);
+
+    expect(response.body.total).toBe(1);
+    expect(
+      response.body.combinations[0].sections.map(
+        (section: { clave: string; seccion: string }) =>
+          `${section.clave}-${section.seccion}`,
+      ),
+    ).toEqual(['FIS201-B', 'MAT101-A']);
+    expect(
+      response.body.combinations[0].sections.some(
+        (section: { clave: string; profesor: string }) =>
+          section.clave === 'MAT101' && section.profesor === professorAna.name,
+      ),
+    ).toBe(false);
+  });
+
+  it('respects the shift preference', async () => {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { preferredShift: 'MORNING' },
+    });
+
+    const response = await generate().expect(200);
+
+    expect(response.body.total).toBe(1);
+    expect(
+      response.body.combinations[0].sections.map(
+        (section: { clave: string; seccion: string }) =>
+          `${section.clave}-${section.seccion}`,
+      ),
+    ).toEqual(['FIS201-A', 'MAT101-B']);
+
+    for (const section of response.body.combinations[0].sections) {
+      for (const session of section.horarios) {
+        expect(toMinutes(session.horaInicio)).toBeLessThan(720);
+      }
+    }
+  });
+
+  it('ignores inactive offerings', async () => {
+    const response = await generate().expect(200);
+
+    expect(response.body.total).toBe(3);
+
+    for (const combination of response.body.combinations) {
+      expect(
+        combination.sections.some(
+          (section: { clave: string; seccion: string }) =>
+            section.clave === 'MAT101' && section.seccion === 'C',
+        ),
+      ).toBe(false);
+    }
+  });
+
+  it('rejects an empty selection', async () => {
+    await prisma.subjectSelection.deleteMany({
+      where: { userId: user.id },
+    });
+
+    await generate().expect(400);
+  });
+
+  it('explains a subject without active offerings', async () => {
+    await prisma.courseOffering.updateMany({
+      where: { subjectId: subjectB.id },
+      data: { isActive: false },
+    });
+
+    try {
+      const response = await generate().expect(200);
+
+      expect(response.body.total).toBe(0);
+      expect(response.body.emptyReason).toContain('FIS201');
+    } finally {
+      await prisma.courseOffering.updateMany({
+        where: { subjectId: subjectB.id },
+        data: { isActive: true },
+      });
+    }
+  });
+
+  it('explains conditions that are too strict', async () => {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { preferredShift: 'AFTERNOON' },
+    });
+
+    const response = await generate().expect(200);
+
+    expect(response.body.total).toBe(0);
+    expect(response.body.emptyReason).toContain('MAT101');
+    expect(response.body.emptyReason).toContain('turno');
   });
 });

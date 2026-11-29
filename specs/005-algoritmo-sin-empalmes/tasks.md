@@ -87,11 +87,11 @@ combinación contiene secciones excluidas ni fuera del turno.
 
 ### Tests for User Story 2
 
-- [ ] T014 [P] [US2] Extender `apps/backend/test/schedules.e2e-spec.ts`: con un profesor excluido y turno configurado, ninguna combinación incluye sus secciones ni secciones fuera del turno; las ofertas `isActive: false` se ignoran.
+- [X] T014 [P] [US2] Extender `apps/backend/test/schedules.e2e-spec.ts`: con un profesor excluido y turno configurado, ninguna combinación incluye sus secciones ni secciones fuera del turno; las ofertas `isActive: false` se ignoran.
 
 ### Implementation for User Story 2
 
-- [ ] T015 [US2] Verificar que el motor (T003) aplica exclusiones/turno y que el e2e de filtros está en verde; no se requiere UI nueva (los filtros se aplican en el backend). Validar T014 en verde y el escenario 3 de `quickstart.md`.
+- [X] T015 [US2] Verificar que el motor (T003) aplica exclusiones/turno y que el e2e de filtros está en verde; no se requiere UI nueva (los filtros se aplican en el backend). Validar T014 en verde y el escenario 3 de `quickstart.md`.
 
 **Checkpoint**: US1 + US2 funcionan de forma independiente.
 
@@ -105,12 +105,12 @@ combinación contiene secciones excluidas ni fuera del turno.
 
 ### Tests for User Story 3
 
-- [ ] T016 [P] [US3] Extender `apps/backend/test/schedules.e2e-spec.ts`: materia sin ofertas activas y condiciones sin combinaciones devuelven `combinations: []` con `emptyReason` explicativo; selección vacía devuelve `400`.
-- [ ] T017 [P] [US3] Extender `apps/frontend/src/pages/SchedulesPage.test.tsx`: cuando la respuesta trae `emptyReason`, la página muestra el mensaje y permite volver a generar.
+- [X] T016 [P] [US3] Extender `apps/backend/test/schedules.e2e-spec.ts`: materia sin ofertas activas y condiciones sin combinaciones devuelven `combinations: []` con `emptyReason` explicativo; selección vacía devuelve `400`.
+- [X] T017 [P] [US3] Extender `apps/frontend/src/pages/SchedulesPage.test.tsx`: cuando la respuesta trae `emptyReason`, la página muestra el mensaje y permite volver a generar.
 
 ### Implementation for User Story 3
 
-- [ ] T018 [US3] Implementar el estado vacío en `apps/frontend/src/pages/SchedulesPage.tsx` (mostrar `emptyReason` y mantener el botón de generar), hasta que T017 pase. Validar T016–T017 en verde y el escenario 6 de `quickstart.md`.
+- [X] T018 [US3] Implementar el estado vacío en `apps/frontend/src/pages/SchedulesPage.tsx` (mostrar `emptyReason` y mantener el botón de generar), hasta que T017 pase. Validar T016–T017 en verde y el escenario 6 de `quickstart.md`.
 
 **Checkpoint**: US1 + US2 + US3 funcionan de forma independiente.
 
@@ -120,9 +120,9 @@ combinación contiene secciones excluidas ni fuera del turno.
 
 **Purpose**: documentación y validación final.
 
-- [ ] T019 [P] Actualizar `docs/database.md`: confirmar que no hay migración y documentar la semántica del motor (empalme medio abierto, corte de turno `720`, determinismo) y marcar la fila de trazabilidad `US-05.2` como **Done**.
-- [ ] T020 [P] Actualizar la tabla de subtareas de `specs/005-algoritmo-sin-empalmes/spec.md` (US-05.1, US-05.2) y el estado en `specs/README.md` al cerrar la feature.
-- [ ] T021 Ejecutar los escenarios de `quickstart.md` y la verificación final: `npm run build:shared`, `npm run lint:check --workspace=backend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend`, `npm run build --workspace=backend`, `npm run lint --workspace=frontend`, `npm test --workspace=frontend`, `npm run build --workspace=frontend`; confirmar que `apps/backend/prisma/` no tiene cambios.
+- [X] T019 [P] Actualizar `docs/database.md`: confirmar que no hay migración y documentar la semántica del motor (empalme medio abierto, corte de turno `720`, determinismo) y marcar la fila de trazabilidad `US-05.2` como **Done**.
+- [X] T020 [P] Actualizar la tabla de subtareas de `specs/005-algoritmo-sin-empalmes/spec.md` (US-05.1, US-05.2) y el estado en `specs/README.md` al cerrar la feature.
+- [X] T021 Ejecutar los escenarios de `quickstart.md` y la verificación final: `npm run build:shared`, `npm run lint:check --workspace=backend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend`, `npm run build --workspace=backend`, `npm run lint --workspace=frontend`, `npm test --workspace=frontend`, `npm run build --workspace=frontend`; confirmar que `apps/backend/prisma/` no tiene cambios.
 
 ---
 
