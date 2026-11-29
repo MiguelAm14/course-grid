@@ -1,0 +1,205 @@
+openapi: 3.1.0
+info:
+  title: Course Grid — Saved Schedules API
+  version: 1.0.0
+  description: |
+    Contrato HTTP de US-06. El prefijo `/api` se aplica globalmente en `main.ts`.
+    Los endpoints exigen sesión JWT (cookie `cg_session` o
+    `Authorization: Bearer <jwt>`), según el contrato de US-02.
+
+servers:
+  - url: http://localhost:3000/api
+    description: Desarrollo local
+  - url: https://{host}/api
+    description: Producción
+    variables:
+      host:
+        default: example.com
+
+tags:
+  - name: SavedSchedules
+    description: Horarios guardados por el alumno
+
+paths:
+  /saved-schedules:
+    post:
+      tags: [SavedSchedules]
+      summary: Guarda una combinación de horario
+      operationId: saveSchedule
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveScheduleRequest' }
+      responses:
+        '201':
+          description: Horario guardado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedScheduleResponse' }
+        '400':
+          description: name u offeringIds inválidos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '401':
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '404':
+          description: Alguna oferta no existe
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '409':
+          description: La combinación ya está guardada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+    get:
+      tags: [SavedSchedules]
+      summary: Lista los horarios guardados del alumno
+      operationId: listSavedSchedules
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Horarios guardados del usuario autenticado
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SavedScheduleResponse'
+        '401':
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+  /saved-schedules/{id}:
+    delete:
+      tags: [SavedSchedules]
+      summary: Elimina un horario guardado
+      operationId: deleteSavedSchedule
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204':
+          description: Horario eliminado
+        '400':
+          description: id inválido
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '401':
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '404':
+          description: Horario inexistente o ajeno
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: cg_session
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    SavedScheduleSection:
+      type: object
+      required: [offeringId, subjectId, clave, materia, seccion, profesor, horarios, isActive]
+      properties:
+        offeringId:
+          type: string
+          format: uuid
+        subjectId:
+          type: string
+          format: uuid
+        clave:
+          type: string
+        materia:
+          type: string
+        seccion:
+          type: string
+        profesor:
+          type: string
+        horarios:
+          type: array
+          items:
+            $ref: '#/components/schemas/CourseSession'
+        isActive:
+          type: boolean
+
+    CourseSession:
+      type: object
+      required: [dia, horaInicio, horaFin, salon]
+      properties:
+        dia:
+          type: string
+          enum: [Lunes, Martes, Miércoles, Jueves, Viernes]
+        horaInicio:
+          type: string
+        horaFin:
+          type: string
+        salon:
+          type: string
+
+    SavedScheduleResponse:
+      type: object
+      required: [id, name, createdAt, sections]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        createdAt:
+          type: string
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavedScheduleSection'
+
+    SaveScheduleRequest:
+      type: object
+      required: [name, offeringIds]
+      properties:
+        name:
+          type: string
+        offeringIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    ApiError:
+      type: object
+      required: [statusCode, message]
+      properties:
+        statusCode:
+          type: integer
+        message:
+          type: string
+        error:
+          type: string
