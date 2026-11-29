@@ -59,13 +59,13 @@ migración de Prisma (`SavedSchedule` y `SavedScheduleItem` ya existen).
 
 ### Tests for User Story 1
 
-- [ ] T007 [P] [US1] Escribir el e2e en `apps/backend/test/saved-schedules.e2e-spec.ts`: sembrar catálogo (plan + materias + profesores + ofertas + sesiones) y dos usuarios; guardar con el usuario A crea `SavedSchedule` + items; guardar el mismo conjunto devuelve `409`; `401` sin sesión; `404` con `offeringId` inexistente; el usuario B no ve el horario de A.
-- [ ] T008 [P] [US1] Escribir los tests (fallando) de `apps/frontend/src/pages/SchedulesPage.test.tsx`: el botón "Guardar" de una combinación llama a `POST /saved-schedules` con `{ name, offeringIds }`.
+- [X] T007 [P] [US1] Escribir el e2e en `apps/backend/test/saved-schedules.e2e-spec.ts`: sembrar catálogo (plan + materias + profesores + ofertas + sesiones) y dos usuarios; guardar con el usuario A crea `SavedSchedule` + items; guardar el mismo conjunto devuelve `409`; `401` sin sesión; `404` con `offeringId` inexistente; el usuario B no ve el horario de A.
+- [X] T008 [P] [US1] Escribir los tests (fallando) de `apps/frontend/src/pages/SchedulesPage.test.tsx`: el botón "Guardar" de una combinación llama a `POST /saved-schedules` con `{ name, offeringIds }`.
 
 ### Implementation for User Story 1
 
-- [ ] T009 [US1] Implementar el guardado en `apps/frontend/src/pages/SchedulesPage.tsx`: un campo de nombre y un botón "Guardar" por combinación que persiste vía `POST /saved-schedules` (con confirmación/estado de éxito o error), hasta que T008 pase.
-- [ ] T010 [US1] Validar T007–T009 en verde: `npm run test:e2e --workspace=backend`, `npm test --workspace=frontend` y los escenarios 1 y 2 de `quickstart.md`.
+- [X] T009 [US1] Implementar el guardado en `apps/frontend/src/pages/SchedulesPage.tsx`: un campo de nombre y un botón "Guardar" por combinación que persiste vía `POST /saved-schedules` (con confirmación/estado de éxito o error), hasta que T008 pase.
+- [X] T010 [US1] Validar T007–T009 en verde: `npm run test:e2e --workspace=backend`, `npm test --workspace=frontend` y los escenarios 1 y 2 de `quickstart.md`.
 
 **Checkpoint**: guardado funcional y persistente.
 
