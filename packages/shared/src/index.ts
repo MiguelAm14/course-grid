@@ -42,3 +42,10 @@ export type {
   SubjectSearchResponse,
   SubjectSearchResult,
 } from './preferences.js';
+
+export type {
+  GenerateSchedulesRequest,
+  ScheduleCombination,
+  ScheduleGenerationResponse,
+  ScheduleSection,
+} from './schedules.js';

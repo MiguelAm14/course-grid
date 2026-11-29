@@ -1,0 +1,85 @@
+import { BadRequestException } from '@nestjs/common';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import type { AuthUser } from '@course-grid/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import type { GenerateSchedulesDto } from './dto/generate-schedules.dto.js';
+import { SchedulesController } from './schedules.controller.js';
+import type { SchedulesService } from './schedules.service.js';
+
+const user: AuthUser = {
+  id: 'user-1',
+  email: 'ana@example.com',
+  name: 'Ana',
+  photoUrl: null,
+  preferredShift: 'ANY',
+};
+
+const response = {
+  combinations: [],
+  total: 0,
+  returned: 0,
+  truncated: false,
+  emptyReason: 'Sin combinaciones.',
+};
+
+describe('SchedulesController', () => {
+  const schedules = {
+    generate: vi.fn(),
+  };
+
+  let controller: SchedulesController;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    controller = new SchedulesController(
+      schedules as unknown as SchedulesService,
+    );
+  });
+
+  it('protects the route with JwtAuthGuard', () => {
+    const guards = Reflect.getMetadata(
+      GUARDS_METADATA,
+      SchedulesController,
+    ) as unknown[];
+
+    expect(guards).toContain(JwtAuthGuard);
+  });
+
+  it('returns the generation for the authenticated user', async () => {
+    schedules.generate.mockResolvedValue(response);
+
+    await expect(controller.generate({ limit: 5 }, user)).resolves.toBe(
+      response,
+    );
+    expect(schedules.generate).toHaveBeenCalledWith('user-1', 5);
+  });
+
+  it('accepts a missing body', async () => {
+    schedules.generate.mockResolvedValue(response);
+
+    await expect(
+      controller.generate(undefined as unknown as GenerateSchedulesDto, user),
+    ).resolves.toBe(response);
+    expect(schedules.generate).toHaveBeenCalledWith('user-1', undefined);
+  });
+
+  it.each([0, -1, 1.5, Number.NaN])(
+    'rejects an invalid limit (%s)',
+    async (limit) => {
+      await expect(controller.generate({ limit }, user)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+
+      expect(schedules.generate).not.toHaveBeenCalled();
+    },
+  );
+
+  it('propagates BadRequestException from the service', async () => {
+    schedules.generate.mockRejectedValue(new BadRequestException());
+
+    await expect(controller.generate({}, user)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
+});
