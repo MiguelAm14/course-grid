@@ -79,13 +79,13 @@ migración de Prisma (`SavedSchedule` y `SavedScheduleItem` ya existen).
 
 ### Tests for User Story 2
 
-- [ ] T011 [P] [US2] Extender `apps/backend/test/saved-schedules.e2e-spec.ts`: dos horarios guardados aparecen en `GET`; lista vacía devuelve `[]`; una oferta desactivada se lista con `isActive: false` y el resto del horario intacto.
-- [ ] T012 [P] [US2] Escribir los tests (fallando) de `apps/frontend/src/pages/SavedSchedulesPage.test.tsx`: renderiza la lista de horarios guardados y el estado vacío.
+- [X] T011 [P] [US2] Extender `apps/backend/test/saved-schedules.e2e-spec.ts`: dos horarios guardados aparecen en `GET`; lista vacía devuelve `[]`; una oferta desactivada se lista con `isActive: false` y el resto del horario intacto.
+- [X] T012 [P] [US2] Escribir los tests (fallando) de `apps/frontend/src/pages/SavedSchedulesPage.test.tsx`: renderiza la lista de horarios guardados y el estado vacío.
 
 ### Implementation for User Story 2
 
-- [ ] T013 [US2] Implementar `apps/frontend/src/pages/SavedSchedulesPage.tsx` (lista "Mis Horarios" con cuadrícula semanal por horario), la ruta `/saved-schedules` con `ProtectedRoute` en `apps/frontend/src/App.tsx` y el enlace "Mis Horarios" en `apps/frontend/src/pages/HomePage.tsx`, hasta que T012 pase.
-- [ ] T014 [US2] Validar T011–T013 en verde y los escenarios 3 y 6 de `quickstart.md`.
+- [X] T013 [US2] Implementar `apps/frontend/src/pages/SavedSchedulesPage.tsx` (lista "Mis Horarios" con cuadrícula semanal por horario), la ruta `/saved-schedules` con `ProtectedRoute` en `apps/frontend/src/App.tsx` y el enlace "Mis Horarios" en `apps/frontend/src/pages/HomePage.tsx`, hasta que T012 pase.
+- [X] T014 [US2] Validar T011–T013 en verde y los escenarios 3 y 6 de `quickstart.md`.
 
 **Checkpoint**: US1 + US2 funcionan de forma independiente.
 

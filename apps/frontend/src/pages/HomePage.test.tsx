@@ -89,5 +89,8 @@ describe('HomePage', () => {
     expect(
       screen.getByRole('link', { name: 'Horarios' }).getAttribute('href'),
     ).toBe('/schedules');
+    expect(
+      screen.getByRole('link', { name: 'Mis Horarios' }).getAttribute('href'),
+    ).toBe('/saved-schedules');
   });
 });
