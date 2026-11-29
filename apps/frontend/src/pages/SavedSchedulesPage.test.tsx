@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SavedSchedulesPage } from './SavedSchedulesPage';
@@ -120,5 +120,42 @@ describe('SavedSchedulesPage', () => {
         'href',
       ),
     ).toBe('/schedules');
+  });
+
+  it('deletes a saved schedule', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementation((_url: string, init?: RequestInit) => {
+        if (init?.method === 'DELETE') {
+          return Promise.resolve({ ok: true, status: 204 });
+        }
+
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => schedules,
+        });
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <MemoryRouter>
+        <SavedSchedulesPage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText('Opción A');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Eliminar Opción A' }),
+    );
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:3000/api/saved-schedules/saved-1',
+        expect.objectContaining({ method: 'DELETE' }),
+      ),
+    );
+    expect(screen.queryByText('Opción A')).toBeNull();
+    expect(screen.getByText('Opción B')).toBeTruthy();
   });
 });

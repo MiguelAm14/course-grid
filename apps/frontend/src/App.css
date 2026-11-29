@@ -540,6 +540,27 @@
   font-size: 1.25rem;
 }
 
+.saved-schedule-header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.button-danger {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.button-danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .saved-date {
   color: var(--text);
   font-size: 0.85rem;

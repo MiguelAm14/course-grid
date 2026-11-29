@@ -67,6 +67,8 @@ export function SavedSchedulesPage() {
   const [schedules, setSchedules] = useState<SavedScheduleResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -93,9 +95,36 @@ export function SavedSchedulesPage() {
     };
   }, []);
 
+  async function removeSchedule(
+    schedule: SavedScheduleResponse,
+  ): Promise<void> {
+    const previous = schedules;
+
+    setSchedules(schedules.filter((item) => item.id !== schedule.id));
+    setDeletingId(schedule.id);
+    setDeleteError(null);
+
+    try {
+      await apiFetch<void>(`/saved-schedules/${schedule.id}`, {
+        method: 'DELETE',
+      });
+    } catch {
+      setSchedules(previous);
+      setDeleteError('No pudimos eliminar el horario. Inténtalo de nuevo.');
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   return (
     <main className="saved-schedules">
       <h1>Mis Horarios</h1>
+
+      {deleteError && (
+        <p role="alert" className="error-banner">
+          {deleteError}
+        </p>
+      )}
 
       {loading ? (
         <p className="loading">Cargando…</p>
@@ -115,10 +144,21 @@ export function SavedSchedulesPage() {
           {schedules.map((schedule) => (
             <li key={schedule.id} className="saved-schedule">
               <div className="saved-schedule-header">
-                <h2>{schedule.name}</h2>
-                <span className="saved-date">
-                  {new Date(schedule.createdAt).toLocaleDateString('es-MX')}
-                </span>
+                <div>
+                  <h2>{schedule.name}</h2>
+                  <span className="saved-date">
+                    {new Date(schedule.createdAt).toLocaleDateString('es-MX')}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="button-danger"
+                  aria-label={`Eliminar ${schedule.name}`}
+                  disabled={deletingId === schedule.id}
+                  onClick={() => void removeSchedule(schedule)}
+                >
+                  {deletingId === schedule.id ? 'Eliminando…' : 'Eliminar'}
+                </button>
               </div>
 
               <WeeklyGrid schedule={schedule} />
