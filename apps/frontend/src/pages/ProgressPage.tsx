@@ -6,6 +6,7 @@ import type {
   ProgressSubject,
 } from '@course-grid/shared';
 import { apiFetch } from '../lib/api';
+import { pickDefaultPlan } from '../lib/plans';
 
 /** Visual progress of the student over the first academic plan. */
 export function ProgressPage() {
@@ -25,7 +26,7 @@ export function ProgressPage() {
           return;
         }
 
-        const firstPlan = plans[0];
+        const firstPlan = pickDefaultPlan(plans);
         if (!firstPlan) {
           setPlan(null);
           return;

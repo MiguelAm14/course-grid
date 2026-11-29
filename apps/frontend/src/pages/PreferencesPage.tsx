@@ -13,6 +13,7 @@ import type {
   SubjectSearchResult,
 } from '@course-grid/shared';
 import { apiFetch } from '../lib/api';
+import { pickDefaultPlan } from '../lib/plans';
 
 const SHIFT_OPTIONS: { value: Shift; label: string }[] = [
   { value: 'ANY', label: 'Sin preferencia' },
@@ -96,7 +97,7 @@ export function PreferencesPage() {
     async function load() {
       try {
         const plans = await apiFetch<CatalogPlanSummary[]>('/catalog/plans');
-        const firstPlan = plans[0] ?? null;
+        const firstPlan = pickDefaultPlan(plans);
 
         if (!active) {
           return;
