@@ -1,0 +1,147 @@
+openapi: 3.1.0
+info:
+  title: Course Grid — Schedules API
+  version: 1.0.0
+  description: |
+    Contrato HTTP de US-05. El prefijo `/api` se aplica globalmente en `main.ts`.
+    El endpoint exige sesión JWT (cookie `cg_session` o
+    `Authorization: Bearer <jwt>`), según el contrato de US-02.
+
+servers:
+  - url: http://localhost:3000/api
+    description: Desarrollo local
+  - url: https://{host}/api
+    description: Producción
+    variables:
+      host:
+        default: example.com
+
+tags:
+  - name: Schedules
+    description: Generación de combinaciones de horario sin empalmes
+
+paths:
+  /schedules/generate:
+    post:
+      tags: [Schedules]
+      summary: Genera las combinaciones de horario del alumno
+      operationId: generateSchedules
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GenerateSchedulesRequest' }
+      responses:
+        '200':
+          description: Combinaciones válidas (o vacías con explicación)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScheduleGenerationResponse' }
+        '400':
+          description: Selección vacía o limit inválido
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '401':
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: cg_session
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ScheduleSection:
+      type: object
+      required: [offeringId, subjectId, clave, materia, seccion, profesor, horarios]
+      properties:
+        offeringId:
+          type: string
+          format: uuid
+        subjectId:
+          type: string
+          format: uuid
+        clave:
+          type: string
+        materia:
+          type: string
+        seccion:
+          type: string
+        profesor:
+          type: string
+        horarios:
+          type: array
+          items:
+            $ref: '#/components/schemas/CourseSession'
+
+    CourseSession:
+      type: object
+      required: [dia, horaInicio, horaFin, salon]
+      properties:
+        dia:
+          type: string
+          enum: [Lunes, Martes, Miércoles, Jueves, Viernes]
+        horaInicio:
+          type: string
+        horaFin:
+          type: string
+        salon:
+          type: string
+
+    ScheduleCombination:
+      type: object
+      required: [id, sections]
+      properties:
+        id:
+          type: string
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleSection'
+
+    GenerateSchedulesRequest:
+      type: object
+      properties:
+        limit:
+          type: integer
+          minimum: 1
+
+    ScheduleGenerationResponse:
+      type: object
+      required: [combinations, total, returned, truncated, emptyReason]
+      properties:
+        combinations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleCombination'
+        total:
+          type: integer
+        returned:
+          type: integer
+        truncated:
+          type: boolean
+        emptyReason:
+          type: [string, 'null']
+
+    ApiError:
+      type: object
+      required: [statusCode, message]
+      properties:
+        statusCode:
+          type: integer
+        message:
+          type: string
+        error:
+          type: string
