@@ -4,6 +4,7 @@ import { HomePage } from './pages/HomePage';
 import { PreferencesPage } from './pages/PreferencesPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ProgressPage } from './pages/ProgressPage';
+import { SavedSchedulesPage } from './pages/SavedSchedulesPage';
 import { SchedulesPage } from './pages/SchedulesPage';
 import './App.css';
 
@@ -40,6 +41,14 @@ export default function App() {
         element={
           <ProtectedRoute>
             <SchedulesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/saved-schedules"
+        element={
+          <ProtectedRoute>
+            <SavedSchedulesPage />
           </ProtectedRoute>
         }
       />

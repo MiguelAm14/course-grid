@@ -263,6 +263,43 @@ describeDb('Saved schedules API (e2e)', () => {
     expect(response.body).toEqual([]);
   });
 
+  it('lists every saved schedule for the user', async () => {
+    await save(userA, 'Opción A', [offeringA]).expect(201);
+    await save(userA, 'Opción B', [offeringB]).expect(201);
+
+    const response = await list(userA).expect(200);
+
+    expect(response.body).toHaveLength(2);
+    expect(
+      response.body.map((schedule: { name: string }) => schedule.name),
+    ).toEqual(expect.arrayContaining(['Opción A', 'Opción B']));
+  });
+
+  it('keeps inactive offerings with isActive false', async () => {
+    const saved = await save(userA, 'Opción A', [offeringA]).expect(201);
+
+    await prisma.courseOffering.update({
+      where: { id: offeringA },
+      data: { isActive: false },
+    });
+
+    try {
+      const response = await list(userA).expect(200);
+      const schedule = response.body.find(
+        (item: { id: string }) => item.id === saved.body.id,
+      );
+
+      expect(schedule.sections[0].isActive).toBe(false);
+      expect(schedule.sections[0].clave).toBe('MAT101');
+      expect(schedule.sections[0].horarios).toHaveLength(1);
+    } finally {
+      await prisma.courseOffering.update({
+        where: { id: offeringA },
+        data: { isActive: true },
+      });
+    }
+  });
+
   it('returns 404 for an unknown offering', async () => {
     const response = await save(userA, 'Opción', [randomUUID()]).expect(404);
     expect(response.body.statusCode).toBe(404);

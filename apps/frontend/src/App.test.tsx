@@ -247,6 +247,57 @@ describe('App routes', () => {
     ).toBeTruthy();
   });
 
+  it('redirects anonymous visitors from /saved-schedules to the landing page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({}),
+      }),
+    );
+
+    renderApp(['/saved-schedules']);
+
+    expect(
+      await screen.findByRole('link', {
+        name: 'Iniciar sesión con Google',
+      }),
+    ).toBeTruthy();
+  });
+
+  it('shows the saved schedules page for an authenticated visitor', async () => {
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (url.endsWith('/auth/me')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => session,
+        });
+      }
+
+      if (url.endsWith('/api/saved-schedules')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => [],
+        });
+      }
+
+      return Promise.reject(new Error(`Unexpected request: ${url}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderApp(['/saved-schedules']);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Mis Horarios' }),
+    ).toBeTruthy();
+    expect(
+      await screen.findByText('Aún no tienes horarios guardados.'),
+    ).toBeTruthy();
+  });
+
   it('shows the profile for an authenticated visitor', async () => {
     vi.stubGlobal(
       'fetch',
