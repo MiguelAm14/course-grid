@@ -197,6 +197,25 @@ The `userId` always comes from the verified JWT; no request body or URL carries 
 user id. The composite keys prevent duplicates, and preferences are preserved when
 a subject loses its active offerings.
 
+### Schedule generation (US-05)
+
+The engine is a read-only consumer of the active catalog and the preferences above;
+it does not add tables or columns.
+
+- **Inputs**: `SubjectSelection`, `ProfessorExclusion`, `User.preferredShift`,
+  active `CourseOffering` rows and their `ClassSession` rows.
+- **Overlap rule**: two sessions conflict when they share `weekday` and their
+  half-open ranges `[startMin, endMin)` intersect.
+- **Shift rule**: `MORNING` keeps sessions with `startMin < 720`; `AFTERNOON` keeps
+  `startMin >= 720`; `ANY` applies no filter.
+- **Determinism**: subjects are ordered by `Subject.code`, sections by
+  `(section, professor)` and combinations by their offering sequence.
+- **Limits**: `POST /api/schedules/generate` returns up to `limit` combinations
+  (default 50) plus the full `total` and a `truncated` flag.
+
+No migration was required for US-05; the normalized `startMin`/`endMin` columns
+from US-01 already support the overlap check.
+
 ### Session revocation
 
 The session is a stateless JWT carrying `sub` (the user id) and `ver`
@@ -322,16 +341,15 @@ it has no successful run or when
 | US-02.7 — create/update user after OAuth | **Done**: `User` table + `tokenVersion`; OAuth callback provisions users |
 | US-03.2 — update approved subjects | **Done**: `ApprovedSubject` table + `/progress` endpoints |
 | US-04.2 — filter payload types | **Done**: shared preference contracts + `/preferences` endpoints |
-| US-05 — schedule engine | **Pending**: catalog tables ready; algorithm pending |
-| US-06.1 — saved schedule CRUD | **Pending**: `SavedSchedule` tables ready; endpoints pending |
+| US-05 - schedule engine | **Done**: pure overlap/combination engine + `/schedules/generate` (no schema change) |
+| US-06.1 - saved schedule CRUD | **Pending**: `SavedSchedule` tables ready; endpoints pending |
 
 All US-01 subtasks are checked in
 [`specs/001-scraper-horarios-cache/spec.md`](../specs/001-scraper-horarios-cache/spec.md).
 
 ## Pending work
 
-US-01, US-02, US-03 and US-04 are complete. The remaining database work belongs to
-later stories:
+US-01, US-02, US-03, US-04 and US-05 are complete. The remaining database work
+belongs to the last MVP story:
 
-- US-05: schedule-engine queries over the active catalog.
 - US-06: saved-schedule CRUD.
