@@ -34,7 +34,7 @@ migración de Prisma: la generación lee `SubjectSelection`, `ProfessorExclusion
 
 **Purpose**: contratos que usan las tres historias.
 
-- [ ] T001 [P] Crear `packages/shared/src/schedules.ts` con `ScheduleSection`, `ScheduleCombination`, `GenerateSchedulesRequest` y `ScheduleGenerationResponse` (reutilizando `CourseSession` de `scraper.ts`) según `contracts/shared-types.md`; re-exportarlos desde `packages/shared/src/index.ts` y ejecutar `npm run build:shared`.
+- [X] T001 [P] Crear `packages/shared/src/schedules.ts` con `ScheduleSection`, `ScheduleCombination`, `GenerateSchedulesRequest` y `ScheduleGenerationResponse` (reutilizando `CourseSession` de `scraper.ts`) según `contracts/shared-types.md`; re-exportarlos desde `packages/shared/src/index.ts` y ejecutar `npm run build:shared`.
 
 ---
 
@@ -43,13 +43,13 @@ migración de Prisma: la generación lee `SubjectSelection`, `ProfessorExclusion
 **Purpose**: motor de empalmes (funciones puras), servicio y controlador.
 **⚠️ CRITICAL**: ninguna historia puede implementarse hasta completar esta fase.
 
-- [ ] T002 [P] Escribir los tests unitarios (fallando) de `apps/backend/src/schedules/schedule-engine.spec.ts`: `overlaps` (mismo día e intersección, mismo día disjunto, día distinto, frontera medio abierta `[start, end)`), `applyShift` (corte `720`: mañana = `startMin < 720`, tarde = `startMin >= 720`, `ANY` sin filtro), `applyExclusions` y `generateCombinations` (una sección por materia, sin empalmes, determinismo, lista vacía).
-- [ ] T003 Implementar `apps/backend/src/schedules/schedule-engine.ts` (funciones puras) hasta que T002 pase; incluir `SHIFT_CUTOFF_MINUTES = 720` y orden determinista por `clave`/`seccion`/`profesor`.
-- [ ] T004 [P] Escribir los tests unitarios (fallando) de `apps/backend/src/schedules/schedules.service.spec.ts` con Prisma mockeado: lee preferencias y ofertas activas (`isActive: true`), proyecta `ScheduleSection` con `horarios` formateados, selección vacía lanza `BadRequestException`, `limit` inválido (`<= 0`) se rechaza, materia sin ofertas activas devuelve `emptyReason` y no omite la materia, y sin combinaciones devuelve `emptyReason` de condiciones estrictas.
-- [ ] T005 Implementar `apps/backend/src/schedules/schedules.service.ts` hasta que T004 pase; consumir `PreferencesService` (o las queries equivalentes) para la selección/exclusiones/turno.
-- [ ] T006 [P] Escribir los tests unitarios (fallando) de `apps/backend/src/schedules/schedules.controller.spec.ts`: `POST /schedules/generate` devuelve `ScheduleGenerationResponse`, valida `limit` (`400`), mapea `BadRequestException` a `400` y aplica `JwtAuthGuard`.
-- [ ] T007 Implementar `apps/backend/src/schedules/schedules.controller.ts` (`POST /schedules/generate` con `@Body()` opcional), el DTO `apps/backend/src/schedules/dto/generate-schedules.dto.ts` (`limit?: number`), crear `apps/backend/src/schedules/schedules.module.ts` (importa `AuthModule`, usa `JwtAuthGuard` + `CurrentUser`) y registrar `SchedulesModule` en `apps/backend/src/app.module.ts`.
-- [ ] T008 Validar T002–T007 en verde: `npm test --workspace=backend`.
+- [X] T002 [P] Escribir los tests unitarios (fallando) de `apps/backend/src/schedules/schedule-engine.spec.ts`: `overlaps` (mismo día e intersección, mismo día disjunto, día distinto, frontera medio abierta `[start, end)`), `applyShift` (corte `720`: mañana = `startMin < 720`, tarde = `startMin >= 720`, `ANY` sin filtro), `applyExclusions` y `generateCombinations` (una sección por materia, sin empalmes, determinismo, lista vacía).
+- [X] T003 Implementar `apps/backend/src/schedules/schedule-engine.ts` (funciones puras) hasta que T002 pase; incluir `SHIFT_CUTOFF_MINUTES = 720` y orden determinista por `clave`/`seccion`/`profesor`.
+- [X] T004 [P] Escribir los tests unitarios (fallando) de `apps/backend/src/schedules/schedules.service.spec.ts` con Prisma mockeado: lee preferencias y ofertas activas (`isActive: true`), proyecta `ScheduleSection` con `horarios` formateados, selección vacía lanza `BadRequestException`, `limit` inválido (`<= 0`) se rechaza, materia sin ofertas activas devuelve `emptyReason` y no omite la materia, y sin combinaciones devuelve `emptyReason` de condiciones estrictas.
+- [X] T005 Implementar `apps/backend/src/schedules/schedules.service.ts` hasta que T004 pase; consumir `PreferencesService` (o las queries equivalentes) para la selección/exclusiones/turno.
+- [X] T006 [P] Escribir los tests unitarios (fallando) de `apps/backend/src/schedules/schedules.controller.spec.ts`: `POST /schedules/generate` devuelve `ScheduleGenerationResponse`, valida `limit` (`400`), mapea `BadRequestException` a `400` y aplica `JwtAuthGuard`.
+- [X] T007 Implementar `apps/backend/src/schedules/schedules.controller.ts` (`POST /schedules/generate` con `@Body()` opcional), el DTO `apps/backend/src/schedules/dto/generate-schedules.dto.ts` (`limit?: number`), crear `apps/backend/src/schedules/schedules.module.ts` (importa `AuthModule`, usa `JwtAuthGuard` + `CurrentUser`) y registrar `SchedulesModule` en `apps/backend/src/app.module.ts`.
+- [X] T008 Validar T002–T007 en verde: `npm test --workspace=backend`.
 
 **Checkpoint**: motor, servicio y controlador listos. Las historias pueden comenzar.
 
