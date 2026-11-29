@@ -1,10 +1,14 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type {
-  DiaSemana,
   ScheduleCombination,
   ScheduleGenerationResponse,
   ScheduleSection,
 } from '@course-grid/shared';
+import {
+  formatMinutes,
+  WEEKDAY_LABELS,
+  WEEKDAY_ORDER,
+} from '../common/time.js';
 import { PreferencesService } from '../preferences/preferences.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
@@ -15,31 +19,6 @@ import {
 import type { EngineOffering, EngineSubject } from './schedule-engine.js';
 
 const DEFAULT_LIMIT = 50;
-
-const WEEKDAY_LABELS: Record<string, DiaSemana> = {
-  MONDAY: 'Lunes',
-  TUESDAY: 'Martes',
-  WEDNESDAY: 'Miércoles',
-  THURSDAY: 'Jueves',
-  FRIDAY: 'Viernes',
-};
-
-const WEEKDAY_ORDER: Record<string, number> = {
-  MONDAY: 0,
-  TUESDAY: 1,
-  WEDNESDAY: 2,
-  THURSDAY: 3,
-  FRIDAY: 4,
-};
-
-/** Formats minutes from midnight as `HH:MM`. */
-function formatMinutes(value: number): string {
-  const hours = Math.floor(value / 60)
-    .toString()
-    .padStart(2, '0');
-  const minutes = (value % 60).toString().padStart(2, '0');
-  return `${hours}:${minutes}`;
-}
 
 function toScheduleCombination(
   offerings: EngineOffering[],
