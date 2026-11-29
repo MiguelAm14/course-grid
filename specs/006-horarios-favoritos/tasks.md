@@ -32,7 +32,7 @@ migración de Prisma (`SavedSchedule` y `SavedScheduleItem` ya existen).
 
 **Purpose**: contratos que usan las tres historias.
 
-- [ ] T001 [P] Crear `packages/shared/src/saved-schedules.ts` con `SaveScheduleRequest`, `SavedScheduleResponse` y `SavedScheduleSection` (reutilizando `CourseSession` de `scraper.ts`) según `contracts/shared-types.md`; re-exportarlos desde `packages/shared/src/index.ts` y ejecutar `npm run build:shared`.
+- [X] T001 [P] Crear `packages/shared/src/saved-schedules.ts` con `SaveScheduleRequest`, `SavedScheduleResponse` y `SavedScheduleSection` (reutilizando `CourseSession` de `scraper.ts`) según `contracts/shared-types.md`; re-exportarlos desde `packages/shared/src/index.ts` y ejecutar `npm run build:shared`.
 
 ---
 
@@ -41,11 +41,11 @@ migración de Prisma (`SavedSchedule` y `SavedScheduleItem` ya existen).
 **Purpose**: servicio y controlador de guardado, con wiring del módulo.
 **⚠️ CRITICAL**: ninguna historia puede implementarse hasta completar esta fase.
 
-- [ ] T002 [P] Escribir los tests unitarios (fallando) de `apps/backend/src/saved-schedules/saved-schedules.service.spec.ts` con Prisma mockeado: `save(userId, dto)` valida `name`/`offeringIds` no vacíos (`BadRequestException`), `offeringId` inexistente (`NotFoundException`), crea `SavedSchedule` + `SavedScheduleItem` en transacción, `409` con duplicado (mismo conjunto de `offeringId`, distinto orden); `list(userId)` reconstruye `sections` con `isActive` y ordena por `createdAt` desc; `remove(userId, id)` borra el propio y lanza `NotFoundException` si es ajeno/inexistente; las consultas siempre filtran por `userId`.
-- [ ] T003 Implementar `apps/backend/src/saved-schedules/saved-schedules.service.ts` hasta que T002 pase; reutilizar un helper compartido de tiempo (`apps/backend/src/common/time.ts` con `formatMinutes` y las etiquetas de día) para formatear `horarios`.
-- [ ] T004 [P] Escribir los tests unitarios (fallando) de `apps/backend/src/saved-schedules/saved-schedules.controller.spec.ts`: `POST /saved-schedules` devuelve `201` con `SavedScheduleResponse`, valida `name`/`offeringIds` (`400`), `GET` devuelve la lista, `DELETE /:id` devuelve `204`, mapea `NotFoundException` a `404` y `ConflictException` a `409`, y aplica `JwtAuthGuard`.
-- [ ] T005 Implementar `apps/backend/src/saved-schedules/saved-schedules.controller.ts` (`POST/GET/DELETE`), el DTO `apps/backend/src/saved-schedules/dto/save-schedule.dto.ts` (`name`, `offeringIds`), crear `apps/backend/src/saved-schedules/saved-schedules.module.ts` (importa `AuthModule`, usa `JwtAuthGuard` + `CurrentUser`) y registrar `SavedSchedulesModule` en `apps/backend/src/app.module.ts`.
-- [ ] T006 Validar T002–T005 en verde: `npm test --workspace=backend`.
+- [X] T002 [P] Escribir los tests unitarios (fallando) de `apps/backend/src/saved-schedules/saved-schedules.service.spec.ts` con Prisma mockeado: `save(userId, dto)` valida `name`/`offeringIds` no vacíos (`BadRequestException`), `offeringId` inexistente (`NotFoundException`), crea `SavedSchedule` + `SavedScheduleItem` en transacción, `409` con duplicado (mismo conjunto de `offeringId`, distinto orden); `list(userId)` reconstruye `sections` con `isActive` y ordena por `createdAt` desc; `remove(userId, id)` borra el propio y lanza `NotFoundException` si es ajeno/inexistente; las consultas siempre filtran por `userId`.
+- [X] T003 Implementar `apps/backend/src/saved-schedules/saved-schedules.service.ts` hasta que T002 pase; reutilizar un helper compartido de tiempo (`apps/backend/src/common/time.ts` con `formatMinutes` y las etiquetas de día) para formatear `horarios`.
+- [X] T004 [P] Escribir los tests unitarios (fallando) de `apps/backend/src/saved-schedules/saved-schedules.controller.spec.ts`: `POST /saved-schedules` devuelve `201` con `SavedScheduleResponse`, valida `name`/`offeringIds` (`400`), `GET` devuelve la lista, `DELETE /:id` devuelve `204`, mapea `NotFoundException` a `404` y `ConflictException` a `409`, y aplica `JwtAuthGuard`.
+- [X] T005 Implementar `apps/backend/src/saved-schedules/saved-schedules.controller.ts` (`POST/GET/DELETE`), el DTO `apps/backend/src/saved-schedules/dto/save-schedule.dto.ts` (`name`, `offeringIds`), crear `apps/backend/src/saved-schedules/saved-schedules.module.ts` (importa `AuthModule`, usa `JwtAuthGuard` + `CurrentUser`) y registrar `SavedSchedulesModule` en `apps/backend/src/app.module.ts`.
+- [X] T006 Validar T002–T005 en verde: `npm test --workspace=backend`.
 
 **Checkpoint**: guardado, listado y eliminación listos. Las historias pueden comenzar.
 

@@ -49,3 +49,9 @@ export type {
   ScheduleGenerationResponse,
   ScheduleSection,
 } from './schedules.js';
+
+export type {
+  SaveScheduleRequest,
+  SavedScheduleResponse,
+  SavedScheduleSection,
+} from './saved-schedules.js';

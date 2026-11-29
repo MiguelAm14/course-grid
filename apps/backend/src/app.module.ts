@@ -8,6 +8,7 @@ import { CatalogModule } from './catalog/catalog.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { PreferencesModule } from './preferences/preferences.module.js';
 import { ProgressModule } from './progress/progress.module.js';
+import { SavedSchedulesModule } from './saved-schedules/saved-schedules.module.js';
 import { SchedulesModule } from './schedules/schedules.module.js';
 import { ScraperModule } from './scraper/scraper.module.js';
 
@@ -22,6 +23,7 @@ import { ScraperModule } from './scraper/scraper.module.js';
     ProgressModule,
     PreferencesModule,
     SchedulesModule,
+    SavedSchedulesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

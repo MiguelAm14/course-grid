@@ -1,0 +1,276 @@
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PrismaService } from '../prisma/prisma.service.js';
+import { SavedSchedulesService } from './saved-schedules.service.js';
+
+const OFFERING_A = '11111111-1111-4111-8111-111111111111';
+const OFFERING_B = '22222222-2222-4222-8222-222222222222';
+const SUBJECT_A = '33333333-3333-4333-8333-333333333333';
+const SUBJECT_B = '44444444-4444-4444-8444-444444444444';
+const SCHEDULE_ID = '55555555-5555-4555-8555-555555555555';
+
+const savedSchedule = {
+  id: SCHEDULE_ID,
+  name: 'Opción A',
+  createdAt: new Date('2026-11-29T12:00:00.000Z'),
+  items: [
+    {
+      offering: {
+        id: OFFERING_B,
+        section: 'B',
+        isActive: true,
+        subject: { id: SUBJECT_B, code: 'FIS201', name: 'Física' },
+        professor: { name: 'Beto' },
+        sessions: [
+          {
+            weekday: 'TUESDAY',
+            startMin: 600,
+            endMin: 660,
+            classroom: 'B-1',
+          },
+        ],
+      },
+    },
+    {
+      offering: {
+        id: OFFERING_A,
+        section: 'A',
+        isActive: true,
+        subject: { id: SUBJECT_A, code: 'MAT101', name: 'Cálculo' },
+        professor: { name: 'Ana' },
+        sessions: [
+          {
+            weekday: 'MONDAY',
+            startMin: 540,
+            endMin: 600,
+            classroom: 'A-1',
+          },
+        ],
+      },
+    },
+  ],
+};
+
+const expectedResponse = {
+  id: SCHEDULE_ID,
+  name: 'Opción A',
+  createdAt: '2026-11-29T12:00:00.000Z',
+  sections: [
+    {
+      offeringId: OFFERING_B,
+      subjectId: SUBJECT_B,
+      clave: 'FIS201',
+      materia: 'Física',
+      seccion: 'B',
+      profesor: 'Beto',
+      horarios: [
+        {
+          dia: 'Martes',
+          horaInicio: '10:00',
+          horaFin: '11:00',
+          salon: 'B-1',
+        },
+      ],
+      isActive: true,
+    },
+    {
+      offeringId: OFFERING_A,
+      subjectId: SUBJECT_A,
+      clave: 'MAT101',
+      materia: 'Cálculo',
+      seccion: 'A',
+      profesor: 'Ana',
+      horarios: [
+        {
+          dia: 'Lunes',
+          horaInicio: '09:00',
+          horaFin: '10:00',
+          salon: 'A-1',
+        },
+      ],
+      isActive: true,
+    },
+  ],
+};
+
+describe('SavedSchedulesService', () => {
+  const prisma = {
+    courseOffering: {
+      findMany: vi.fn(),
+    },
+    savedSchedule: {
+      findMany: vi.fn(),
+      create: vi.fn(),
+      deleteMany: vi.fn(),
+    },
+  };
+
+  let service: SavedSchedulesService;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    service = new SavedSchedulesService(prisma as unknown as PrismaService);
+  });
+
+  describe('save', () => {
+    beforeEach(() => {
+      prisma.courseOffering.findMany.mockResolvedValue([
+        { id: OFFERING_A },
+        { id: OFFERING_B },
+      ]);
+      prisma.savedSchedule.findMany.mockResolvedValue([]);
+      prisma.savedSchedule.create.mockResolvedValue(savedSchedule);
+    });
+
+    it('creates the schedule and items, then projects the response', async () => {
+      await expect(
+        service.save('user-1', {
+          name: '  Opción A  ',
+          offeringIds: [OFFERING_A, OFFERING_B],
+        }),
+      ).resolves.toEqual(expectedResponse);
+
+      expect(prisma.courseOffering.findMany).toHaveBeenCalledWith({
+        where: { id: { in: [OFFERING_A, OFFERING_B] } },
+        select: { id: true },
+      });
+      expect(prisma.savedSchedule.findMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
+        select: {
+          id: true,
+          items: { select: { offeringId: true } },
+        },
+      });
+      expect(prisma.savedSchedule.create).toHaveBeenCalledWith({
+        data: {
+          userId: 'user-1',
+          name: 'Opción A',
+          items: {
+            createMany: {
+              data: [{ offeringId: OFFERING_A }, { offeringId: OFFERING_B }],
+            },
+          },
+        },
+        select: expect.any(Object),
+      });
+    });
+
+    it('rejects a duplicate combination regardless of order', async () => {
+      prisma.savedSchedule.findMany.mockResolvedValue([
+        {
+          id: SCHEDULE_ID,
+          items: [{ offeringId: OFFERING_B }, { offeringId: OFFERING_A }],
+        },
+      ]);
+
+      await expect(
+        service.save('user-1', {
+          name: 'Otra',
+          offeringIds: [OFFERING_A, OFFERING_B],
+        }),
+      ).rejects.toBeInstanceOf(ConflictException);
+
+      expect(prisma.savedSchedule.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects an empty name or offering list', async () => {
+      await expect(
+        service.save('user-1', { name: '  ', offeringIds: [OFFERING_A] }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        service.save('user-1', { name: 'Opción', offeringIds: [] }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      expect(prisma.courseOffering.findMany).not.toHaveBeenCalled();
+      expect(prisma.savedSchedule.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a malformed offering id', async () => {
+      await expect(
+        service.save('user-1', {
+          name: 'Opción',
+          offeringIds: ['not-a-uuid'],
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      expect(prisma.courseOffering.findMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects an unknown offering', async () => {
+      prisma.courseOffering.findMany.mockResolvedValue([{ id: OFFERING_A }]);
+
+      await expect(
+        service.save('user-1', {
+          name: 'Opción',
+          offeringIds: [OFFERING_A, OFFERING_B],
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+
+      expect(prisma.savedSchedule.findMany).not.toHaveBeenCalled();
+      expect(prisma.savedSchedule.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('list', () => {
+    it('maps saved schedules ordered by creation date', async () => {
+      prisma.savedSchedule.findMany.mockResolvedValue([savedSchedule]);
+
+      await expect(service.list('user-1')).resolves.toEqual([expectedResponse]);
+
+      expect(prisma.savedSchedule.findMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
+        orderBy: { createdAt: 'desc' },
+        select: expect.any(Object),
+      });
+    });
+
+    it('keeps inactive sections with isActive false', async () => {
+      prisma.savedSchedule.findMany.mockResolvedValue([
+        {
+          ...savedSchedule,
+          items: [
+            {
+              offering: {
+                ...savedSchedule.items[1].offering,
+                isActive: false,
+              },
+            },
+          ],
+        },
+      ]);
+
+      const response = await service.list('user-1');
+
+      expect(response[0].sections[0]).toMatchObject({
+        offeringId: OFFERING_A,
+        isActive: false,
+      });
+    });
+  });
+
+  describe('remove', () => {
+    it('deletes the schedule scoped to the user', async () => {
+      prisma.savedSchedule.deleteMany.mockResolvedValue({ count: 1 });
+
+      await expect(
+        service.remove('user-1', SCHEDULE_ID),
+      ).resolves.toBeUndefined();
+
+      expect(prisma.savedSchedule.deleteMany).toHaveBeenCalledWith({
+        where: { id: SCHEDULE_ID, userId: 'user-1' },
+      });
+    });
+
+    it('rejects an unknown or foreign schedule', async () => {
+      prisma.savedSchedule.deleteMany.mockResolvedValue({ count: 0 });
+
+      await expect(
+        service.remove('user-1', SCHEDULE_ID),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+});
