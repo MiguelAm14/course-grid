@@ -179,6 +179,10 @@
   text-align: center;
 }
 
+.empty-state p + p {
+  margin-top: 0.5rem;
+}
+
 .preferences {
   width: min(46rem, 100% - 2rem);
   margin: 6vh auto;
