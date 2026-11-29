@@ -65,14 +65,14 @@ día/hora.
 
 ### Tests for User Story 1
 
-- [ ] T009 [P] [US1] Escribir el e2e en `apps/backend/test/schedules.e2e-spec.ts`: sembrar catálogo (plan + materias + profesores + ofertas + sesiones) y un usuario con selección; generar devuelve combinaciones, cada una con una sección por materia, sin empalmes y en orden determinista; dos generaciones devuelven el mismo conjunto.
-- [ ] T010 [P] [US1] Escribir los tests (fallando) de `apps/frontend/src/pages/SchedulesPage.test.tsx`: llama a `POST /schedules/generate` y renderiza las combinaciones (secciones con día/hora/profesor/salón).
+- [X] T009 [P] [US1] Escribir el e2e en `apps/backend/test/schedules.e2e-spec.ts`: sembrar catálogo (plan + materias + profesores + ofertas + sesiones) y un usuario con selección; generar devuelve combinaciones, cada una con una sección por materia, sin empalmes y en orden determinista; dos generaciones devuelven el mismo conjunto.
+- [X] T010 [P] [US1] Escribir los tests (fallando) de `apps/frontend/src/pages/SchedulesPage.test.tsx`: llama a `POST /schedules/generate` y renderiza las combinaciones (secciones con día/hora/profesor/salón).
 
 ### Implementation for User Story 1
 
-- [ ] T011 [US1] Implementar `apps/frontend/src/pages/SchedulesPage.tsx`: botón "Generar horarios", carga `POST /schedules/generate` y lista cada combinación con sus secciones, hasta que T010 pase.
-- [ ] T012 [US1] Agregar la ruta `/schedules` con `ProtectedRoute` en `apps/frontend/src/App.tsx` y el enlace "Horarios" en `apps/frontend/src/pages/HomePage.tsx` cuando hay sesión.
-- [ ] T013 [US1] Validar T009–T012 en verde: `npm run test:e2e --workspace=backend`, `npm test --workspace=frontend` y los escenarios 1, 2 y 4 de `quickstart.md`.
+- [X] T011 [US1] Implementar `apps/frontend/src/pages/SchedulesPage.tsx`: botón "Generar horarios", carga `POST /schedules/generate` y lista cada combinación con sus secciones, hasta que T010 pase.
+- [X] T012 [US1] Agregar la ruta `/schedules` con `ProtectedRoute` en `apps/frontend/src/App.tsx` y el enlace "Horarios" en `apps/frontend/src/pages/HomePage.tsx` cuando hay sesión.
+- [X] T013 [US1] Validar T009–T012 en verde: `npm run test:e2e --workspace=backend`, `npm test --workspace=frontend` y los escenarios 1, 2 y 4 de `quickstart.md`.
 
 **Checkpoint**: generación funcional y determinista.
 

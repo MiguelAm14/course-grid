@@ -1,0 +1,320 @@
+import 'dotenv/config';
+
+import type { INestApplication } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { Test } from '@nestjs/testing';
+import cookieParser from 'cookie-parser';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { AuthModule } from '../src/auth/auth.module.js';
+import type {
+  AcademicPlan,
+  Subject,
+  User,
+} from '../src/generated/prisma/client.js';
+import { PrismaModule } from '../src/prisma/prisma.module.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
+import { SchedulesModule } from '../src/schedules/schedules.module.js';
+import {
+  authCookie,
+  createTestUser,
+  deleteTestUsers,
+  signSessionToken,
+} from './fixtures/auth.fixture.js';
+
+const hasDatabase = Boolean(process.env.DATABASE_URL);
+const describeDb = hasDatabase ? describe : describe.skip;
+const planCode = `e2e-sch-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+interface CombinationBody {
+  sections: Array<{
+    clave: string;
+    seccion: string;
+    horarios: Array<{
+      dia: string;
+      horaInicio: string;
+      horaFin: string;
+      salon: string;
+    }>;
+  }>;
+}
+
+describeDb('Schedules API (e2e)', () => {
+  let app: INestApplication<App>;
+  let prisma: PrismaService;
+  let plan: AcademicPlan;
+  let subjectA: Subject;
+  let subjectB: Subject;
+  let user: User;
+  const emails: string[] = [];
+  const professorNames: string[] = [];
+
+  async function cleanup(): Promise<void> {
+    const existing = await prisma.academicPlan.findUnique({
+      where: { code: planCode },
+      select: { id: true },
+    });
+
+    if (existing) {
+      const subjects = await prisma.subject.findMany({
+        where: { planId: existing.id },
+        select: { id: true },
+      });
+      const subjectIds = subjects.map((subject) => subject.id);
+
+      if (subjectIds.length > 0) {
+        await prisma.courseOffering.deleteMany({
+          where: { subjectId: { in: subjectIds } },
+        });
+      }
+
+      await prisma.subject.deleteMany({ where: { planId: existing.id } });
+      await prisma.academicPlan.delete({ where: { id: existing.id } });
+    }
+
+    await prisma.professor.deleteMany({
+      where: { name: { in: professorNames } },
+    });
+    await deleteTestUsers(prisma, emails);
+  }
+
+  function sessionCookie(): string {
+    return authCookie(signSessionToken(user.id, user.tokenVersion));
+  }
+
+  function generate(body?: { limit?: number }) {
+    return request(app.getHttpServer())
+      .post('/api/schedules/generate')
+      .set('Cookie', sessionCookie())
+      .send(body ?? {});
+  }
+
+  function assertNoOverlaps(combinations: CombinationBody[]): void {
+    const toMinutes = (value: string): number => {
+      const [hours, minutes] = value.split(':').map(Number);
+      return hours * 60 + minutes;
+    };
+
+    for (const combination of combinations) {
+      const sessions = combination.sections.flatMap((section) =>
+        section.horarios.map((session) => ({
+          day: session.dia,
+          start: toMinutes(session.horaInicio),
+          end: toMinutes(session.horaFin),
+        })),
+      );
+
+      for (let i = 0; i < sessions.length; i += 1) {
+        for (let j = i + 1; j < sessions.length; j += 1) {
+          const left = sessions[i];
+          const right = sessions[j];
+          const overlaps =
+            left.day === right.day &&
+            left.start < right.end &&
+            right.start < left.end;
+
+          expect(overlaps).toBe(false);
+        }
+      }
+    }
+  }
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        ConfigModule.forRoot({ isGlobal: true }),
+        PrismaModule,
+        AuthModule,
+        SchedulesModule,
+      ],
+    }).compile();
+
+    app = moduleRef.createNestApplication();
+    app.setGlobalPrefix('api');
+    app.use(cookieParser());
+    await app.init();
+
+    prisma = app.get(PrismaService);
+
+    await cleanup();
+
+    plan = await prisma.academicPlan.create({
+      data: { code: planCode, name: 'Plan E2E Horarios' },
+    });
+    subjectA = await prisma.subject.create({
+      data: {
+        planId: plan.id,
+        code: 'MAT101',
+        name: 'Cálculo',
+        credits: 4,
+      },
+    });
+    subjectB = await prisma.subject.create({
+      data: {
+        planId: plan.id,
+        code: 'FIS201',
+        name: 'Física',
+        credits: null,
+      },
+    });
+
+    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const ana = await prisma.professor.create({
+      data: { name: `Ana E2E ${suffix}` },
+    });
+    const beto = await prisma.professor.create({
+      data: { name: `Beto E2E ${suffix}` },
+    });
+    const carla = await prisma.professor.create({
+      data: { name: `Carla E2E ${suffix}` },
+    });
+    professorNames.push(ana.name, beto.name, carla.name);
+
+    const fisicaA = await prisma.courseOffering.create({
+      data: { subjectId: subjectB.id, professorId: ana.id, section: 'A' },
+    });
+    const fisicaB = await prisma.courseOffering.create({
+      data: { subjectId: subjectB.id, professorId: beto.id, section: 'B' },
+    });
+    const calculoA = await prisma.courseOffering.create({
+      data: { subjectId: subjectA.id, professorId: carla.id, section: 'A' },
+    });
+    const calculoB = await prisma.courseOffering.create({
+      data: { subjectId: subjectA.id, professorId: ana.id, section: 'B' },
+    });
+
+    await prisma.classSession.createMany({
+      data: [
+        {
+          offeringId: fisicaA.id,
+          weekday: 'MONDAY',
+          startMin: 540,
+          endMin: 600,
+          classroom: 'F-A',
+        },
+        {
+          offeringId: fisicaB.id,
+          weekday: 'WEDNESDAY',
+          startMin: 540,
+          endMin: 600,
+          classroom: 'F-B',
+        },
+        {
+          offeringId: calculoA.id,
+          weekday: 'MONDAY',
+          startMin: 540,
+          endMin: 600,
+          classroom: 'M-A',
+        },
+        {
+          offeringId: calculoB.id,
+          weekday: 'TUESDAY',
+          startMin: 540,
+          endMin: 600,
+          classroom: 'M-B',
+        },
+      ],
+    });
+
+    user = await createTestUser(prisma, {
+      email: `schedules-${suffix}@example.com`,
+    });
+    emails.push(user.email);
+  }, 45_000);
+
+  beforeEach(async () => {
+    await prisma.subjectSelection.deleteMany({
+      where: { userId: user.id },
+    });
+    await prisma.professorExclusion.deleteMany({
+      where: { userId: user.id },
+    });
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { preferredShift: 'ANY' },
+    });
+    await prisma.subjectSelection.createMany({
+      data: [
+        { userId: user.id, subjectId: subjectA.id },
+        { userId: user.id, subjectId: subjectB.id },
+      ],
+    });
+  });
+
+  afterAll(async () => {
+    await cleanup();
+    await app.close();
+  }, 45_000);
+
+  it('requires a session', async () => {
+    await request(app.getHttpServer())
+      .post('/api/schedules/generate')
+      .send({})
+      .expect(401);
+  });
+
+  it('generates one non-overlapping combination per valid section set', async () => {
+    const response = await generate().expect(200);
+
+    expect(response.body.total).toBe(3);
+    expect(response.body.returned).toBe(3);
+    expect(response.body.truncated).toBe(false);
+    expect(response.body.emptyReason).toBeNull();
+    expect(response.body.combinations).toHaveLength(3);
+
+    expect(
+      response.body.combinations.map((combination: CombinationBody) =>
+        combination.sections.map(
+          (section) => `${section.clave}-${section.seccion}`,
+        ),
+      ),
+    ).toEqual([
+      ['FIS201-A', 'MAT101-B'],
+      ['FIS201-B', 'MAT101-A'],
+      ['FIS201-B', 'MAT101-B'],
+    ]);
+
+    for (const combination of response.body.combinations) {
+      expect(combination.sections).toHaveLength(2);
+      expect(
+        new Set(
+          combination.sections.map(
+            (section: { clave: string }) => section.clave,
+          ),
+        ).size,
+      ).toBe(2);
+    }
+
+    expect(response.body.combinations[0].sections[0].horarios).toEqual([
+      {
+        dia: 'Lunes',
+        horaInicio: '09:00',
+        horaFin: '10:00',
+        salon: 'F-A',
+      },
+    ]);
+
+    assertNoOverlaps(response.body.combinations);
+  });
+
+  it('returns the same combinations for the same input', async () => {
+    const first = await generate().expect(200);
+    const second = await generate().expect(200);
+
+    expect(second.body).toEqual(first.body);
+  });
+
+  it('limits the response and reports the full total', async () => {
+    const response = await generate({ limit: 1 }).expect(200);
+
+    expect(response.body.total).toBe(3);
+    expect(response.body.returned).toBe(1);
+    expect(response.body.truncated).toBe(true);
+    expect(response.body.combinations).toHaveLength(1);
+  });
+
+  it('rejects an invalid limit', async () => {
+    await generate({ limit: 0 }).expect(400);
+  });
+});

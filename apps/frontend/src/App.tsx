@@ -4,6 +4,7 @@ import { HomePage } from './pages/HomePage';
 import { PreferencesPage } from './pages/PreferencesPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ProgressPage } from './pages/ProgressPage';
+import { SchedulesPage } from './pages/SchedulesPage';
 import './App.css';
 
 export default function App() {
@@ -31,6 +32,14 @@ export default function App() {
         element={
           <ProtectedRoute>
             <PreferencesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/schedules"
+        element={
+          <ProtectedRoute>
+            <SchedulesPage />
           </ProtectedRoute>
         }
       />
