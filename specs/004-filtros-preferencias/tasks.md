@@ -85,13 +85,13 @@ la exclusión persiste; volver a habilitarlo y confirmar que desaparece.
 
 ### Tests for User Story 2
 
-- [ ] T014 [P] [US2] Extender `apps/backend/test/preferences.e2e-spec.ts`: excluir con el usuario A crea una fila; doble exclusión no duplica; habilitar la elimina; el usuario B no puede alterar las exclusiones de A; `404` con `professorId` inexistente.
-- [ ] T015 [P] [US2] Extender `apps/frontend/src/pages/PreferencesPage.test.tsx`: renderiza la lista de profesores de una materia seleccionada y, al excluir/habilitar, llama a `PUT`/`DELETE .../exclusions/:professorId`.
+- [X] T014 [P] [US2] Extender `apps/backend/test/preferences.e2e-spec.ts`: excluir con el usuario A crea una fila; doble exclusión no duplica; habilitar la elimina; el usuario B no puede alterar las exclusiones de A; `404` con `professorId` inexistente.
+- [X] T015 [P] [US2] Extender `apps/frontend/src/pages/PreferencesPage.test.tsx`: renderiza la lista de profesores de una materia seleccionada y, al excluir/habilitar, llama a `PUT`/`DELETE .../exclusions/:professorId`.
 
 ### Implementation for User Story 2
 
-- [ ] T016 [US2] Implementar la sección de exclusiones en `apps/frontend/src/pages/PreferencesPage.tsx`: por materia seleccionada, listar sus profesores con un control de exclusión que persiste vía `PUT`/`DELETE .../exclusions/:professorId` (actualización optimista), hasta que T015 pase.
-- [ ] T017 [US2] Validar T014–T016 en verde y los escenarios 5–6 de `quickstart.md`.
+- [X] T016 [US2] Implementar la sección de exclusiones en `apps/frontend/src/pages/PreferencesPage.tsx`: por materia seleccionada, listar sus profesores con un control de exclusión que persiste vía `PUT`/`DELETE .../exclusions/:professorId` (actualización optimista), hasta que T015 pase.
+- [X] T017 [US2] Validar T014–T016 en verde y los escenarios 5–6 de `quickstart.md`.
 
 **Checkpoint**: US1 + US2 funcionan de forma independiente.
 

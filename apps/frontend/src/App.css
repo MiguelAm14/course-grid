@@ -269,3 +269,61 @@
   color: var(--text);
   font-size: 0.9rem;
 }
+
+.exclusion-group {
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.exclusion-group h3 {
+  margin: 0 0 0.75rem;
+  color: var(--text-h);
+  font-size: 1rem;
+}
+
+.professor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.professor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0;
+}
+
+.professor label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.professor input[type='checkbox'] {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--accent);
+}
+
+.professor.excluded {
+  opacity: 0.75;
+}
+
+.professor-status {
+  color: var(--text);
+  font-size: 0.8rem;
+}
+
+.professor.excluded .professor-status {
+  color: var(--accent);
+  font-weight: 600;
+}

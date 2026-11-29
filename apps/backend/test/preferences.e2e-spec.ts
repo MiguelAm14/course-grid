@@ -12,6 +12,7 @@ import { AuthModule } from '../src/auth/auth.module.js';
 import { CatalogModule } from '../src/catalog/catalog.module.js';
 import type {
   AcademicPlan,
+  Professor,
   Subject,
   User,
 } from '../src/generated/prisma/client.js';
@@ -35,6 +36,8 @@ describeDb('Preferences API (e2e)', () => {
   let plan: AcademicPlan;
   let subjectA: Subject;
   let subjectB: Subject;
+  let professorA: Professor;
+  let professorB: Professor;
   let userA: User;
   let userB: User;
   const emails: string[] = [];
@@ -91,6 +94,20 @@ describeDb('Preferences API (e2e)', () => {
       .set('Cookie', sessionCookie(user));
   }
 
+  function addExclusion(user: User, subjectId: string, professorId: string) {
+    return request(app.getHttpServer())
+      .put(`/api/preferences/subjects/${subjectId}/exclusions/${professorId}`)
+      .set('Cookie', sessionCookie(user));
+  }
+
+  function removeExclusion(user: User, subjectId: string, professorId: string) {
+    return request(app.getHttpServer())
+      .delete(
+        `/api/preferences/subjects/${subjectId}/exclusions/${professorId}`,
+      )
+      .set('Cookie', sessionCookie(user));
+  }
+
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
@@ -138,6 +155,8 @@ describeDb('Preferences API (e2e)', () => {
     const beto = await prisma.professor.create({
       data: { name: `Beto E2E ${suffix}` },
     });
+    professorA = ana;
+    professorB = beto;
     professorNames.push(ana.name, beto.name);
 
     await prisma.courseOffering.createMany({
@@ -180,6 +199,18 @@ describeDb('Preferences API (e2e)', () => {
 
     await request(app.getHttpServer())
       .delete(`/api/preferences/subjects/${subjectA.id}`)
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .put(
+        `/api/preferences/subjects/${subjectA.id}/exclusions/${professorA.id}`,
+      )
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .delete(
+        `/api/preferences/subjects/${subjectA.id}/exclusions/${professorA.id}`,
+      )
       .expect(401);
   });
 
@@ -255,6 +286,117 @@ describeDb('Preferences API (e2e)', () => {
     });
     expect(userACount).toBe(1);
     expect(userBCount).toBe(1);
+  });
+
+  it('excludes a professor and stays idempotent when repeated', async () => {
+    await addSelection(userA, subjectA.id).expect(200);
+
+    const first = await addExclusion(userA, subjectA.id, professorA.id).expect(
+      200,
+    );
+    expect(first.body).toEqual({
+      subjectId: subjectA.id,
+      professorId: professorA.id,
+    });
+
+    await addExclusion(userA, subjectA.id, professorA.id).expect(200);
+    await addExclusion(userA, subjectA.id, professorB.id).expect(200);
+
+    const rows = await prisma.professorExclusion.findMany({
+      where: {
+        userId: userA.id,
+        subjectId: subjectA.id,
+        professorId: professorA.id,
+      },
+    });
+    expect(rows).toHaveLength(1);
+
+    const response = await getPreferences(userA).expect(200);
+    expect(response.body.exclusions).toEqual([
+      {
+        subjectId: subjectA.id,
+        profesores: [
+          { professorId: professorA.id, nombre: professorA.name },
+          { professorId: professorB.id, nombre: professorB.name },
+        ],
+      },
+    ]);
+  });
+
+  it('reenables a professor and stays idempotent when repeated', async () => {
+    await addSelection(userA, subjectA.id).expect(200);
+    await addExclusion(userA, subjectA.id, professorA.id).expect(200);
+
+    await removeExclusion(userA, subjectA.id, professorA.id).expect(204);
+    await removeExclusion(userA, subjectA.id, professorA.id).expect(204);
+
+    const count = await prisma.professorExclusion.count({
+      where: {
+        userId: userA.id,
+        subjectId: subjectA.id,
+        professorId: professorA.id,
+      },
+    });
+    expect(count).toBe(0);
+
+    const response = await getPreferences(userA).expect(200);
+    expect(response.body.exclusions).toEqual([]);
+  });
+
+  it('isolates exclusions between users', async () => {
+    await addSelection(userA, subjectA.id).expect(200);
+    await addExclusion(userA, subjectA.id, professorA.id).expect(200);
+
+    const userBView = await getPreferences(userB).expect(200);
+    expect(userBView.body.exclusions).toEqual([]);
+
+    await removeExclusion(userB, subjectA.id, professorA.id).expect(204);
+
+    const userARow = await prisma.professorExclusion.findUnique({
+      where: {
+        userId_subjectId_professorId: {
+          userId: userA.id,
+          subjectId: subjectA.id,
+          professorId: professorA.id,
+        },
+      },
+    });
+    expect(userARow).not.toBeNull();
+
+    await addExclusion(userB, subjectA.id, professorA.id).expect(200);
+
+    const userACount = await prisma.professorExclusion.count({
+      where: {
+        userId: userA.id,
+        subjectId: subjectA.id,
+        professorId: professorA.id,
+      },
+    });
+    const userBCount = await prisma.professorExclusion.count({
+      where: {
+        userId: userB.id,
+        subjectId: subjectA.id,
+        professorId: professorA.id,
+      },
+    });
+    expect(userACount).toBe(1);
+    expect(userBCount).toBe(1);
+  });
+
+  it('returns 404 for an unknown professor in an exclusion', async () => {
+    await addSelection(userA, subjectA.id).expect(200);
+
+    const response = await addExclusion(
+      userA,
+      subjectA.id,
+      randomUUID(),
+    ).expect(404);
+    expect(response.body.statusCode).toBe(404);
+
+    const count = await prisma.professorExclusion.count({
+      where: { userId: userA.id },
+    });
+    expect(count).toBe(0);
   });
 
   it('returns 404 for an unknown subject', async () => {

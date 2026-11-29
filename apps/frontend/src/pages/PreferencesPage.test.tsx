@@ -32,6 +32,36 @@ const searchResults = {
   ],
 };
 
+const catalogResults = {
+  plan: 'a',
+  query: '',
+  subjects: [
+    {
+      subjectId: 'subject-1',
+      clave: 'MAT101',
+      materia: 'Cálculo',
+      creditos: 4,
+      profesores: [
+        { professorId: 'professor-1', nombre: 'Ana' },
+        { professorId: 'professor-2', nombre: 'Beto' },
+      ],
+    },
+  ],
+};
+
+const selectedPreferences = {
+  selectedSubjects: [
+    {
+      subjectId: 'subject-1',
+      clave: 'MAT101',
+      materia: 'Cálculo',
+      creditos: 4,
+    },
+  ],
+  exclusions: [],
+  shift: 'ANY' as const,
+};
+
 function jsonResponse(body: unknown) {
   return { ok: true, status: 200, json: async () => body };
 }
@@ -39,6 +69,7 @@ function jsonResponse(body: unknown) {
 function stubFetch(options?: {
   preferences?: unknown;
   searchResults?: unknown;
+  catalogResults?: unknown;
 }) {
   const fetchMock = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
     if (url.endsWith('/catalog/plans')) {
@@ -52,9 +83,12 @@ function stubFetch(options?: {
     }
 
     if (url.includes('/catalog/subjects')) {
-      return Promise.resolve(
-        jsonResponse(options?.searchResults ?? searchResults),
-      );
+      const isSearch = url.includes('&q=');
+      const body = isSearch
+        ? (options?.searchResults ?? searchResults)
+        : (options?.catalogResults ?? searchResults);
+
+      return Promise.resolve(jsonResponse(body));
     }
 
     if (url.includes('/preferences/subjects/')) {
@@ -145,5 +179,63 @@ describe('PreferencesPage', () => {
       ),
     );
     expect(screen.queryByRole('button', { name: 'Quitar Cálculo' })).toBeNull();
+  });
+
+  it('excludes a professor from a selected subject', async () => {
+    const fetchMock = stubFetch({
+      preferences: selectedPreferences,
+      catalogResults,
+    });
+
+    render(<PreferencesPage />);
+
+    const checkbox = await screen.findByRole('checkbox', {
+      name: 'Excluir Ana',
+    });
+    fireEvent.click(checkbox);
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:3000/api/preferences/subjects/subject-1/exclusions/professor-1',
+        expect.objectContaining({ method: 'PUT' }),
+      ),
+    );
+    expect(
+      await screen.findByRole('checkbox', { name: 'Habilitar Ana' }),
+    ).toBeTruthy();
+  });
+
+  it('reenables an excluded professor', async () => {
+    const fetchMock = stubFetch({
+      preferences: {
+        ...selectedPreferences,
+        exclusions: [
+          {
+            subjectId: 'subject-1',
+            profesores: [{ professorId: 'professor-1', nombre: 'Ana' }],
+          },
+        ],
+      },
+      catalogResults,
+    });
+
+    render(<PreferencesPage />);
+
+    const checkbox = (await screen.findByRole('checkbox', {
+      name: 'Habilitar Ana',
+    })) as HTMLInputElement;
+
+    expect(checkbox.checked).toBe(true);
+    fireEvent.click(checkbox);
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:3000/api/preferences/subjects/subject-1/exclusions/professor-1',
+        expect.objectContaining({ method: 'DELETE' }),
+      ),
+    );
+    expect(
+      await screen.findByRole('checkbox', { name: 'Excluir Ana' }),
+    ).toBeTruthy();
   });
 });

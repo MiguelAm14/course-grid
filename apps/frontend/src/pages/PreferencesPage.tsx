@@ -3,8 +3,10 @@ import type { FormEvent } from 'react';
 import type {
   CatalogPlanSummary,
   PreferencesResponse,
+  ProfessorRef,
   SelectedSubject,
   SelectionResponse,
+  SubjectExclusions,
   SubjectSearchResponse,
   SubjectSearchResult,
 } from '@course-grid/shared';
@@ -14,16 +16,68 @@ function byClave(a: { clave: string }, b: { clave: string }): number {
   return a.clave.localeCompare(b.clave);
 }
 
+function mergeCatalog(
+  current: SubjectSearchResult[],
+  incoming: SubjectSearchResult[],
+): SubjectSearchResult[] {
+  const byId = new Map(current.map((subject) => [subject.subjectId, subject]));
+
+  for (const subject of incoming) {
+    byId.set(subject.subjectId, subject);
+  }
+
+  return [...byId.values()].sort(byClave);
+}
+
+function updateExclusions(
+  current: SubjectExclusions[],
+  subjectId: string,
+  professor: ProfessorRef,
+  excluded: boolean,
+): SubjectExclusions[] {
+  const group = current.find((entry) => entry.subjectId === subjectId) ?? {
+    subjectId,
+    profesores: [],
+  };
+  const profesores = excluded
+    ? [...group.profesores, professor]
+    : group.profesores.filter(
+        (entry) => entry.professorId !== professor.professorId,
+      );
+  const others = current
+    .filter((entry) => entry.subjectId !== subjectId)
+    .map((entry) => ({ ...entry, profesores: [...entry.profesores] }));
+
+  if (profesores.length === 0) {
+    return others;
+  }
+
+  return [
+    ...others,
+    {
+      subjectId,
+      profesores: [...profesores].sort((a, b) =>
+        a.nombre.localeCompare(b.nombre),
+      ),
+    },
+  ];
+}
+
 /** Cart and subject search for the next semester. */
 export function PreferencesPage() {
   const [plan, setPlan] = useState<CatalogPlanSummary | null>(null);
   const [selected, setSelected] = useState<SelectedSubject[]>([]);
+  const [catalog, setCatalog] = useState<SubjectSearchResult[]>([]);
+  const [exclusions, setExclusions] = useState<SubjectExclusions[]>([]);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SubjectSearchResult[]>([]);
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [savingExclusionKey, setSavingExclusionKey] = useState<string | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -31,17 +85,35 @@ export function PreferencesPage() {
 
     async function load() {
       try {
-        const [plans, preferences] = await Promise.all([
-          apiFetch<CatalogPlanSummary[]>('/catalog/plans'),
+        const plans = await apiFetch<CatalogPlanSummary[]>('/catalog/plans');
+        const firstPlan = plans[0] ?? null;
+
+        if (!active) {
+          return;
+        }
+
+        const [preferences, catalogResponse] = await Promise.all([
           apiFetch<PreferencesResponse>('/preferences'),
+          firstPlan
+            ? apiFetch<SubjectSearchResponse>(
+                `/catalog/subjects?plan=${encodeURIComponent(firstPlan.code)}`,
+              )
+            : Promise.resolve(null),
         ]);
 
         if (!active) {
           return;
         }
 
-        setPlan(plans[0] ?? null);
+        setPlan(firstPlan);
         setSelected([...preferences.selectedSubjects]);
+        setExclusions(
+          preferences.exclusions.map((entry) => ({
+            subjectId: entry.subjectId,
+            profesores: [...entry.profesores],
+          })),
+        );
+        setCatalog(catalogResponse?.subjects ?? []);
       } catch {
         if (active) {
           setError('No pudimos cargar tus preferencias. Inténtalo de nuevo.');
@@ -77,6 +149,7 @@ export function PreferencesPage() {
         `/catalog/subjects?plan=${encodeURIComponent(plan.code)}&q=${encodeURIComponent(text)}`,
       );
       setResults(response.subjects);
+      setCatalog((current) => mergeCatalog(current, response.subjects));
     } catch {
       setError('No pudimos buscar materias. Inténtalo de nuevo.');
     } finally {
@@ -132,6 +205,58 @@ export function PreferencesPage() {
       setError('No pudimos quitar la materia. Inténtalo de nuevo.');
     } finally {
       setSavingId(null);
+    }
+  }
+
+  function professorsFor(subjectId: string): ProfessorRef[] {
+    const fromCatalog =
+      catalog.find((subject) => subject.subjectId === subjectId)?.profesores ??
+      [];
+    const fromExclusions =
+      exclusions.find((entry) => entry.subjectId === subjectId)?.profesores ??
+      [];
+    const merged = new Map<string, ProfessorRef>();
+
+    for (const professor of [...fromCatalog, ...fromExclusions]) {
+      merged.set(professor.professorId, professor);
+    }
+
+    return [...merged.values()].sort((a, b) =>
+      a.nombre.localeCompare(b.nombre),
+    );
+  }
+
+  function isExcluded(subjectId: string, professorId: string): boolean {
+    return exclusions.some(
+      (entry) =>
+        entry.subjectId === subjectId &&
+        entry.profesores.some(
+          (professor) => professor.professorId === professorId,
+        ),
+    );
+  }
+
+  async function toggleExclusion(
+    subjectId: string,
+    professor: ProfessorRef,
+    excluded: boolean,
+  ): Promise<void> {
+    const previous = exclusions;
+
+    setExclusions(updateExclusions(exclusions, subjectId, professor, !excluded));
+    setSavingExclusionKey(`${subjectId}:${professor.professorId}`);
+    setError(null);
+
+    try {
+      await apiFetch<void>(
+        `/preferences/subjects/${subjectId}/exclusions/${professor.professorId}`,
+        { method: excluded ? 'DELETE' : 'PUT' },
+      );
+    } catch {
+      setExclusions(previous);
+      setError('No pudimos actualizar la exclusión. Inténtalo de nuevo.');
+    } finally {
+      setSavingExclusionKey(null);
     }
   }
 
@@ -254,6 +379,73 @@ export function PreferencesPage() {
               </li>
             ))}
           </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="exclusions-title">
+        <h2 id="exclusions-title">Excluir profesores</h2>
+
+        {selected.length === 0 ? (
+          <p>Agrega materias al carrito para excluir profesores.</p>
+        ) : (
+          selected.map((subject) => {
+            const professors = professorsFor(subject.subjectId);
+
+            return (
+              <div key={subject.subjectId} className="exclusion-group">
+                <h3>
+                  {subject.clave} · {subject.materia}
+                </h3>
+
+                {professors.length === 0 ? (
+                  <p className="empty-state">
+                    No hay profesores registrados para esta materia.
+                  </p>
+                ) : (
+                  <ul className="professor-list">
+                    {professors.map((professor) => {
+                      const excluded = isExcluded(
+                        subject.subjectId,
+                        professor.professorId,
+                      );
+                      const savingKey = `${subject.subjectId}:${professor.professorId}`;
+
+                      return (
+                        <li
+                          key={professor.professorId}
+                          className={`professor ${
+                            excluded ? 'excluded' : 'eligible'
+                          }`}
+                        >
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={excluded}
+                              disabled={savingExclusionKey === savingKey}
+                              aria-label={`${
+                                excluded ? 'Habilitar' : 'Excluir'
+                              } ${professor.nombre}`}
+                              onChange={() =>
+                                void toggleExclusion(
+                                  subject.subjectId,
+                                  professor,
+                                  excluded,
+                                )
+                              }
+                            />
+                            <span>{professor.nombre}</span>
+                          </label>
+                          <span className="professor-status">
+                            {excluded ? 'Excluido' : 'Elegible'}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            );
+          })
         )}
       </section>
     </main>
