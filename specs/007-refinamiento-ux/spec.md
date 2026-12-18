@@ -476,6 +476,8 @@ Esta fase no crea datos nuevos; reorganiza la presentación de los existentes.
 - **Aprobación**: aprobada por el responsable del producto el 2026-12-17
   (constitución v1.1.0, Principio III).
 - **Referencia visual**: <https://claude.ai/artifact/QkWCDBkSwcshEL9HZ3hTtX>
-- **GitHub issue**: pendiente de crear.
+- **GitHub issue**: Épica 4 [#52](https://github.com/MiguelAm14/course-grid/issues/52). Historias: US1 [#53](https://github.com/MiguelAm14/course-grid/issues/53), US2
+  [#54](https://github.com/MiguelAm14/course-grid/issues/54), US3 [#55](https://github.com/MiguelAm14/course-grid/issues/55), US4 [#56](https://github.com/MiguelAm14/course-grid/issues/56), US5 [#57](https://github.com/MiguelAm14/course-grid/issues/57), US6
+  [#58](https://github.com/MiguelAm14/course-grid/issues/58).
 - **Depende de**: US-01 (catálogo), US-02 (sesión), US-03 (avance), US-04
   (preferencias), US-05 (combinaciones) y US-06 (guardados).
