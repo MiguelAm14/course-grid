@@ -1,0 +1,106 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ThemeProvider } from '../theme/ThemeProvider';
+import { AuthProvider } from './AuthProvider';
+import { SessionRoot } from './SessionRoot';
+
+const session = {
+  user: { id: 'u1', email: 'ana@example.com', name: 'Ana', photoUrl: null, preferredShift: 'ANY' },
+  expiresAt: '2027-01-01T00:00:00.000Z',
+};
+
+function stubApi(authenticated: boolean) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) => {
+      const path = url.replace(/^.*\/api/, '');
+      const body = path === '/auth/me'
+        ? authenticated ? session : null
+        : path === '/catalog/plans' ? []
+        : path === '/preferences' ? { selectedSubjects: [], exclusions: [], shift: 'ANY' }
+        : path === '/saved-schedules' ? [] : {};
+      return Promise.resolve({ ok: body !== null, status: body !== null ? 200 : 401, json: async () => body });
+    }),
+  );
+}
+
+function Where() {
+  const { pathname, search } = useLocation();
+  return <p data-testid="where">{pathname + search}</p>;
+}
+
+function renderRoot(url: string) {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <ThemeProvider>
+        <AuthProvider>
+          <Routes>
+            <Route path="/" element={<SessionRoot />}>
+              <Route index element={<p>Pantalla Inicio</p>} />
+              <Route path="schedules" element={<p>Pantalla Horarios</p>} />
+            </Route>
+          </Routes>
+          <Where />
+        </AuthProvider>
+      </ThemeProvider>
+    </MemoryRouter>,
+  );
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.sessionStorage.clear();
+});
+
+describe('SessionRoot', () => {
+  it('shows a loading message while the session is checked', () => {
+    stubApi(true);
+    renderRoot('/');
+
+    expect(screen.getByText('Cargando…')).toBeTruthy();
+  });
+
+  it('shows the sign-in, without bars or tabs, to a visitor on /', async () => {
+    stubApi(false);
+    renderRoot('/');
+
+    expect(await screen.findByRole('link', { name: 'Iniciar sesión con Google' })).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: 'Principal' })).toBeNull();
+  });
+
+  it('sends a visitor from a protected path to / and remembers the path', async () => {
+    stubApi(false);
+    renderRoot('/schedules?saved=h1');
+
+    expect(await screen.findByRole('link', { name: 'Iniciar sesión con Google' })).toBeTruthy();
+    expect(screen.getByTestId('where').textContent).toBe('/');
+    expect(window.sessionStorage.getItem('cg-return-to')).toBe('/schedules?saved=h1');
+  });
+
+  it('returns a signed-in student to the remembered path once', async () => {
+    stubApi(true);
+    window.sessionStorage.setItem('cg-return-to', '/schedules');
+    renderRoot('/');
+
+    expect(await screen.findByText('Pantalla Horarios')).toBeTruthy();
+    expect(window.sessionStorage.getItem('cg-return-to')).toBeNull();
+  });
+
+  it('ignores a remembered path that is not internal', async () => {
+    stubApi(true);
+    window.sessionStorage.setItem('cg-return-to', '//evil.example');
+    renderRoot('/');
+
+    expect(await screen.findByText('Pantalla Inicio')).toBeTruthy();
+    await waitFor(() => expect(window.sessionStorage.getItem('cg-return-to')).toBeNull());
+  });
+
+  it('shows the layout with tabs to a signed-in student', async () => {
+    stubApi(true);
+    renderRoot('/');
+
+    expect(await screen.findByRole('navigation', { name: 'Principal' })).toBeTruthy();
+    expect(screen.getByText('Pantalla Inicio')).toBeTruthy();
+  });
+});

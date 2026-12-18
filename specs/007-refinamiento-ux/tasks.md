@@ -276,11 +276,11 @@ escenario 1).
 
 ### Tests for User Story 2
 
-- [ ] T032 [P] [US2] Escribir los tests (fallando) de `apps/frontend/src/theme/ThemeProvider.test.tsx`:
+- [X] T032 [P] [US2] Escribir los tests (fallando) de `apps/frontend/src/theme/ThemeProvider.test.tsx`:
   - Sin valor guardado sigue `prefers-color-scheme` (con `matchMedia` simulado) y reacciona a sus cambios.
   - `toggleTheme()` cambia `document.documentElement.dataset.theme` y guarda `'light'` o `'dark'` en `cg-theme`.
   - Con una elección guardada, ignora los cambios del sistema.
-- [ ] T033 [P] [US2] Escribir los tests (fallando) de `apps/frontend/src/components/AppLayout.test.tsx`:
+- [X] T033 [P] [US2] Escribir los tests (fallando) de `apps/frontend/src/components/AppLayout.test.tsx`:
   - Logo que enlaza a `/`.
   - Botón de tema con nombre accesible («Cambiar a modo oscuro» o «Cambiar a modo claro»).
   - Menú de cuenta con nombre, enlace a perfil y «Cerrar sesión».
@@ -288,7 +288,7 @@ escenario 1).
   - La pestaña actual tiene `aria-current="page"`.
   - Navegar no recarga la página.
   - Los contadores de Materias y Guardados vienen de `useStudentData`; un contador en cero no se muestra.
-- [ ] T034 [P] [US2] Actualizar `apps/frontend/src/App.test.tsx` y crear `apps/frontend/src/auth/SessionRoot.test.tsx` (fallando):
+- [X] T034 [P] [US2] Actualizar `apps/frontend/src/App.test.tsx` y crear `apps/frontend/src/auth/SessionRoot.test.tsx` (fallando):
   - Mientras `status` es `'loading'`, se muestra «Cargando…».
   - Un visitante anónimo en `/` ve `LoginPage` (inicio de sesión con Google mediante `buildLoginUrl()`), sin barra ni pestañas.
   - Un visitante anónimo en una ruta protegida va a `/` y la ruta pedida (con su `search`) se guarda en `sessionStorage` (`cg-return-to`).
@@ -298,17 +298,17 @@ escenario 1).
 
 ### Implementation for User Story 2
 
-- [ ] T035 [US2] Implementar `apps/frontend/src/theme/ThemeProvider.tsx` (contexto + `useTheme`) hasta que T032 pase. El valor inicial lo toma de `dataset.theme`, que fijó el script de T003 (research R3, FR-004).
-- [ ] T036 [P] [US2] Implementar `apps/frontend/src/components/ThemeToggle.tsx` y `ThemeToggle.css`: un botón con icono sol o luna y nombre accesible que indica a qué modo cambia.
-- [ ] T037 [P] [US2] Implementar `apps/frontend/src/components/FolderTabs.tsx` y `FolderTabs.css`:
+- [X] T035 [US2] Implementar `apps/frontend/src/theme/ThemeProvider.tsx` (contexto + `useTheme`) hasta que T032 pase. El valor inicial lo toma de `dataset.theme`, que fijó el script de T003 (research R3, FR-004).
+- [X] T036 [P] [US2] Implementar `apps/frontend/src/components/ThemeToggle.tsx` y `ThemeToggle.css`: un botón con icono sol o luna y nombre accesible que indica a qué modo cambia.
+- [X] T037 [P] [US2] Implementar `apps/frontend/src/components/FolderTabs.tsx` y `FolderTabs.css`:
   - `NavLink` con aspecto de pestaña de carpeta y la activa unida a la hoja.
   - Contador opcional.
   - Desplazamiento horizontal por debajo de 640 px (FR-036).
-- [ ] T038 [P] [US2] Implementar `apps/frontend/src/components/TopBar.tsx` y `TopBar.css`:
+- [X] T038 [P] [US2] Implementar `apps/frontend/src/components/TopBar.tsx` y `TopBar.css`:
   - Logo enlazado a `/`, `ThemeToggle` y menú de cuenta.
   - El menú es un botón con `aria-expanded`, se cierra con Esc y usa el `logout` de `useAuth`.
-- [ ] T039 [US2] Implementar `apps/frontend/src/components/AppLayout.tsx` y `AppLayout.css` hasta que T033 pase: `TopBar`, `FolderTabs` con contadores leídos de `useStudentData` y `<main>` (hoja sobre escritorio) con `<Outlet />`. No monta el provider; lo recibe de la ruta (T024, T040).
-- [ ] T040 [US2] Crear el árbol de rutas definitivo hasta que T034 pase (research R11). Las URLs no cambian:
+- [X] T039 [US2] Implementar `apps/frontend/src/components/AppLayout.tsx` y `AppLayout.css` hasta que T033 pase: `TopBar`, `FolderTabs` con contadores leídos de `useStudentData` y `<main>` (hoja sobre escritorio) con `<Outlet />`. No monta el provider; lo recibe de la ruta (T024, T040).
+- [X] T040 [US2] Crear el árbol de rutas definitivo hasta que T034 pase (research R11). Las URLs no cambian:
 
   ```tsx
   <Routes>
@@ -331,8 +331,8 @@ escenario 1).
   - Crear `apps/frontend/src/pages/LoginPage.tsx` (+ `.css`) a partir de la rama anónima actual de `HomePage.tsx`, que se quita de ahí. `HomePage` queda solo para alumnos autenticados.
   - Eliminar `apps/frontend/src/auth/ProtectedRoute.tsx` y la ruta temporal de T024.
   - Envolver con `ThemeProvider` en `apps/frontend/src/main.tsx`.
-- [ ] T041 [US2] Adaptar `apps/frontend/src/pages/ProfilePage.tsx` (y su test) al layout: quitar la navegación propia y los `<a href>` que recargan la página.
-- [ ] T042 [US2] Validar US2 en verde y el escenario 1 de [quickstart.md](./quickstart.md), incluyendo que no hay destello de tema al recargar.
+- [X] T041 [US2] Adaptar `apps/frontend/src/pages/ProfilePage.tsx` (y su test) al layout: quitar la navegación propia y los `<a href>` que recargan la página.
+- [X] T042 [US2] Validar US2 en verde y el escenario 1 de [quickstart.md](./quickstart.md), incluyendo que no hay destello de tema al recargar.
 
 **Checkpoint**: US1 y US2 funcionan juntos: la navegación lleva a Horarios y los contadores responden al guardar.
 

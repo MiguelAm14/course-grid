@@ -97,3 +97,19 @@
 
   --cg-gap-stripe: rgba(236, 238, 240, 0.06);
 }
+
+/*
+ * Legacy aliases for the pages that still use App.css (Mi avance, Materias,
+ * Guardados). Removed together with App.css when those pages are redesigned.
+ */
+:root {
+  --text: var(--cg-muted);
+  --text-h: var(--cg-ink);
+  --bg: var(--cg-sheet);
+  --border: var(--cg-border);
+  --code-bg: var(--cg-soft);
+  --accent: var(--cg-ink);
+  --accent-bg: var(--cg-soft);
+  --accent-border: var(--cg-border);
+  --shadow: var(--cg-shadow);
+}

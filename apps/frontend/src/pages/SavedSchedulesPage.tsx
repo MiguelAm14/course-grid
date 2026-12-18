@@ -117,7 +117,7 @@ export function SavedSchedulesPage() {
   }
 
   return (
-    <main className="saved-schedules">
+    <div className="saved-schedules">
       <h1>Mis Horarios</h1>
 
       {deleteError && (
@@ -185,6 +185,6 @@ export function SavedSchedulesPage() {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }

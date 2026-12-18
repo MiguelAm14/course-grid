@@ -311,14 +311,14 @@ export function PreferencesPage() {
 
   if (loading) {
     return (
-      <main className="preferences">
+      <div className="preferences">
         <p className="loading">Cargando…</p>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="preferences">
+    <div className="preferences">
       <h1>Preferencias</h1>
 
       {plan && <p className="plan-name">{plan.name ?? plan.code}</p>}
@@ -563,6 +563,6 @@ export function PreferencesPage() {
           ))}
         </div>
       </section>
-    </main>
+    </div>
   );
 }
