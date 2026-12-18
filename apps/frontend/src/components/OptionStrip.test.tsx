@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ScheduleCombination } from '@course-grid/shared';
-import { OptionStrip } from './OptionStrip';
+import { OptionStrip, VIRTUALIZE_ABOVE } from './OptionStrip';
 
 function combo(id: string, end: string, extra?: [string, string]): ScheduleCombination {
   const horarios = [{ dia: 'Lunes', horaInicio: '07:00', horaFin: end, salon: 'A' }];
@@ -71,5 +71,48 @@ describe('OptionStrip', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Opción 2/ }));
     expect(onSelect).toHaveBeenCalledWith(1);
+  });
+  describe('with a very long list', () => {
+    const many = Array.from({ length: 600 }, (_, index) => combo(`m${index}`, '14:00'));
+    const renderMany = (currentIndex: number) =>
+      render(
+        <OptionStrip
+          combinations={many}
+          currentIndex={currentIndex}
+          savedSignatures={new Set()}
+          colors={{ s1: 0 }}
+          onSelect={() => {}}
+        />,
+      );
+
+    it('renders only the options near the current one', () => {
+      renderMany(0);
+
+      const rendered = screen.getAllByRole('button', { name: /^Opción \d+, sales/ });
+      expect(rendered.length).toBeLessThan(80);
+      expect(screen.getByRole('button', { name: /^Opción 1, sales/ })).toBeTruthy();
+    });
+
+    it('keeps the current option rendered wherever it is', () => {
+      renderMany(480);
+
+      expect(screen.getByRole('button', { name: /^Opción 481, sales/ })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /^Opción 1, sales/ })).toBeNull();
+      expect(screen.getAllByRole('button', { name: /^Opción \d+, sales/ }).length).toBeLessThan(80);
+    });
+
+    it('does not trim lists up to the threshold', () => {
+      render(
+        <OptionStrip
+          combinations={many.slice(0, VIRTUALIZE_ABOVE)}
+          currentIndex={0}
+          savedSignatures={new Set()}
+          colors={{ s1: 0 }}
+          onSelect={() => {}}
+        />,
+      );
+
+      expect(screen.getAllByRole('button', { name: /^Opción \d+, sales/ })).toHaveLength(VIRTUALIZE_ABOVE);
+    });
   });
 });

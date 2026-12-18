@@ -48,6 +48,7 @@ const selected = {
 
 interface Options {
   generation?: unknown;
+  fullGeneration?: unknown;
   preferences?: unknown;
   saved?: unknown[];
   postStatus?: number;
@@ -65,7 +66,10 @@ function stubApi(options: Options = {}) {
     if (path === '/catalog/plans') body = [];
     else if (path === '/preferences') body = options.preferences ?? selected;
     else if (path === '/saved-schedules' && method === 'GET') body = options.saved ?? [];
-    else if (path === '/schedules/generate') body = options.generation ?? generation;
+    else if (path === '/schedules/generate') {
+      const asksForAll = typeof init?.body === 'string' && 'limit' in JSON.parse(init.body);
+      body = asksForAll ? (options.fullGeneration ?? generation) : (options.generation ?? generation);
+    }
     else if (path === '/saved-schedules' && method === 'POST') {
       status = options.postStatus ?? 201;
       body = {
@@ -117,7 +121,7 @@ describe('SchedulesPage', () => {
     expect(facts).toContain('Sales a las 10:00');
     expect(facts).toContain('1 h libre');
     expect(screen.getByText('Hora libre')).toBeTruthy();
-    expect(screen.getByText(/solo mostramos las primeras 2/)).toBeTruthy();
+    expect(screen.getByText('Mostramos las primeras 2 de 3 combinaciones.')).toBeTruthy();
   });
 
   it('changes option with the buttons and the arrow keys', async () => {
@@ -236,6 +240,60 @@ describe('SchedulesPage', () => {
 
     expect(await screen.findByText('Las condiciones son demasiado estrictas.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ajustar selección' })).toBeTruthy();
+  });
+
+  it('loads every combination with «Ver las N» and keeps the current option', async () => {
+    const full = {
+      ...generation,
+      combinations: [
+        ...generation.combinations,
+        {
+          id: 'c3',
+          sections: [
+            section('o-fis-c', 's-fis', 'Física', 'Miércoles', '07:00', '08:00'),
+            section('o-mat-c', 's-mat', 'Cálculo', 'Miércoles', '08:00', '09:00'),
+          ],
+        },
+      ],
+      returned: 3,
+      truncated: false,
+    };
+    const calls = stubApi({ fullGeneration: full });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Opción siguiente' }));
+    expect(screen.getByText('Opción 2 de 3')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^Opción \d+, sales/ })).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver las 3' }));
+
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: /^Opción \d+, sales/ })).toHaveLength(3),
+    );
+    expect(screen.getByText('Opción 2 de 3')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ver las 3' })).toBeNull();
+
+    const generate = calls.filter((call) => call.path === '/schedules/generate');
+    expect(generate).toHaveLength(2);
+    expect(JSON.parse(generate[1].body as string)).toEqual({ limit: 3 });
+  });
+
+  it('explains and keeps the loaded options when loading all of them fails', async () => {
+    const calls = stubApi();
+    renderPage();
+    await screen.findByRole('button', { name: 'Ver las 3' });
+
+    const original = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) =>
+      init?.body && String(init.body).includes('limit')
+        ? Promise.resolve({ ok: false, status: 500, json: async () => ({}) })
+        : original(url, init),
+    ));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver las 3' }));
+
+    expect(await screen.findByText(/No pudimos cargar todas las opciones/)).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^Opción \d+, sales/ })).toHaveLength(2);
+    expect(calls.length).toBeGreaterThan(0);
   });
 
   it('shows a saved schedule in the full calendar with ?saved=<id>', async () => {

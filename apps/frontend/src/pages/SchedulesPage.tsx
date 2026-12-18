@@ -42,6 +42,8 @@ export function SchedulesPage() {
   const [index, setIndex] = useState(0);
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [loadingAll, setLoadingAll] = useState(false);
+  const [allError, setAllError] = useState<string | null>(null);
 
   const preferencesReady = !loading.preferences;
   const savedReady = !loading.saved;
@@ -77,6 +79,24 @@ export function SchedulesPage() {
       active = false;
     };
   }, [viewingSaved, preferencesReady, selectedCount, attempt]);
+
+  /** The API trims long results; this asks again for every combination. */
+  async function loadAll(total: number): Promise<void> {
+    setLoadingAll(true);
+    setAllError(null);
+
+    try {
+      const everything = await apiFetch<ScheduleGenerationResponse>('/schedules/generate', {
+        method: 'POST',
+        body: JSON.stringify({ limit: total }),
+      });
+      setResult(everything);
+    } catch {
+      setAllError('No pudimos cargar todas las opciones. Inténtalo de nuevo.');
+    } finally {
+      setLoadingAll(false);
+    }
+  }
 
   const savedSchedule = viewingSaved
     ? (saved?.find((schedule) => schedule.id === savedId) ?? null)
@@ -296,10 +316,19 @@ export function SchedulesPage() {
       </header>
 
       {!savedSchedule && result?.truncated && (
-        <p className="cg-schedules__note" role="status">
-          Hay {result.total} combinaciones, pero solo mostramos las primeras{' '}
-          {result.returned}. Ajusta tus materias, profesores o turno para ver el resto.
-        </p>
+        <div className="cg-schedules__note" role="status">
+          <p>
+            Mostramos las primeras {result.returned} de {result.total} combinaciones.
+          </p>
+          <Button
+            variant="secondary"
+            disabled={loadingAll}
+            onClick={() => void loadAll(result.total)}
+          >
+            {loadingAll ? 'Cargando…' : `Ver las ${result.total}`}
+          </Button>
+          {allError && <p className="cg-schedules__note-error" role="alert">{allError}</p>}
+        </div>
       )}
 
       {!savedSchedule && (

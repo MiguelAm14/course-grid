@@ -22,6 +22,11 @@
   scroll-snap-align: center;
 }
 
+.cg-strip__spacer {
+  /* Stands in for the options that are not rendered (one item plus one gap each). */
+  width: calc(var(--cg-strip-skip) * (7.5rem + var(--cg-space-3)) - var(--cg-space-3));
+}
+
 .cg-strip__list::-webkit-scrollbar {
   display: none;
 }
@@ -43,6 +48,8 @@
 }
 
 .cg-strip__item {
+  /* Contains the absolutely positioned visually hidden text so it cannot widen the page. */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--cg-space-2);

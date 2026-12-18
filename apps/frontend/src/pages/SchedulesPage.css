@@ -33,8 +33,18 @@
 }
 
 .cg-schedules__note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cg-space-2) var(--cg-space-4);
   font-size: var(--cg-text-sm);
   color: var(--cg-muted);
+}
+
+.cg-schedules__note-error {
+  flex-basis: 100%;
+  color: var(--cg-warn);
+  font-weight: 600;
 }
 
 .cg-schedules__header .cg-button {
