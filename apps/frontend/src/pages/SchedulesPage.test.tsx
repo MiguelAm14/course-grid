@@ -1,81 +1,36 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '../components/ToastProvider';
+import { StudentDataProvider } from '../data/StudentDataProvider';
 import { SchedulesPage } from './SchedulesPage';
+
+function section(id: string, subject: string, materia: string, dia: string, start: string, end: string) {
+  return {
+    offeringId: id,
+    subjectId: subject,
+    clave: subject.toUpperCase(),
+    materia,
+    seccion: 'A',
+    profesor: 'Ana',
+    horarios: [{ dia, horaInicio: start, horaFin: end, salon: 'A-1' }],
+  };
+}
 
 const generation = {
   combinations: [
     {
-      id: 'fis-a|mat-b',
+      id: 'c1',
       sections: [
-        {
-          offeringId: 'fis-a',
-          subjectId: 'subject-fis',
-          clave: 'FIS201',
-          materia: 'Física',
-          seccion: 'A',
-          profesor: 'Ana',
-          horarios: [
-            {
-              dia: 'Lunes',
-              horaInicio: '09:00',
-              horaFin: '10:00',
-              salon: 'F-A',
-            },
-          ],
-        },
-        {
-          offeringId: 'mat-b',
-          subjectId: 'subject-mat',
-          clave: 'MAT101',
-          materia: 'Cálculo',
-          seccion: 'B',
-          profesor: 'Ana',
-          horarios: [
-            {
-              dia: 'Martes',
-              horaInicio: '09:00',
-              horaFin: '10:00',
-              salon: 'M-B',
-            },
-          ],
-        },
+        section('o-fis-a', 's-fis', 'Física', 'Lunes', '07:00', '08:00'),
+        section('o-mat-a', 's-mat', 'Cálculo', 'Lunes', '09:00', '10:00'),
       ],
     },
     {
-      id: 'fis-b|mat-a',
+      id: 'c2',
       sections: [
-        {
-          offeringId: 'fis-b',
-          subjectId: 'subject-fis',
-          clave: 'FIS201',
-          materia: 'Física',
-          seccion: 'B',
-          profesor: 'Beto',
-          horarios: [
-            {
-              dia: 'Miércoles',
-              horaInicio: '09:00',
-              horaFin: '10:00',
-              salon: 'F-B',
-            },
-          ],
-        },
-        {
-          offeringId: 'mat-a',
-          subjectId: 'subject-mat',
-          clave: 'MAT101',
-          materia: 'Cálculo',
-          seccion: 'A',
-          profesor: 'Carla',
-          horarios: [
-            {
-              dia: 'Lunes',
-              horaInicio: '09:00',
-              horaFin: '10:00',
-              salon: 'M-A',
-            },
-          ],
-        },
+        section('o-fis-b', 's-fis', 'Física', 'Martes', '07:00', '08:00'),
+        section('o-mat-b', 's-mat', 'Cálculo', 'Martes', '08:00', '09:00'),
       ],
     },
   ],
@@ -85,126 +40,224 @@ const generation = {
   emptyReason: null,
 };
 
+const selected = {
+  selectedSubjects: [{ subjectId: 's-fis', clave: 'S-FIS', materia: 'Física', creditos: 4 }],
+  exclusions: [],
+  shift: 'ANY',
+};
+
+interface Options {
+  generation?: unknown;
+  preferences?: unknown;
+  saved?: unknown[];
+  postStatus?: number;
+}
+
+function stubApi(options: Options = {}) {
+  const calls: Array<{ method: string; path: string; body?: string }> = [];
+  const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+    const path = url.replace(/^.*\/api/, '');
+    const method = init?.method ?? 'GET';
+    calls.push({ method, path, body: init?.body as string | undefined });
+    let body: unknown = null;
+    let status = 200;
+
+    if (path === '/catalog/plans') body = [];
+    else if (path === '/preferences') body = options.preferences ?? selected;
+    else if (path === '/saved-schedules' && method === 'GET') body = options.saved ?? [];
+    else if (path === '/schedules/generate') body = options.generation ?? generation;
+    else if (path === '/saved-schedules' && method === 'POST') {
+      status = options.postStatus ?? 201;
+      body = {
+        id: 'new-1',
+        name: 'Sales a las 10:00, 1 h libre',
+        createdAt: '2026-12-18T10:00:00.000Z',
+        sections: generation.combinations[0].sections.map((s) => ({ ...s, isActive: true })),
+      };
+    } else if (path.startsWith('/saved-schedules/') && method === 'DELETE') {
+      status = 204;
+    } else status = 404;
+
+    return Promise.resolve({ ok: status < 400, status, json: async () => body });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return calls;
+}
+
+function renderPage(url = '/schedules') {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <ToastProvider>
+        <StudentDataProvider>
+          <Routes>
+            <Route path="/schedules" element={<SchedulesPage />} />
+            <Route path="/saved-schedules" element={<p>Pantalla Guardados</p>} />
+            <Route path="/preferences" element={<p>Pantalla Materias</p>} />
+          </Routes>
+        </StudentDataProvider>
+      </ToastProvider>
+    </MemoryRouter>,
+  );
+}
+
 afterEach(() => {
-  vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  window.localStorage.clear();
 });
 
 describe('SchedulesPage', () => {
-  it('requests a generation and renders the combinations', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => generation,
-    });
-    vi.stubGlobal('fetch', fetchMock);
+  it('generates on entry and shows option 1 of the total with key facts', async () => {
+    const calls = stubApi();
+    renderPage();
 
-    render(<SchedulesPage />);
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Generar horarios' }),
-    );
-
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith(
-        'http://localhost:3000/api/schedules/generate',
-        expect.objectContaining({ method: 'POST' }),
-      ),
-    );
-
-    expect(await screen.findByText('Combinación 1')).toBeTruthy();
-    expect(screen.getByText('Combinación 2')).toBeTruthy();
-    expect((await screen.findAllByText('Física')).length).toBe(2);
-    expect(screen.getByText(/Mostrando 2 de 3 combinaciones/)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Opción 1 de 3' })).toBeTruthy();
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/schedules/generate')).toBe(true);
+    expect(screen.getByText(/Entras a las 07:00 · Sales a las 10:00 · 1 h libre/)).toBeTruthy();
+    expect(screen.getByText('Hora libre')).toBeTruthy();
+    expect(screen.getByText(/solo mostramos las primeras 2/)).toBeTruthy();
   });
 
-  it('shows the empty reason and allows retrying', async () => {
-    const emptyReason =
-      'Las condiciones son demasiado estrictas y no producen combinaciones sin empalmes. Ajusta tus filtros o materias.';
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({
+  it('changes option with the buttons and the arrow keys', async () => {
+    stubApi();
+    renderPage();
+    await screen.findByRole('heading', { name: 'Opción 1 de 3' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Opción siguiente' }));
+    expect(screen.getByRole('heading', { name: 'Opción 2 de 3' })).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(screen.getByRole('heading', { name: 'Opción 1 de 3' })).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(screen.getByRole('heading', { name: 'Opción 2 de 3' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Opción 1,/ }));
+    expect(screen.getByRole('heading', { name: 'Opción 1 de 3' })).toBeTruthy();
+  });
+
+  it('shows the details of a subject when its bar is focused', async () => {
+    stubApi();
+    renderPage();
+    await screen.findByRole('heading', { name: 'Opción 1 de 3' });
+
+    const legend = screen.getByRole('region', { name: 'Materias de esta opción' });
+    fireEvent.focus(screen.getByRole('button', { name: /^Cálculo, grupo A, Lunes/ }));
+
+    expect(within(legend).getByText(/Lunes, 09:00 a 10:00, salón A-1/)).toBeTruthy();
+  });
+
+  it('saves with an automatic name, shows the saved state and can undo', async () => {
+    const calls = stubApi();
+    renderPage();
+    await screen.findByRole('heading', { name: 'Opción 1 de 3' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByRole('button', { name: 'Guardado' })).toBeTruthy();
+    const post = calls.find((c) => c.method === 'POST' && c.path === '/saved-schedules');
+    expect(JSON.parse(post!.body!)).toEqual({
+      name: 'Sales a las 10:00, 1 h libre',
+      offeringIds: ['o-fis-a', 'o-mat-a'],
+    });
+    expect(screen.getByRole('button', { name: 'Ver en Guardados' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Opción 1,.*guardado/ })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
+
+    expect(await screen.findByRole('button', { name: 'Guardar' })).toBeTruthy();
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === 'DELETE' && c.path === '/saved-schedules/new-1')).toBe(true),
+    );
+  });
+
+  it('opens Guardados from the toast', async () => {
+    stubApi();
+    renderPage();
+    await screen.findByRole('heading', { name: 'Opción 1 de 3' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver en Guardados' }));
+
+    expect(await screen.findByText('Pantalla Guardados')).toBeTruthy();
+  });
+
+  it('shows an already saved combination as saved on entry', async () => {
+    stubApi({
+      saved: [
+        {
+          id: 'h1',
+          name: 'Previo',
+          createdAt: '2026-12-01T10:00:00.000Z',
+          sections: generation.combinations[0].sections.map((s) => ({ ...s, isActive: true })),
+        },
+      ],
+    });
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: 'Guardado' })).toBeTruthy();
+  });
+
+  it('explains a failed save', async () => {
+    stubApi({ postStatus: 500 });
+    renderPage();
+    await screen.findByRole('heading', { name: 'Opción 1 de 3' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('No pudimos guardar el horario. Inténtalo de nuevo.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeTruthy();
+  });
+
+  it('asks to choose subjects first when nothing is selected', async () => {
+    const calls = stubApi({
+      preferences: { selectedSubjects: [], exclusions: [], shift: 'ANY' },
+    });
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: 'Primero elige tus materias' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Elegir materias' }).getAttribute('href')).toBe('/preferences');
+    expect(calls.some((c) => c.path === '/schedules/generate')).toBe(false);
+  });
+
+  it('shows the empty reason with a way to adjust', async () => {
+    stubApi({
+      generation: {
         combinations: [],
         total: 0,
         returned: 0,
         truncated: false,
-        emptyReason,
-      }),
+        emptyReason: 'Las condiciones son demasiado estrictas.',
+      },
     });
-    vi.stubGlobal('fetch', fetchMock);
+    renderPage();
 
-    render(<SchedulesPage />);
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Generar horarios' }),
-    );
-
-    expect(await screen.findByText(emptyReason)).toBeTruthy();
-    expect(
-      screen.getByText('Ajusta tus filtros o materias y vuelve a generar.'),
-    ).toBeTruthy();
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Generar horarios' }),
-    );
-
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('Las condiciones son demasiado estrictas.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ajustar selección' })).toBeTruthy();
   });
 
-  it('saves a combination with the chosen name', async () => {
-    const fetchMock = vi.fn().mockImplementation((url: string) => {
-      if (url.endsWith('/schedules/generate')) {
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          json: async () => generation,
-        });
-      }
-
-      if (url.endsWith('/saved-schedules')) {
-        return Promise.resolve({
-          ok: true,
-          status: 201,
-          json: async () => ({
-            id: 'saved-1',
-            name: 'Opción A',
-            createdAt: '2026-11-29T12:00:00.000Z',
-            sections: [],
-          }),
-        });
-      }
-
-      return Promise.reject(new Error(`Unexpected request: ${url}`));
+  it('shows a saved schedule in the full calendar with ?saved=<id>', async () => {
+    const calls = stubApi({
+      saved: [
+        {
+          id: 'h1',
+          name: 'Mi favorito',
+          createdAt: '2026-12-01T10:00:00.000Z',
+          sections: generation.combinations[1].sections.map((s) => ({ ...s, isActive: true })),
+        },
+      ],
     });
-    vi.stubGlobal('fetch', fetchMock);
+    renderPage('/schedules?saved=h1');
 
-    render(<SchedulesPage />);
+    expect(await screen.findByRole('heading', { name: 'Mi favorito' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Volver a Guardados' })).toBeTruthy();
+    expect(calls.some((c) => c.path === '/schedules/generate')).toBe(false);
+  });
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Generar horarios' }),
-    );
-    await screen.findByText('Combinación 1');
+  it('remembers on the device that schedules were viewed', async () => {
+    stubApi();
+    renderPage();
+    await screen.findByRole('heading', { name: 'Opción 1 de 3' });
 
-    fireEvent.change(screen.getByLabelText('Nombre del horario'), {
-      target: { value: 'Opción A' },
-    });
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Guardar combinación 1' }),
-    );
-
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith(
-        'http://localhost:3000/api/saved-schedules',
-        expect.objectContaining({
-          method: 'POST',
-          body: JSON.stringify({
-            name: 'Opción A',
-            offeringIds: ['fis-a', 'mat-b'],
-          }),
-        }),
-      ),
-    );
-    expect(await screen.findByText('Horario guardado.')).toBeTruthy();
+    expect(window.localStorage.getItem('cg-schedules-viewed')).toBe('1');
   });
 });

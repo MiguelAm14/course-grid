@@ -220,13 +220,13 @@ guardar y deshacer (quickstart, escenario 4).
 
 ### Tests for User Story 1
 
-- [ ] T026 [P] [US1] Escribir los tests (fallando) de `apps/frontend/src/components/OptionStrip.test.tsx`:
+- [X] T026 [P] [US1] Escribir los tests (fallando) de `apps/frontend/src/components/OptionStrip.test.tsx`:
   - Una miniatura por combinación recibida, cada una con un `WeekCalendar variant="mini"`.
   - La etiqueta de cada miniatura es la hora de salida y las horas libres («14:00 · 1 h libre» o equivalente), no un número.
   - La actual tiene `aria-current="true"`.
   - Las guardadas muestran la marca de guardado.
   - Al hacer clic se llama a `onSelect(index)`.
-- [ ] T027 [P] [US1] Reescribir `apps/frontend/src/pages/SchedulesPage.test.tsx` (los tests fallan antes de T030). Escenarios de la spec:
+- [X] T027 [P] [US1] Reescribir `apps/frontend/src/pages/SchedulesPage.test.tsx` (los tests fallan antes de T030). Escenarios de la spec:
   - Se genera al entrar con `POST /schedules/generate`.
   - Calendario con barras y encabezado «Opción 1 de N», con entrada, salida y horas libres.
   - Los botones anterior/siguiente y las teclas ←/→ cambian de opción; las flechas no actúan si el foco está en un campo de texto.
@@ -242,13 +242,13 @@ guardar y deshacer (quickstart, escenario 4).
 
 ### Implementation for User Story 1
 
-- [ ] T028 [P] [US1] Implementar `apps/frontend/src/components/OptionStrip.tsx` y `OptionStrip.css` hasta que T026 pase. Es un carrusel horizontal desplazable en celular y respeta el movimiento reducido al desplazarse a la actual.
-- [ ] T029 [P] [US1] Implementar `apps/frontend/src/components/SubjectLegend.tsx` y `SubjectLegend.css`, la lista lateral (FR-030):
+- [X] T028 [P] [US1] Implementar `apps/frontend/src/components/OptionStrip.tsx` y `OptionStrip.css` hasta que T026 pase. Es un carrusel horizontal desplazable en celular y respeta el movimiento reducido al desplazarse a la actual.
+- [X] T029 [P] [US1] Implementar `apps/frontend/src/components/SubjectLegend.tsx` y `SubjectLegend.css`, la lista lateral (FR-030):
   - Cada materia con su color, profesor y grupo.
   - Resaltado sincronizado con `highlightedSubjectId`.
   - Detalle de la materia enfocada: profesor, grupo, días, horario y salón.
   - Enlace «Editar selección» a `/preferences`.
-- [ ] T030 [US1] Reescribir `apps/frontend/src/pages/SchedulesPage.tsx` y crear `SchedulesPage.css` hasta que T027 pase:
+- [X] T030 [US1] Reescribir `apps/frontend/src/pages/SchedulesPage.tsx` y crear `SchedulesPage.css` hasta que T027 pase:
   - Encabezado «Opción N de M» con los datos clave de `toFacts`.
   - `WeekCalendar`, `OptionStrip` y `SubjectLegend`.
   - Navegación con botones y ←/→ (FR-027).
@@ -259,7 +259,7 @@ guardar y deshacer (quickstart, escenario 4).
   - Estados vacíos y de truncado (Edge Cases).
   - Soporte de `?saved=<id>` leyendo de los guardados del provider (research R11).
   - En celular, «Guardar» va en `BottomActionBar` y el calendario muestra un día a la vez.
-- [ ] T031 [US1] Validar US1: `npm test --workspace=frontend` en verde y el escenario 4 de [quickstart.md](./quickstart.md) en ambos temas.
+- [X] T031 [US1] Validar US1: `npm test --workspace=frontend` en verde y el escenario 4 de [quickstart.md](./quickstart.md) en ambos temas.
 
 **Checkpoint**: Horarios completo y funcional por sí solo (MVP visual).
 

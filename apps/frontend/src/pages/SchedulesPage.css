@@ -1,0 +1,60 @@
+.cg-schedules {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cg-space-4);
+}
+
+.cg-schedules__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--cg-space-3);
+}
+
+.cg-schedules__header h1 {
+  font-size: var(--cg-text-2xl);
+}
+
+.cg-schedules__facts,
+.cg-schedules__note {
+  font-size: var(--cg-text-sm);
+  color: var(--cg-muted);
+}
+
+.cg-schedules__nav {
+  display: flex;
+  gap: var(--cg-space-2);
+}
+
+.cg-schedules__back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cg-touch);
+  font-weight: 600;
+}
+
+.cg-schedules__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16rem;
+  gap: var(--cg-space-5);
+  align-items: start;
+}
+
+.cg-schedules__empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--cg-space-3);
+  max-width: 34rem;
+  padding: var(--cg-space-5) 0;
+}
+
+.cg-schedules__empty .cg-button {
+  text-decoration: none;
+}
+
+@media (max-width: 899px) {
+  .cg-schedules__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

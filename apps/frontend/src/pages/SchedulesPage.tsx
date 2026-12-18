@@ -1,179 +1,335 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type {
   SavedScheduleResponse,
-  ScheduleCombination,
   ScheduleGenerationResponse,
 } from '@course-grid/shared';
+import { BottomActionBar } from '../components/BottomActionBar';
+import { Button } from '../components/Button';
+import { OptionStrip } from '../components/OptionStrip';
+import { SubjectLegend } from '../components/SubjectLegend';
+import { useToast } from '../components/toast-context';
+import { WeekCalendar } from '../components/WeekCalendar';
+import { useStudentData } from '../data/student-data-context';
 import { apiFetch, ApiError } from '../lib/api';
+import { markSchedulesViewed } from '../lib/flow-steps';
+import {
+  autoName,
+  combinationSignature,
+  formatFreeTime,
+  formatMinutes,
+  toFacts,
+} from '../lib/schedule-view';
+import type { ViewSection } from '../lib/schedule-view';
+import { useSubjectColors } from '../lib/subject-colors';
+import { useNarrow } from '../lib/use-narrow';
+import './SchedulesPage.css';
 
-/** Generates and displays non-overlapping schedule combinations. */
+const TEXT_FIELDS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
+
+/** Weekly calendar of the generated combinations, with a strip to compare them. */
 export function SchedulesPage() {
+  const [searchParams] = useSearchParams();
+  const savedId = searchParams.get('saved');
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+  const narrow = useNarrow();
+  const { saved, loading, selectedCount, setSaved, refresh } = useStudentData();
+
   const [result, setResult] = useState<ScheduleGenerationResponse | null>(null);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [scheduleName, setScheduleName] = useState('Mi horario');
-  const [savingCombinationId, setSavingCombinationId] = useState<string | null>(
-    null,
-  );
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [index, setIndex] = useState(0);
+  const [highlighted, setHighlighted] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  async function generate(): Promise<void> {
-    setLoading(true);
-    setError(null);
-    setSaveMessage(null);
-    setSaveError(null);
+  const preferencesReady = !loading.preferences;
+  const savedReady = !loading.saved;
+  const viewingSaved = savedId !== null;
 
-    try {
-      const response = await apiFetch<ScheduleGenerationResponse>(
-        '/schedules/generate',
-        { method: 'POST' },
-      );
-      setResult(response);
-    } catch {
-      setError('No pudimos generar los horarios. Inténtalo de nuevo.');
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (viewingSaved || !preferencesReady || selectedCount === 0) {
+      return;
     }
-  }
 
-  async function saveCombination(
-    combination: ScheduleCombination,
-  ): Promise<void> {
-    setSavingCombinationId(combination.id);
-    setSaveError(null);
-    setSaveMessage(null);
+    let active = true;
+
+    apiFetch<ScheduleGenerationResponse>('/schedules/generate', { method: 'POST' })
+      .then((response) => {
+        if (!active) {
+          return;
+        }
+
+        setResult(response);
+        setIndex(0);
+
+        if (response.combinations.length > 0) {
+          markSchedulesViewed();
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setError('No pudimos generar los horarios. Inténtalo de nuevo.');
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [viewingSaved, preferencesReady, selectedCount, attempt]);
+
+  const savedSchedule = viewingSaved
+    ? (saved?.find((schedule) => schedule.id === savedId) ?? null)
+    : null;
+
+  const combinations = useMemo(() => result?.combinations ?? [], [result]);
+  const current = combinations[index] ?? null;
+  const sections: ViewSection[] = savedSchedule
+    ? savedSchedule.sections
+    : (current?.sections ?? []);
+
+  const subjects = useMemo(() => {
+    const all = savedSchedule ? savedSchedule.sections : combinations.flatMap((c) => c.sections);
+    return all.map((section) => ({ subjectId: section.subjectId, clave: section.clave }));
+  }, [savedSchedule, combinations]);
+  const colors = useSubjectColors(subjects);
+
+  const savedSignatures = useMemo(
+    () =>
+      new Set(
+        (saved ?? []).map((schedule) =>
+          combinationSignature(schedule.sections.map((section) => section.offeringId)),
+        ),
+      ),
+    [saved],
+  );
+  const currentSignature = current
+    ? combinationSignature(current.sections.map((section) => section.offeringId))
+    : null;
+  const isSaved = currentSignature !== null && savedSignatures.has(currentSignature);
+
+  const move = useCallback(
+    (step: number) =>
+      setIndex((value) => Math.min(Math.max(value + step, 0), Math.max(combinations.length - 1, 0))),
+    [combinations.length],
+  );
+
+  useEffect(() => {
+    if (viewingSaved) {
+      return;
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+
+      if (target && (TEXT_FIELDS.has(target.tagName) || target.isContentEditable)) {
+        return;
+      }
+
+      if (event.key === 'ArrowLeft') {
+        move(-1);
+      } else if (event.key === 'ArrowRight') {
+        move(1);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [viewingSaved, move]);
+
+  async function saveCurrent(): Promise<void> {
+    if (!current || saving || isSaved) {
+      return;
+    }
+
+    setSaving(true);
 
     try {
-      await apiFetch<SavedScheduleResponse>('/saved-schedules', {
+      const created = await apiFetch<SavedScheduleResponse>('/saved-schedules', {
         method: 'POST',
         body: JSON.stringify({
-          name: scheduleName.trim() || 'Mi horario',
-          offeringIds: combination.sections.map(
-            (section) => section.offeringId,
-          ),
+          name: autoName(toFacts(current.sections)),
+          offeringIds: current.sections.map((section) => section.offeringId),
         }),
       });
-      setSaveMessage('Horario guardado.');
+      setSaved((list) => [created, ...list]);
+      showToast({
+        message: `Horario guardado: ${created.name}`,
+        action: { label: 'Ver en Guardados', onClick: () => navigate('/saved-schedules') },
+        undo: async () => {
+          setSaved((list) => list.filter((schedule) => schedule.id !== created.id));
+
+          try {
+            await apiFetch<void>(`/saved-schedules/${created.id}`, { method: 'DELETE' });
+          } catch {
+            void refresh('saved');
+            showToast({
+              message: 'No pudimos deshacer el guardado. Revisa tus horarios guardados.',
+              tone: 'error',
+            });
+          }
+        },
+      });
     } catch (caught) {
-      setSaveError(
-        caught instanceof ApiError && caught.status === 409
-          ? 'Ya guardaste esta combinación.'
-          : 'No pudimos guardar el horario. Inténtalo de nuevo.',
-      );
+      if (caught instanceof ApiError && caught.status === 409) {
+        void refresh('saved');
+        showToast({ message: 'Ya guardaste esta combinación.' });
+      } else {
+        showToast({
+          message: 'No pudimos guardar el horario. Inténtalo de nuevo.',
+          tone: 'error',
+        });
+      }
     } finally {
-      setSavingCombinationId(null);
+      setSaving(false);
     }
   }
 
+  if (viewingSaved) {
+    if (!savedReady) {
+      return <p className="cg-schedules__note">Cargando…</p>;
+    }
+
+    if (!savedSchedule) {
+      return (
+        <section className="cg-schedules__empty">
+          <h1>No encontramos ese horario</h1>
+          <p>Puede que lo hayas eliminado.</p>
+          <Link to="/saved-schedules">Volver a Guardados</Link>
+        </section>
+      );
+    }
+  } else if (!preferencesReady) {
+    return <p className="cg-schedules__note">Cargando…</p>;
+  } else if (selectedCount === 0) {
+    return (
+      <section className="cg-schedules__empty">
+        <h1>Primero elige tus materias</h1>
+        <p>Necesitamos saber qué materias quieres llevar para armar tus horarios.</p>
+        <Link className="cg-button cg-button--primary" to="/preferences">
+          Elegir materias
+        </Link>
+      </section>
+    );
+  } else if (error) {
+    return (
+      <section className="cg-schedules__empty">
+        <h1>No pudimos generar los horarios</h1>
+        <p role="alert">{error}</p>
+        <Button
+          variant="primary"
+          onClick={() => {
+            setError(null);
+            setAttempt((value) => value + 1);
+          }}
+        >
+          Intentar de nuevo
+        </Button>
+      </section>
+    );
+  } else if (!result) {
+    return <p className="cg-schedules__note">Generando horarios…</p>;
+  } else if (combinations.length === 0) {
+    return (
+      <section className="cg-schedules__empty">
+        <h1>No hay combinaciones posibles</h1>
+        <p role="status">{result.emptyReason ?? 'No hay combinaciones disponibles.'}</p>
+        <p>Ajusta tus materias, tus profesores o el turno y vuelve a revisar.</p>
+        <Link className="cg-button cg-button--primary" to="/preferences">
+          Ajustar selección
+        </Link>
+      </section>
+    );
+  }
+
+  const facts = toFacts(sections);
+  const title = savedSchedule
+    ? savedSchedule.name
+    : `Opción ${index + 1} de ${result?.total ?? combinations.length}`;
+
   return (
-    <main className="schedules">
-      <h1>Horarios</h1>
-      <p className="tagline">
-        Genera combinaciones sin empalmes a partir de tus preferencias.
-      </p>
+    <div className="cg-schedules">
+      <header className="cg-schedules__header">
+        <div>
+          <h1>{title}</h1>
+          <p className="cg-schedules__facts">
+            {facts.entryMin !== null && facts.exitMin !== null
+              ? `Entras a las ${formatMinutes(facts.entryMin)} · Sales a las ${formatMinutes(facts.exitMin)} · ${formatFreeTime(facts.freeMinutesWeekly)} entre clases`
+              : 'Sin clases'}
+          </p>
+        </div>
 
-      <button
-        type="button"
-        className="button-action"
-        disabled={loading}
-        onClick={() => void generate()}
-      >
-        {loading ? 'Generando…' : 'Generar horarios'}
-      </button>
+        {savedSchedule ? (
+          <Link to="/saved-schedules" className="cg-schedules__back">
+            Volver a Guardados
+          </Link>
+        ) : (
+          <div className="cg-schedules__nav">
+            <Button
+              aria-label="Opción anterior"
+              disabled={index === 0}
+              onClick={() => move(-1)}
+            >
+              ←
+            </Button>
+            <Button
+              aria-label="Opción siguiente"
+              disabled={index >= combinations.length - 1}
+              onClick={() => move(1)}
+            >
+              →
+            </Button>
+          </div>
+        )}
+      </header>
 
-      {error && (
-        <p role="alert" className="error-banner">
-          {error}
+      {!savedSchedule && result?.truncated && (
+        <p className="cg-schedules__note" role="status">
+          Hay {result.total} combinaciones, pero solo mostramos las primeras{' '}
+          {result.returned}. Ajusta tus materias, profesores o turno para ver el resto.
         </p>
       )}
 
-      {result &&
-        (result.total === 0 ? (
-          <div className="empty-state" role="status">
-            <p>{result.emptyReason ?? 'No hay combinaciones disponibles.'}</p>
-            <p>Ajusta tus filtros o materias y vuelve a generar.</p>
-          </div>
-        ) : (
-          <>
-            <p className="schedule-summary">
-              Mostrando {result.returned} de {result.total} combinaciones
-              {result.truncated
-                ? ' (ajusta tus filtros para ver más)'
-                : ''}
-              .
-            </p>
+      {!savedSchedule && (
+        <OptionStrip
+          combinations={combinations}
+          currentIndex={index}
+          savedSignatures={savedSignatures}
+          colors={colors}
+          onSelect={setIndex}
+        />
+      )}
 
-            <div className="schedule-save">
-              <label htmlFor="schedule-name">Nombre del horario</label>
-              <input
-                id="schedule-name"
-                type="text"
-                value={scheduleName}
-                onChange={(event) => setScheduleName(event.target.value)}
-              />
-            </div>
+      <div className="cg-schedules__body">
+        <WeekCalendar
+          sections={sections}
+          colors={colors}
+          highlightedSubjectId={highlighted}
+          onSubjectFocus={setHighlighted}
+          singleDay={narrow}
+          label={title}
+        />
+        <SubjectLegend
+          sections={sections}
+          colors={colors}
+          highlightedSubjectId={highlighted}
+          onSubjectFocus={setHighlighted}
+        />
+      </div>
 
-            {saveMessage && (
-              <p role="status" className="success-banner">
-                {saveMessage}
-              </p>
-            )}
-
-            {saveError && (
-              <p role="alert" className="error-banner">
-                {saveError}
-              </p>
-            )}
-
-            <ol className="schedule-list">
-              {result.combinations.map((combination, index) => (
-                <li key={combination.id} className="schedule-combination">
-                  <div className="schedule-combination-header">
-                    <h2>Combinación {index + 1}</h2>
-                    <button
-                      type="button"
-                      className="button-action"
-                      aria-label={`Guardar combinación ${index + 1}`}
-                      disabled={savingCombinationId !== null}
-                      onClick={() => void saveCombination(combination)}
-                    >
-                      {savingCombinationId === combination.id
-                        ? 'Guardando…'
-                        : 'Guardar'}
-                    </button>
-                  </div>
-
-                  <ul className="schedule-sections">
-                    {combination.sections.map((section) => (
-                      <li key={section.offeringId} className="schedule-section">
-                        <div className="schedule-section-heading">
-                          <span className="subject-clave">{section.clave}</span>{' '}
-                          <span className="subject-materia">
-                            {section.materia}
-                          </span>
-                          <span className="schedule-professor">
-                            {' '}
-                            · {section.profesor} · Sección {section.seccion}
-                          </span>
-                        </div>
-
-                        <ul className="session-list">
-                          {section.horarios.map((session, sessionIndex) => (
-                            <li key={`${section.offeringId}-${sessionIndex}`}>
-                              {session.dia} {session.horaInicio}–
-                              {session.horaFin} · {session.salon}
-                            </li>
-                          ))}
-                        </ul>
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              ))}
-            </ol>
-          </>
-        ))}
-    </main>
+      {!savedSchedule && (
+        <BottomActionBar>
+          {isSaved ? (
+            <Button variant="saved" aria-pressed="true">
+              Guardado
+            </Button>
+          ) : (
+            <Button variant="primary" disabled={saving} onClick={() => void saveCurrent()}>
+              {saving ? 'Guardando…' : 'Guardar'}
+            </Button>
+          )}
+        </BottomActionBar>
+      )}
+    </div>
   );
 }

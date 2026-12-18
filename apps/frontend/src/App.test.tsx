@@ -3,12 +3,15 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { AuthProvider } from './auth/AuthProvider';
+import { ToastProvider } from './components/ToastProvider';
 
 function renderApp(initialEntries: string[]) {
   return render(
     <MemoryRouter initialEntries={initialEntries}>
       <AuthProvider>
-        <App />
+        <ToastProvider>
+          <App />
+        </ToastProvider>
       </AuthProvider>
     </MemoryRouter>,
   );
@@ -264,7 +267,7 @@ describe('App routes', () => {
     renderApp(['/schedules']);
 
     expect(
-      await screen.findByRole('button', { name: 'Generar horarios' }),
+      await screen.findByRole('heading', { name: 'Primero elige tus materias' }),
     ).toBeTruthy();
   });
 
