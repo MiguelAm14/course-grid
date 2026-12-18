@@ -439,11 +439,11 @@ filtro y verificar conteos y progreso (quickstart, escenario 2).
 
 ### Tests for User Story 5
 
-- [ ] T056 [P] [US5] Escribir los tests (fallando) de `apps/frontend/src/lib/run-limited.test.ts` para `runLimited(items, worker, limit = 4)`:
+- [X] T056 [P] [US5] Escribir los tests (fallando) de `apps/frontend/src/lib/run-limited.test.ts` para `runLimited(items, worker, limit = 4)`:
   - Nunca hay más de `limit` tareas en curso.
   - Devuelve `{ ok: T[], failed: { item, error }[] }`.
   - Conserva el orden de los resultados.
-- [ ] T057 [P] [US5] Reescribir `apps/frontend/src/pages/ProgressPage.test.tsx`:
+- [X] T057 [P] [US5] Reescribir `apps/frontend/src/pages/ProgressPage.test.tsx`:
   - El título dice «N de M materias aprobadas».
   - La barra de créditos suma los `creditos` de las aprobadas sobre el total; los `creditos` nulos cuentan como 0 y no rompen nada.
   - `SegmentedControl` con Todas, Pendientes y Aprobadas, con conteos.
@@ -455,12 +455,12 @@ filtro y verificar conteos y progreso (quickstart, escenario 2).
 
 ### Implementation for User Story 5
 
-- [ ] T058 [US5] Implementar `apps/frontend/src/lib/run-limited.ts` hasta que T056 pase (research R9).
-- [ ] T059 [US5] Reescribir `apps/frontend/src/pages/ProgressPage.tsx` y crear `ProgressPage.css` hasta que T057 pase:
+- [X] T058 [US5] Implementar `apps/frontend/src/lib/run-limited.ts` hasta que T056 pase (research R9).
+- [X] T059 [US5] Reescribir `apps/frontend/src/pages/ProgressPage.tsx` y crear `ProgressPage.css` hasta que T057 pase:
   - Datos de `useStudentData`, con actualización optimista de `setProgress`.
   - Cubre FR-013 a FR-016 y FR-007.
   - No agrupar por semestre (no hay datos) ni aplicar límites de créditos (Principio III).
-- [ ] T060 [US5] Validar US5 en verde y el escenario 2 de [quickstart.md](./quickstart.md).
+- [X] T060 [US5] Validar US5 en verde y el escenario 2 de [quickstart.md](./quickstart.md).
 
 **Checkpoint**: el avance alimenta las sugerencias y el filtro de Materias.
 
