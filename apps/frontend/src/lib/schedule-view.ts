@@ -242,7 +242,12 @@ export function formatDayRange(startDay: number, endDay: number): string {
   return endDay === startDay + 1 ? `${first} y ${last}` : `${first} a ${last}`;
 }
 
+/** When and where a bar meets: «Lunes a jueves, 07:00 a 08:00, salón A-12». */
+export function barDetail(bar: CalendarBar): string {
+  return `${formatDayRange(bar.startDay, bar.endDay)}, ${formatMinutes(bar.startMin)} a ${formatMinutes(bar.endMin)}, salón ${bar.salon}`;
+}
+
 /** Accessible description of a calendar bar. */
 export function barLabel(bar: CalendarBar): string {
-  return `${bar.materia}, grupo ${bar.seccion}, ${formatDayRange(bar.startDay, bar.endDay)}, ${formatMinutes(bar.startMin)} a ${formatMinutes(bar.endMin)}, salón ${bar.salon}`;
+  return `${bar.materia}, grupo ${bar.seccion}, ${barDetail(bar)}`;
 }

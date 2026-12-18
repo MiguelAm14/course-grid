@@ -20,7 +20,6 @@
 
 .cg-legend__item.is-active {
   background: var(--cg-soft);
-  box-shadow: inset 3px 0 0 var(--hl);
 }
 
 .cg-legend__item .cg-swatch {
