@@ -349,19 +349,19 @@ buscador, excluir un profesor, cambiar el turno y pulsar «Ver horarios»
 
 ### Tests for User Story 3
 
-- [ ] T043 [P] [US3] Escribir los tests (fallando) de `apps/frontend/src/lib/subject-search.test.ts` para `filterSubjects(catalog, query, { approvedIds, selectedIds })`:
+- [X] T043 [P] [US3] Escribir los tests (fallando) de `apps/frontend/src/lib/subject-search.test.ts` para `filterSubjects(catalog, query, { approvedIds, selectedIds })`:
   - Busca por nombre o clave sin distinguir mayúsculas ni acentos.
   - Excluye las aprobadas y devuelve `hiddenApprovedCount`.
   - Marca las seleccionadas como `inSelection`.
   - `pendingSuggestions(catalog, approvedIds, selectedIds)` devuelve las no aprobadas y no seleccionadas en orden de clave.
-- [ ] T044 [P] [US3] Escribir los tests (fallando) de `apps/frontend/src/components/SubjectCombobox.test.tsx` según el patrón *combobox* de WAI-ARIA APG (research R7):
+- [X] T044 [P] [US3] Escribir los tests (fallando) de `apps/frontend/src/components/SubjectCombobox.test.tsx` según el patrón *combobox* de WAI-ARIA APG (research R7):
   - `input role="combobox"` con `aria-expanded`, `aria-controls` y `aria-activedescendant`.
   - `listbox` y `option` sin botones anidados.
   - ↓/↑ mueven el resaltado, Enter agrega y Esc cierra.
   - Las opciones en la selección dicen «En tu selección» y están `aria-disabled`.
   - Se anuncia «N aprobadas ocultas».
   - Los resultados se actualizan al teclear, sin botón de buscar.
-- [ ] T045 [P] [US3] Reescribir `apps/frontend/src/pages/PreferencesPage.test.tsx`:
+- [X] T045 [P] [US3] Reescribir `apps/frontend/src/pages/PreferencesPage.test.tsx`:
   - Con el buscador vacío aparecen las sugerencias «Pendientes de tu plan» y agregar una con un clic envía `PUT /preferences/subjects/:id`.
   - Agregar desde el combobox.
   - Cada materia seleccionada muestra su color (el mismo que `useSubjectColors`) y «Profesores: N de M».
@@ -373,20 +373,20 @@ buscador, excluir un profesor, cambiar el turno y pulsar «Ver horarios»
 
 ### Implementation for User Story 3
 
-- [ ] T046 [US3] Implementar `apps/frontend/src/lib/subject-search.ts` hasta que T043 pase. Es una función pura de presentación: no valida prerrequisitos ni créditos (Principio III).
-- [ ] T047 [US3] Implementar `apps/frontend/src/components/SubjectCombobox.tsx` y `SubjectCombobox.css` hasta que T044 pase. Cada resultado muestra la clave, el nombre, los créditos y el número de profesores.
-- [ ] T048 [P] [US3] Implementar `apps/frontend/src/components/ProfessorPicker.tsx` y `ProfessorPicker.css`:
+- [X] T046 [US3] Implementar `apps/frontend/src/lib/subject-search.ts` hasta que T043 pase. Es una función pura de presentación: no valida prerrequisitos ni créditos (Principio III).
+- [X] T047 [US3] Implementar `apps/frontend/src/components/SubjectCombobox.tsx` y `SubjectCombobox.css` hasta que T044 pase. Cada resultado muestra la clave, el nombre, los créditos y el número de profesores.
+- [X] T048 [P] [US3] Implementar `apps/frontend/src/components/ProfessorPicker.tsx` y `ProfessorPicker.css`:
   - Disclosure «Elegir profesores» (`aria-expanded`) con casillas por profesor.
   - Resumen «Profesores: N de M».
   - Recibe `onToggle(professor, excluded)`.
-- [ ] T049 [US3] Reescribir `apps/frontend/src/pages/PreferencesPage.tsx` y crear `PreferencesPage.css` hasta que T045 pase:
+- [X] T049 [US3] Reescribir `apps/frontend/src/pages/PreferencesPage.tsx` y crear `PreferencesPage.css` hasta que T045 pase:
   - El catálogo del plan se pide una vez a `/catalog/subjects?plan=<code>` y se filtra en el cliente; el avance y la selección salen de `useStudentData`.
   - Sugerencias pendientes (FR-019), combobox (FR-017/018) y selección con color estable (FR-005).
   - `ProfessorPicker` (FR-020), `SegmentedControl` de turno «Cualquiera, Mañana, Tarde» y quitar materia (FR-021).
   - `SaveStatus` (FR-007).
   - «Ver horarios» como `Button primary` dentro de `BottomActionBar` (FR-022).
   - Actualizar `selectedCount` en el provider para el contador de la pestaña.
-- [ ] T050 [US3] Validar US3 en verde y el escenario 3 de [quickstart.md](./quickstart.md).
+- [X] T050 [US3] Validar US3 en verde y el escenario 3 de [quickstart.md](./quickstart.md).
 
 **Checkpoint**: el flujo Materias → Horarios se completa sin ayuda.
 
