@@ -318,7 +318,7 @@ describe('App routes', () => {
     renderApp(['/saved-schedules']);
 
     expect(
-      await screen.findByRole('heading', { name: 'Mis Horarios' }),
+      await screen.findByRole('heading', { name: '0 horarios guardados' }),
     ).toBeTruthy();
     expect(
       await screen.findByText('Aún no tienes horarios guardados.'),

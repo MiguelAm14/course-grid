@@ -105,6 +105,8 @@ describe('SavedSchedulesService', () => {
     savedSchedule: {
       findMany: vi.fn(),
       create: vi.fn(),
+      updateMany: vi.fn(),
+      findFirst: vi.fn(),
       deleteMany: vi.fn(),
     },
   };
@@ -249,6 +251,54 @@ describe('SavedSchedulesService', () => {
         offeringId: OFFERING_A,
         isActive: false,
       });
+    });
+  });
+
+  describe('rename', () => {
+    it('trims the name and updates only the name of the owned schedule', async () => {
+      prisma.savedSchedule.updateMany.mockResolvedValue({ count: 1 });
+      prisma.savedSchedule.findFirst.mockResolvedValue({
+        ...savedSchedule,
+        name: 'Mañanas',
+      });
+
+      await expect(
+        service.rename('user-1', SCHEDULE_ID, '  Mañanas  '),
+      ).resolves.toEqual({ ...expectedResponse, name: 'Mañanas' });
+
+      expect(prisma.savedSchedule.updateMany).toHaveBeenCalledWith({
+        where: { id: SCHEDULE_ID, userId: 'user-1' },
+        data: { name: 'Mañanas' },
+      });
+    });
+
+    it('keeps createdAt and the sections', async () => {
+      prisma.savedSchedule.updateMany.mockResolvedValue({ count: 1 });
+      prisma.savedSchedule.findFirst.mockResolvedValue(savedSchedule);
+
+      const result = await service.rename('user-1', SCHEDULE_ID, 'Opción A');
+
+      expect(result.createdAt).toBe(expectedResponse.createdAt);
+      expect(result.sections).toEqual(expectedResponse.sections);
+    });
+
+    it.each(['', '   ', undefined, 42])(
+      'rejects an empty or non-text name (%s)',
+      async (name) => {
+        await expect(
+          service.rename('user-1', SCHEDULE_ID, name as unknown as string),
+        ).rejects.toBeInstanceOf(BadRequestException);
+
+        expect(prisma.savedSchedule.updateMany).not.toHaveBeenCalled();
+      },
+    );
+
+    it('rejects an unknown or foreign schedule like remove does', async () => {
+      prisma.savedSchedule.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(
+        service.rename('user-1', SCHEDULE_ID, 'Nuevo'),
+      ).rejects.toThrow(new NotFoundException('El horario no existe.'));
     });
   });
 

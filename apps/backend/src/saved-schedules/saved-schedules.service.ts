@@ -113,10 +113,7 @@ export class SavedSchedulesService {
     userId: string,
     dto: SaveScheduleRequest,
   ): Promise<SavedScheduleResponse> {
-    const name = dto?.name?.trim();
-    if (!name) {
-      throw new BadRequestException('El nombre del horario es obligatorio.');
-    }
+    const name = this.cleanName(dto?.name);
 
     const offeringIds = dto?.offeringIds;
     if (!Array.isArray(offeringIds) || offeringIds.length === 0) {
@@ -186,6 +183,45 @@ export class SavedSchedulesService {
     });
 
     return schedules.map(toResponse);
+  }
+
+  /** Renames a schedule owned by the user; nothing else about it changes. */
+  async rename(
+    userId: string,
+    id: string,
+    rawName: string,
+  ): Promise<SavedScheduleResponse> {
+    const name = this.cleanName(rawName);
+
+    const result = await this.prisma.savedSchedule.updateMany({
+      where: { id, userId },
+      data: { name },
+    });
+
+    if (result.count === 0) {
+      throw new NotFoundException('El horario no existe.');
+    }
+
+    const renamed = await this.prisma.savedSchedule.findFirst({
+      where: { id, userId },
+      select: SCHEDULE_SELECT,
+    });
+
+    if (!renamed) {
+      throw new NotFoundException('El horario no existe.');
+    }
+
+    return toResponse(renamed);
+  }
+
+  private cleanName(rawName: unknown): string {
+    const name = typeof rawName === 'string' ? rawName.trim() : '';
+
+    if (!name) {
+      throw new BadRequestException('El nombre del horario es obligatorio.');
+    }
+
+    return name;
   }
 
   /** Deletes a schedule owned by the user. */

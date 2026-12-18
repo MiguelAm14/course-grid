@@ -1,186 +1,111 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import type {
-  SavedScheduleResponse,
-  SavedScheduleSection,
-} from '@course-grid/shared';
+import { Link, useNavigate } from 'react-router-dom';
+import type { RenameScheduleRequest, SavedScheduleResponse } from '@course-grid/shared';
+import { SavedScheduleCard } from '../components/SavedScheduleCard';
+import { useToast } from '../components/toast-context';
+import { useStudentData } from '../data/student-data-context';
 import { apiFetch } from '../lib/api';
+import { useSubjectColors } from '../lib/subject-colors';
+import './SavedSchedulesPage.css';
 
-const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
-
-interface WeekSession {
-  section: SavedScheduleSection;
-  dia: string;
-  horaInicio: string;
-  horaFin: string;
-  salon: string;
+function newestFirst(a: SavedScheduleResponse, b: SavedScheduleResponse): number {
+  return b.createdAt.localeCompare(a.createdAt);
 }
 
-function WeeklyGrid({ schedule }: { schedule: SavedScheduleResponse }) {
-  const sessions: WeekSession[] = schedule.sections.flatMap((section) =>
-    section.horarios.map((session) => ({ section, ...session })),
-  );
-
-  return (
-    <div className="week-grid">
-      {DAYS.map((day) => {
-        const daySessions = sessions
-          .filter((session) => session.dia === day)
-          .sort((a, b) => a.horaInicio.localeCompare(b.horaInicio));
-
-        return (
-          <div key={day} className="week-day">
-            <h4>{day}</h4>
-            {daySessions.length === 0 ? (
-              <p className="week-empty">—</p>
-            ) : (
-              <ul>
-                {daySessions.map((session, index) => (
-                  <li
-                    key={`${session.section.offeringId}-${index}`}
-                    className={
-                      session.section.isActive
-                        ? 'week-session'
-                        : 'week-session inactive'
-                    }
-                  >
-                    <strong>
-                      {session.horaInicio}–{session.horaFin}
-                    </strong>
-                    <span>
-                      {session.section.clave} · {session.section.materia}
-                    </span>
-                    <span className="week-room">{session.salon}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/** Lists the student's saved schedules with a weekly grid per schedule. */
+/** The student's saved schedules: rename, delete with undo, stale-group alerts. */
 export function SavedSchedulesPage() {
-  const [schedules, setSchedules] = useState<SavedScheduleResponse[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const { saved, loading, errors, setSaved } = useStudentData();
+  const { showToast } = useToast();
+  const navigate = useNavigate();
+  const colors = useSubjectColors(
+    (saved ?? []).flatMap((schedule) => schedule.sections),
+  );
 
-  useEffect(() => {
-    let active = true;
+  async function rename(id: string, name: string): Promise<void> {
+    const updated = await apiFetch<SavedScheduleResponse>(`/saved-schedules/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name } satisfies RenameScheduleRequest),
+    });
 
-    apiFetch<SavedScheduleResponse[]>('/saved-schedules')
-      .then((response) => {
-        if (active) {
-          setSchedules(response);
+    setSaved((current) =>
+      current.map((schedule) =>
+        schedule.id === id ? { ...schedule, name: updated.name } : schedule,
+      ),
+    );
+  }
+
+  function restore(schedule: SavedScheduleResponse): void {
+    setSaved((current) =>
+      current.some((item) => item.id === schedule.id)
+        ? current
+        : [...current, schedule].sort(newestFirst),
+    );
+  }
+
+  /** Hides the card now; the DELETE goes out when the notice expires (R8). */
+  function remove(schedule: SavedScheduleResponse): void {
+    setSaved((current) => current.filter((item) => item.id !== schedule.id));
+
+    showToast({
+      message: `Eliminaste «${schedule.name}».`,
+      undo: () => restore(schedule),
+      onExpire: async () => {
+        try {
+          await apiFetch<void>(`/saved-schedules/${schedule.id}`, {
+            method: 'DELETE',
+            keepalive: true,
+          });
+        } catch {
+          restore(schedule);
+          showToast({
+            message: `No pudimos eliminar «${schedule.name}». Inténtalo de nuevo.`,
+            tone: 'error',
+          });
         }
-      })
-      .catch(() => {
-        if (active) {
-          setError('No pudimos cargar tus horarios. Inténtalo de nuevo.');
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
+      },
+    });
+  }
 
-    return () => {
-      active = false;
-    };
-  }, []);
+  if (loading.saved && saved === null) {
+    return <p className="cg-loading">Cargando…</p>;
+  }
 
-  async function removeSchedule(
-    schedule: SavedScheduleResponse,
-  ): Promise<void> {
-    const previous = schedules;
-
-    setSchedules(schedules.filter((item) => item.id !== schedule.id));
-    setDeletingId(schedule.id);
-    setDeleteError(null);
-
-    try {
-      await apiFetch<void>(`/saved-schedules/${schedule.id}`, {
-        method: 'DELETE',
-      });
-    } catch {
-      setSchedules(previous);
-      setDeleteError('No pudimos eliminar el horario. Inténtalo de nuevo.');
-    } finally {
-      setDeletingId(null);
-    }
+  if (saved === null) {
+    return (
+      <p role="alert" className="cg-saved__error">
+        {errors.saved ?? 'No pudimos cargar tus horarios. Inténtalo de nuevo.'}
+      </p>
+    );
   }
 
   return (
-    <div className="saved-schedules">
-      <h1>Mis Horarios</h1>
-
-      {deleteError && (
-        <p role="alert" className="error-banner">
-          {deleteError}
+    <div className="cg-saved">
+      <header>
+        <h1>
+          {saved.length === 1 ? '1 horario guardado' : `${saved.length} horarios guardados`}
+        </h1>
+        <p className="cg-saved__lead">
+          Te avisamos si algún grupo deja de estar en la oferta del portal.
         </p>
-      )}
+      </header>
 
-      {loading ? (
-        <p className="loading">Cargando…</p>
-      ) : error ? (
-        <p role="alert" className="error-banner">
-          {error}
-        </p>
-      ) : schedules.length === 0 ? (
-        <div className="empty-state" role="status">
+      {saved.length === 0 ? (
+        <div className="cg-saved__empty">
           <p>Aún no tienes horarios guardados.</p>
-          <p>
-            <Link to="/schedules">Generar horarios</Link>
-          </p>
+          <Link className="cg-button cg-button--primary" to="/schedules">
+            Ir a Horarios
+          </Link>
         </div>
       ) : (
-        <ul className="saved-schedule-list">
-          {schedules.map((schedule) => (
-            <li key={schedule.id} className="saved-schedule">
-              <div className="saved-schedule-header">
-                <div>
-                  <h2>{schedule.name}</h2>
-                  <span className="saved-date">
-                    {new Date(schedule.createdAt).toLocaleDateString('es-MX')}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="button-danger"
-                  aria-label={`Eliminar ${schedule.name}`}
-                  disabled={deletingId === schedule.id}
-                  onClick={() => void removeSchedule(schedule)}
-                >
-                  {deletingId === schedule.id ? 'Eliminando…' : 'Eliminar'}
-                </button>
-              </div>
-
-              <WeeklyGrid schedule={schedule} />
-
-              <ul className="saved-sections">
-                {schedule.sections.map((section) => (
-                  <li key={section.offeringId} className="saved-section">
-                    <span className="subject-clave">{section.clave}</span>{' '}
-                    <span className="subject-materia">{section.materia}</span>
-                    <span className="schedule-professor">
-                      {' '}
-                      · {section.profesor} · Sección {section.seccion}
-                    </span>
-                    {!section.isActive && (
-                      <span className="inactive-warning">
-                        {' '}
-                        · Oferta inactiva
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
+        <ul className="cg-saved__grid">
+          {saved.map((schedule) => (
+            <li key={schedule.id}>
+              <SavedScheduleCard
+                schedule={schedule}
+                colors={colors}
+                onRename={(name) => rename(schedule.id, name)}
+                onDelete={() => remove(schedule)}
+                onSearchOther={() => navigate('/schedules')}
+              />
             </li>
           ))}
         </ul>

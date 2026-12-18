@@ -8,12 +8,14 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
 import type { AuthUser, SavedScheduleResponse } from '@course-grid/shared';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { RenameScheduleDto } from './dto/rename-schedule.dto.js';
 import { SaveScheduleDto } from './dto/save-schedule.dto.js';
 import { SavedSchedulesService } from './saved-schedules.service.js';
 
@@ -47,6 +49,16 @@ export class SavedSchedulesController {
   @Get()
   async list(@CurrentUser() user: AuthUser): Promise<SavedScheduleResponse[]> {
     return this.savedSchedules.list(user.id);
+  }
+
+  /** Renames one of the schedules owned by the authenticated student. */
+  @Patch(':id')
+  async rename(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: RenameScheduleDto,
+    @CurrentUser() user: AuthUser,
+  ): Promise<SavedScheduleResponse> {
+    return this.savedSchedules.rename(user.id, id, dto?.name);
   }
 
   /** Deletes one of the schedules owned by the authenticated student. */

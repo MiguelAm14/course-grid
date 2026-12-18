@@ -88,6 +88,13 @@ describeDb('Saved schedules API (e2e)', () => {
       .set('Cookie', sessionCookie(user));
   }
 
+  function rename(user: User, id: string, body: unknown) {
+    return request(app.getHttpServer())
+      .patch(`/api/saved-schedules/${id}`)
+      .set('Cookie', sessionCookie(user))
+      .send(body as object);
+  }
+
   function remove(user: User, id: string) {
     return request(app.getHttpServer())
       .delete(`/api/saved-schedules/${id}`)
@@ -200,6 +207,11 @@ describeDb('Saved schedules API (e2e)', () => {
 
     await request(app.getHttpServer())
       .delete(`/api/saved-schedules/${randomUUID()}`)
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .patch(`/api/saved-schedules/${randomUUID()}`)
+      .send({ name: 'Nuevo' })
       .expect(401);
   });
 
@@ -335,6 +347,52 @@ describeDb('Saved schedules API (e2e)', () => {
       where: { userId: userA.id },
     });
     expect(count).toBe(0);
+  });
+
+  it('renames a saved schedule and keeps it when listing again', async () => {
+    const saved = await save(userA, 'Opción A', [offeringA, offeringB]).expect(
+      201,
+    );
+
+    const response = await rename(userA, saved.body.id, {
+      name: '  Mañanas  ',
+    }).expect(200);
+
+    expect(response.body.name).toBe('Mañanas');
+    expect(response.body.createdAt).toBe(saved.body.createdAt);
+    expect(response.body.sections).toEqual(saved.body.sections);
+
+    const listed = await list(userA).expect(200);
+    expect(listed.body).toHaveLength(1);
+    expect(listed.body[0].name).toBe('Mañanas');
+  });
+
+  it('rejects an empty, missing or non-text name and a malformed id', async () => {
+    const saved = await save(userA, 'Opción A', [offeringA]).expect(201);
+
+    await rename(userA, saved.body.id, { name: '   ' }).expect(400);
+    await rename(userA, saved.body.id, {}).expect(400);
+    await rename(userA, saved.body.id, { name: 42 }).expect(400);
+    await rename(userA, 'not-a-uuid', { name: 'Nuevo' }).expect(400);
+
+    const listed = await list(userA).expect(200);
+    expect(listed.body[0].name).toBe('Opción A');
+  });
+
+  it('answers 404 the same way for a foreign and an unknown schedule', async () => {
+    const saved = await save(userA, 'Opción A', [offeringA]).expect(201);
+
+    const foreign = await rename(userB, saved.body.id, {
+      name: 'Robado',
+    }).expect(404);
+    const unknown = await rename(userA, randomUUID(), {
+      name: 'Nuevo',
+    }).expect(404);
+
+    expect(foreign.body.message).toBe(unknown.body.message);
+
+    const listed = await list(userA).expect(200);
+    expect(listed.body[0].name).toBe('Opción A');
   });
 
   it('rejects deleting a foreign or unknown schedule', async () => {
