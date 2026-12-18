@@ -1,0 +1,50 @@
+.cg-professors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cg-space-1) var(--cg-space-3);
+}
+
+.cg-professors__summary {
+  font-size: var(--cg-text-sm);
+  color: var(--cg-muted);
+}
+
+.cg-professors__toggle {
+  min-height: var(--cg-touch);
+  padding: 0 var(--cg-space-2);
+  border: 0;
+  background: transparent;
+  color: var(--cg-ink);
+  font-size: var(--cg-text-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cg-professors__list {
+  flex-basis: 100%;
+  display: grid;
+  gap: var(--cg-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cg-professors__list label {
+  display: flex;
+  align-items: center;
+  gap: var(--cg-space-3);
+  min-height: var(--cg-touch);
+  padding: 0 var(--cg-space-2);
+  border-radius: var(--cg-radius-sm);
+}
+
+.cg-professors__list label:hover {
+  background: var(--cg-soft);
+}
+
+.cg-professors__list input {
+  width: 1.15rem;
+  height: 1.15rem;
+}
