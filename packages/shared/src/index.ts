@@ -51,6 +51,7 @@ export type {
 } from './schedules.js';
 
 export type {
+  RenameScheduleRequest,
   SaveScheduleRequest,
   SavedScheduleResponse,
   SavedScheduleSection,

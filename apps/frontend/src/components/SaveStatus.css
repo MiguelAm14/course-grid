@@ -1,0 +1,17 @@
+.cg-save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cg-space-1);
+  min-height: 1.5rem;
+  font-size: var(--cg-text-sm);
+  color: var(--cg-muted);
+}
+
+.cg-save-status--saved {
+  color: var(--cg-ok);
+}
+
+.cg-save-status--error {
+  color: var(--cg-warn);
+  font-weight: 600;
+}

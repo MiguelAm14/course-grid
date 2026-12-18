@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { AuthSessionResponse, AuthUser } from '@course-grid/shared';
-import { apiFetch, buildLoginUrl } from '../lib/api';
+import { apiFetch, buildLoginUrl, setUnauthorizedHandler } from '../lib/api';
 import { AuthContext } from './auth-context';
 import type { AuthStatus } from './auth-context';
 
@@ -29,6 +29,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
+  }, []);
+
+  // A 401 while the app is in use means the session expired (Edge Case).
+  // `/auth/me` handles its own 401 above.
+  useEffect(() => {
+    setUnauthorizedHandler((path) => {
+      if (path === '/auth/me' || path === '/auth/logout') {
+        return;
+      }
+
+      setUser(null);
+      setStatus('anonymous');
+    });
+
+    return () => setUnauthorizedHandler(null);
   }, []);
 
   const login = useCallback(() => {

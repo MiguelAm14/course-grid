@@ -1,0 +1,153 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--cg-font);
+  font-size: var(--cg-text-md);
+  line-height: 1.5;
+  color: var(--cg-ink);
+  background: var(--cg-desk);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+figure {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: inherit;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cg-ink);
+  outline-offset: 2px;
+}
+
+.cg-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Subject highlighter colours, keyed by the subject's colour index. */
+.cg-hl-0 {
+  --hl: var(--cg-hl-0);
+}
+.cg-hl-1 {
+  --hl: var(--cg-hl-1);
+}
+.cg-hl-2 {
+  --hl: var(--cg-hl-2);
+}
+.cg-hl-3 {
+  --hl: var(--cg-hl-3);
+}
+.cg-hl-4 {
+  --hl: var(--cg-hl-4);
+}
+.cg-hl-5 {
+  --hl: var(--cg-hl-5);
+}
+.cg-hl-6 {
+  --hl: var(--cg-hl-6);
+}
+.cg-hl-7 {
+  --hl: var(--cg-hl-7);
+}
+.cg-hl-8 {
+  --hl: var(--cg-hl-8);
+}
+
+/* A highlighted block: solid in light mode, tinted in dark mode. */
+.cg-block {
+  background: var(--hl);
+  border: 1px solid color-mix(in srgb, var(--hl) 55%, var(--cg-ink));
+  color: #1d2b4f;
+}
+
+:root[data-theme='dark'] .cg-block {
+  background: color-mix(in srgb, var(--hl) 20%, transparent);
+  border-color: color-mix(in srgb, var(--hl) 70%, transparent);
+  color: var(--cg-ink);
+}
+
+.cg-swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: none;
+  border-radius: 3px;
+  background: var(--hl);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,99 @@
+/*
+ * Design tokens for the "Escritorio" visual system: a white sheet on a grey
+ * desk, highlighter colours for subjects and a yellow bookmark for "saved".
+ * Components read only these variables; the theme is chosen with
+ * `data-theme` on <html> (set before the first paint in index.html).
+ */
+
+:root {
+  --cg-font:
+    'Libre Franklin Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --cg-text-xs: 0.75rem;
+  --cg-text-sm: 0.875rem;
+  --cg-text-md: 1rem;
+  --cg-text-lg: 1.125rem;
+  --cg-text-xl: 1.375rem;
+  --cg-text-2xl: 1.75rem;
+  --cg-text-3xl: 2.25rem;
+
+  --cg-space-1: 0.25rem;
+  --cg-space-2: 0.5rem;
+  --cg-space-3: 0.75rem;
+  --cg-space-4: 1rem;
+  --cg-space-5: 1.5rem;
+  --cg-space-6: 2rem;
+  --cg-space-7: 3rem;
+
+  --cg-radius-sm: 4px;
+  --cg-radius-md: 8px;
+  --cg-radius-lg: 14px;
+
+  --cg-touch: 44px;
+  --cg-sheet-max: 1180px;
+  --cg-bottom-bar: 76px;
+}
+
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --cg-desk: #e8edf3;
+  --cg-sheet: #ffffff;
+  --cg-border: #c5d0dc;
+  --cg-soft: #eef2f6;
+  --cg-ink: #1d2b4f;
+  --cg-muted: #4a5878;
+  --cg-warn: #b3261e;
+  --cg-warn-soft: #fbe9e7;
+  --cg-ok: #1f6b3a;
+  --cg-on-ink: #ffffff;
+  --cg-shadow: 0 1px 2px rgba(29, 43, 79, 0.12), 0 6px 18px rgba(29, 43, 79, 0.08);
+
+  --cg-hl-0: #ffe45c;
+  --cg-hl-1: #9ccbff;
+  --cg-hl-2: #ff9ec4;
+  --cg-hl-3: #9be59b;
+  --cg-hl-4: #ffb86b;
+  --cg-hl-5: #c9b3ff;
+  --cg-hl-6: #86e0d6;
+  --cg-hl-7: #ff9a8f;
+  --cg-hl-8: #d6ee6e;
+
+  /* Saved state: the yellow highlighter, reserved for "saved" (FR-006). */
+  --cg-saved: #ffe45c;
+  --cg-on-saved: #1d2b4f;
+
+  --cg-gap-stripe: rgba(29, 43, 79, 0.07);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --cg-desk: #141618;
+  --cg-sheet: #1d2023;
+  --cg-border: #363b41;
+  --cg-soft: #262a2e;
+  --cg-ink: #eceef0;
+  --cg-muted: #a9b0b8;
+  --cg-warn: #f28b82;
+  --cg-warn-soft: #3a2323;
+  --cg-ok: #8ed98e;
+  --cg-on-ink: #141618;
+  --cg-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+
+  --cg-hl-0: #f2d64b;
+  --cg-hl-1: #8fbef2;
+  --cg-hl-2: #f291b8;
+  --cg-hl-3: #8ed98e;
+  --cg-hl-4: #f5ae62;
+  --cg-hl-5: #bba6f2;
+  --cg-hl-6: #7ad3c9;
+  --cg-hl-7: #f08c80;
+  --cg-hl-8: #c7df5e;
+
+  --cg-saved: #f2d64b;
+  --cg-on-saved: #141618;
+
+  --cg-gap-stripe: rgba(236, 238, 240, 0.06);
+}

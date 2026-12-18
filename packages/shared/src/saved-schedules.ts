@@ -25,3 +25,8 @@ export interface SaveScheduleRequest {
   name: string;
   offeringIds: string[];
 }
+
+/** Cuerpo de `PATCH /api/saved-schedules/:id`. */
+export interface RenameScheduleRequest {
+  name: string;
+}
