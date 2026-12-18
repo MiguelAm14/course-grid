@@ -5,17 +5,20 @@ import '@fontsource-variable/libre-franklin';
 import { AuthProvider } from './auth/AuthProvider';
 import App from './App';
 import { ToastProvider } from './components/ToastProvider';
+import { ThemeProvider } from './theme/ThemeProvider';
 import './styles/tokens.css';
 import './styles/base.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <AuthProvider>
-        <ToastProvider>
-          <App />
-        </ToastProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <ToastProvider>
+            <App />
+          </ToastProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </BrowserRouter>
   </StrictMode>,
 );

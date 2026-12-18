@@ -99,7 +99,7 @@ export function ProgressPage() {
   }
 
   return (
-    <main className="progress">
+    <div className="progress">
       <h1>Mi avance</h1>
 
       {plan && <p className="plan-name">{plan.name ?? plan.code}</p>}
@@ -152,6 +152,6 @@ export function ProgressPage() {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }
