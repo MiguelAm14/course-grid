@@ -16,10 +16,12 @@
 - El acceso a datos está encapsulado en el backend (Prisma). Ningún otro workspace conoce el esquema de persistencia.
 - Cada workspace debe poder compilar, lintar y testear de forma independiente.
 
-### III. Alcance MVP y simplicidad (YAGNI)
+### III. Alcance por specs y simplicidad (YAGNI)
 
-- El alcance está limitado estrictamente a las seis historias del MVP. Cualquier funcionalidad fuera de esa lista se considera **out of scope** y requiere una decisión explícita antes de implementarse.
-- Reglas no especificadas en el MVP (límite de créditos, validación de prerrequisitos, cadenas de materias) **no se implementan**. La retícula de avance es puramente visual.
+- El alcance lo definen las specs aprobadas en `specs/`. El MVP son las seis historias US-01…US-06; cualquier funcionalidad que no esté en una spec aprobada se considera **out of scope**.
+- Una fase posterior al MVP solo se abre si se cumplen dos condiciones: (a) una **decisión explícita del responsable del producto** y (b) una **spec propia** en `specs/NNN-*/`, registrada en `specs/README.md`, que declare su alcance y lo que queda fuera. Si falta cualquiera de las dos, no se implementa.
+- Las reglas de negocio que ninguna spec aprobada especifica (límite de créditos, validación de prerrequisitos, cadenas de materias) **no se implementan** en ninguna fase. La retícula de avance es puramente visual.
+- Si una fase se declara limitada a un workspace (por ejemplo, "solo frontend"), sus cambios se quedan en ese workspace. Cualquier cambio en otro workspace (backend, contratos de `packages/shared`, esquema de datos) debe estar previsto en la spec y justificarse en el *Complexity Tracking* del plan.
 - Se prefieren soluciones simples, reversibles y con la menor cantidad de dependencias posible. Toda complejidad adicional debe justificarse en el plan técnico.
 - Prohibido agregar capas, abstracciones o patrones "por si acaso". Si no resuelve un requisito actual, no entra.
 
@@ -59,8 +61,9 @@
 
 - Esta constitución **prevalece** sobre cualquier otra práctica o preferencia. Si una decisión de implementación la contradice, se rechaza o se enmienda la constitución primero.
 - La verificación de cumplimiento es obligatoria en `/speckit-plan` (sección *Constitution Check*) y en `/speckit-analyze`. Cualquier violación debe justificarse en *Complexity Tracking* o resolverse antes de implementar.
+- En una fase posterior al MVP, el *Constitution Check* verifica además que la spec esté registrada en `specs/README.md` y que todo cambio fuera del workspace declarado esté previsto en la spec (Principio III).
 - Las enmiendas requieren un PR que explique el motivo, actualice la versión y registre la fecha. El versionado sigue SemVer: **MAJOR** para cambios incompatibles de principios, **MINOR** para nuevos principios o secciones, **PATCH** para aclaraciones.
 - Toda revisión de código debe verificar el cumplimiento de los cinco principios. La complejidad agregada sin justificación es motivo de rechazo.
 - La guía operativa del día a día vive en `README.md`, `docs/database.md` y `docs/web-scraper.md`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-11-06
+**Version**: 1.1.0 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-12-17

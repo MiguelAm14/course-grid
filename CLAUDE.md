@@ -54,6 +54,13 @@ cd apps/frontend && npx vitest run src/pages/PreferencesPage.test.tsx -t "<test 
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on PRs to `main`. Backend job: `db:validate`, `db:deploy`, `db:status`, build, `lint:check`, unit, e2e. Frontend job: lint, test, build. The PR template asks for this same verification table.
 
+`main` is a protected branch, and the rules apply to admins too:
+
+- Changes land only through a PR. Direct pushes, force pushes and deleting the branch are blocked.
+- The `Backend` and `Frontend` checks must pass.
+- Every review conversation must be resolved.
+- No approving review is required.
+
 ## Architecture
 
 **Data flow.** The scraper pulls the offering from the portal into PostgreSQL. The catalog API serves it, the schedule engine combines it with the student's stored preferences, and the frontend renders the result. The frontend never touches business rules or the DB. The apps never import each other; they only share types through `@course-grid/shared`.
@@ -82,7 +89,7 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on PRs to `main`.
 - **Backend is native ESM** (`"type": "module"`, `nodenext`). Relative imports must end in `.js` even in `.ts` files. Tests use Vitest globals (not Jest).
 - **Frontend TS** uses `verbatimModuleSyntax` (use `import type`), `noUnusedLocals`/`noUnusedParameters`.
 - Prettier: `singleQuote`, `trailingComma: all`.
-- MVP scope is limited to the six user stories (US-01…US-06). Don't add credit limits, prerequisite validation or other unspecified rules. The progress grid is visual only.
+- Scope is defined by approved specs in `specs/`. The MVP is US-01…US-06; post-MVP phases need an explicit product-owner decision plus their own spec registered in `specs/README.md` (constitution v1.1.0, Principle III). Don't add credit limits, prerequisite validation or other rules no spec defines. The progress grid is visual only.
 - Conventional Commits with scope (`feat(scraper): …`, `fix(frontend): …`, `docs(us-06): …`). Use short branches off `main`.
 
 ## Spec-driven workflow
