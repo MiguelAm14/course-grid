@@ -41,11 +41,9 @@
 }
 
 .cg-strip__saved {
-  position: absolute;
-  top: -1px;
-  right: var(--cg-space-2);
-  padding: 1px var(--cg-space-2) 3px;
-  border-radius: 0 0 var(--cg-radius-sm) var(--cg-radius-sm);
+  align-self: flex-start;
+  padding: 1px var(--cg-space-2);
+  border-radius: var(--cg-radius-sm);
   background: var(--cg-saved);
   color: var(--cg-on-saved);
   font-size: 0.625rem;

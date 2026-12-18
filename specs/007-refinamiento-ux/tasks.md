@@ -259,7 +259,7 @@ guardar y deshacer (quickstart, escenario 4).
   - Estados vacíos y de truncado (Edge Cases).
   - Soporte de `?saved=<id>` leyendo de los guardados del provider (research R11).
   - En celular, «Guardar» va en `BottomActionBar` y el calendario muestra un día a la vez.
-- [ ] T031 [US1] Validar US1: `npm test --workspace=frontend` en verde y el escenario 4 de [quickstart.md](./quickstart.md) en ambos temas.
+- [X] T031 [US1] Validar US1: `npm test --workspace=frontend` en verde y el escenario 4 de [quickstart.md](./quickstart.md) en ambos temas.
 
 **Checkpoint**: Horarios completo y funcional por sí solo (MVP visual).
 

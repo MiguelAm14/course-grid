@@ -1,5 +1,6 @@
 .cg-schedules {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--cg-space-4);
 }
 
