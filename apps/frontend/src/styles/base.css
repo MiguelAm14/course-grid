@@ -151,3 +151,8 @@ svg {
     scroll-behavior: auto !important;
   }
 }
+
+.cg-loading {
+  padding: var(--cg-space-6);
+  color: var(--cg-muted);
+}
