@@ -82,7 +82,7 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on PRs to `main`.
 - **Backend is native ESM** (`"type": "module"`, `nodenext`). Relative imports must end in `.js` even in `.ts` files. Tests use Vitest globals (not Jest).
 - **Frontend TS** uses `verbatimModuleSyntax` (use `import type`), `noUnusedLocals`/`noUnusedParameters`.
 - Prettier: `singleQuote`, `trailingComma: all`.
-- MVP scope is limited to the six user stories (US-01…US-06). Don't add credit limits, prerequisite validation or other unspecified rules. The progress grid is visual only.
+- Scope is defined by approved specs in `specs/`. The MVP is US-01…US-06; post-MVP phases need an explicit product-owner decision plus their own spec registered in `specs/README.md` (constitution v1.1.0, Principle III). Don't add credit limits, prerequisite validation or other rules no spec defines. The progress grid is visual only.
 - Conventional Commits with scope (`feat(scraper): …`, `fix(frontend): …`, `docs(us-06): …`). Use short branches off `main`.
 
 ## Spec-driven workflow
