@@ -18,6 +18,7 @@ Spec Kit.
 | US-04 | Filtros y preferencias de horario | [#8](https://github.com/MiguelAm14/course-grid/issues/8) | 2 | Done | [004-filtros-preferencias](./004-filtros-preferencias/spec.md) |
 | US-05 | Algoritmo de generación sin empalmes | [#9](https://github.com/MiguelAm14/course-grid/issues/9) | 2 | Done | [005-algoritmo-sin-empalmes](./005-algoritmo-sin-empalmes/spec.md) |
 | US-06 | Guardado de horarios favoritos | [#11](https://github.com/MiguelAm14/course-grid/issues/11) | 3 | Done | [006-horarios-favoritos](./006-horarios-favoritos/spec.md) |
+| UX-01 | Refinamiento de la experiencia de usuario (post-MVP) | Pendiente | — | Approved | [007-refinamiento-ux](./007-refinamiento-ux/spec.md) |
 
 ## Épicas
 

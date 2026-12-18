@@ -1,0 +1,84 @@
+openapi: 3.1.0
+info:
+  title: Course Grid — renombrar horario guardado (UX-01)
+  version: 1.0.0
+  description: >
+    Única operación de servidor que agrega la fase UX-01 (FR-034, FR-035).
+    El resto de endpoints de /api/saved-schedules no cambia; ver
+    specs/006-horarios-favoritos/contracts/openapi.yaml.
+servers:
+  - url: http://localhost:3000/api
+security:
+  - cookieAuth: []
+  - bearerAuth: []
+paths:
+  /saved-schedules/{id}:
+    patch:
+      summary: Cambia el nombre de un horario guardado del alumno autenticado
+      operationId: renameSavedSchedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenameScheduleRequest'
+      responses:
+        '200':
+          description: Horario con el nombre actualizado; fecha y grupos sin cambios.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedScheduleResponse'
+        '400':
+          description: >
+            El id no es un UUID, o el nombre falta, no es texto o queda vacío
+            tras recortar espacios.
+        '401':
+          description: Sin sesión válida.
+        '404':
+          description: >
+            El horario no existe o pertenece a otro alumno (no se distingue
+            entre ambos casos).
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: cg_session
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    RenameScheduleRequest:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: Se recorta; no puede quedar vacío.
+    SavedScheduleResponse:
+      description: Sin cambios respecto a US-06 (packages/shared/src/saved-schedules.ts).
+      type: object
+      required: [id, name, createdAt, sections]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        sections:
+          type: array
+          items:
+            type: object
