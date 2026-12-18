@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { barLabel, toBars } from '../lib/schedule-view';
+import { barDetail, toBars } from '../lib/schedule-view';
 import type { ViewSection } from '../lib/schedule-view';
 import './SubjectLegend.css';
 
@@ -43,7 +43,7 @@ export function SubjectLegend({
                 {active && (
                   <ul className="cg-legend__detail">
                     {sectionBars.map((bar) => (
-                      <li key={bar.key}>{barLabel(bar)}</li>
+                      <li key={bar.key}>{barDetail(bar)}</li>
                     ))}
                   </ul>
                 )}

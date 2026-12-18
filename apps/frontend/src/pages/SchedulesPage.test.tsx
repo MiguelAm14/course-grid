@@ -147,6 +147,10 @@ describe('SchedulesPage', () => {
     fireEvent.focus(screen.getByRole('button', { name: /^Cálculo, grupo A, Lunes/ }));
 
     expect(within(legend).getByText(/Lunes, 09:00 a 10:00, salón A-1/)).toBeTruthy();
+    // The panel adds only when and where; subject and group are already listed above it.
+    expect(within(legend).getByText(/Lunes, 09:00 a 10:00, salón A-1/).textContent).toBe(
+      'Lunes, 09:00 a 10:00, salón A-1',
+    );
   });
 
   it('saves with an automatic name, shows the saved state and can undo', async () => {
