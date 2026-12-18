@@ -1,156 +1,194 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { StudentDataProvider } from '../data/StudentDataProvider';
 import { ProgressPage } from './ProgressPage';
 
-const plan = {
-  code: 'a',
-  name: 'Plan A',
-  subjects: 2,
-  activeOfferings: 0,
-  lastSuccessAt: null,
-};
+const subjects = [
+  { subjectId: 's1', clave: 'MAT101', materia: 'Cálculo Diferencial', creditos: 5, approved: true },
+  { subjectId: 's2', clave: 'MAT102', materia: 'Cálculo Integral', creditos: 5, approved: false },
+  { subjectId: 's3', clave: 'MAT103', materia: 'Cálculo Vectorial', creditos: 4, approved: false },
+  { subjectId: 's4', clave: 'FIS101', materia: 'Física', creditos: null, approved: false },
+  { subjectId: 's5', clave: 'QUI101', materia: 'Química Orgánica', creditos: 4, approved: true },
+];
 
-const progress = {
-  plan: 'a',
-  subjects: [
-    {
-      subjectId: 'subject-1',
-      clave: 'MAT101',
-      materia: 'Cálculo',
-      creditos: 4,
-      approved: false,
-    },
-    {
-      subjectId: 'subject-2',
-      clave: 'FIS201',
-      materia: 'Física',
-      creditos: null,
-      approved: true,
-    },
-  ],
-};
+function stubApi(options: { subjects?: typeof subjects; fail?: (path: string) => boolean } = {}) {
+  const calls: Array<{ method: string; path: string; body: unknown }> = [];
 
-function mockFetch(approval: { subjectId: string; approved: boolean }) {
-  return vi
-    .fn()
-    .mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      json: async () => [plan],
-    })
-    .mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      json: async () => progress,
-    })
-    .mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      json: async () => approval,
-    });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: RequestInit) => {
+      const path = url.replace(/^.*\/api/, '');
+      const method = init?.method ?? 'GET';
+      const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+      calls.push({ method, path, body });
+
+      if (method === 'PUT' && options.fail?.(path)) {
+        return Promise.resolve({ ok: false, status: 500, json: async () => ({}) });
+      }
+
+      const payload = path === '/catalog/plans'
+        ? [{ code: '1', name: 'Plan', subjects: 5, activeOfferings: 0, lastSuccessAt: null }]
+        : path.startsWith('/progress/subjects') && method === 'GET'
+          ? { plan: '1', subjects: options.subjects ?? subjects }
+          : path === '/preferences' ? { selectedSubjects: [], exclusions: [], shift: 'ANY' }
+          : path === '/saved-schedules' ? []
+          : { subjectId: path.split('/')[3], approved: body?.approved };
+
+      return Promise.resolve({ ok: true, status: 200, json: async () => payload });
+    }),
+  );
+
+  return calls;
 }
 
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
+function renderPage() {
+  return render(
+    <MemoryRouter>
+      <StudentDataProvider>
+        <ProgressPage />
+      </StudentDataProvider>
+    </MemoryRouter>,
+  );
+}
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('ProgressPage', () => {
-  it('renders the subject grid with its approval state', async () => {
-    vi.stubGlobal('fetch', mockFetch({ subjectId: 'subject-1', approved: true }));
+  it('states how many subjects are approved', async () => {
+    stubApi();
+    renderPage();
 
-    render(<ProgressPage />);
-
-    expect(await screen.findByText('Cálculo')).toBeTruthy();
-    expect(screen.getByText('Física')).toBeTruthy();
-    expect(
-      (screen.getByRole('checkbox', { name: 'Cálculo' }) as HTMLInputElement)
-        .checked,
-    ).toBe(false);
-    expect(
-      (screen.getByRole('checkbox', { name: 'Física' }) as HTMLInputElement)
-        .checked,
-    ).toBe(true);
-
-    expect(screen.getByText('Cálculo').closest('li')?.className).toContain(
-      'pending',
-    );
-    expect(screen.getByText('Física').closest('li')?.className).toContain(
-      'approved',
-    );
-    expect(screen.getByText('Pendiente')).toBeTruthy();
-    expect(screen.getByText('Aprobada')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: '2 de 5 materias aprobadas' })).toBeTruthy();
   });
 
-  it('shows an empty state when the plan has no subjects', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce({
-          ok: true,
-          status: 200,
-          json: async () => [{ ...plan, subjects: 0 }],
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          status: 200,
-          json: async () => ({ plan: 'a', subjects: [] }),
-        }),
-    );
+  it('shows approved credits over the total, counting null credits as 0', async () => {
+    stubApi();
+    renderPage();
 
-    render(<ProgressPage />);
-
-    expect(
-      await screen.findByText('Este plan no tiene materias registradas.'),
-    ).toBeTruthy();
+    expect(await screen.findByText('9')).toBeTruthy();
+    expect(screen.getByText(/de 18 créditos/)).toBeTruthy();
+    const bar = screen.getByRole('progressbar', { name: 'Créditos aprobados' });
+    expect(bar.getAttribute('aria-valuenow')).toBe('9');
+    expect(bar.getAttribute('aria-valuemax')).toBe('18');
   });
 
-  it('marks a subject optimistically and persists the change', async () => {
-    const fetchMock = mockFetch({ subjectId: 'subject-1', approved: true });
-    vi.stubGlobal('fetch', fetchMock);
+  it('filters with the segmented control and shows the counts', async () => {
+    stubApi();
+    renderPage();
 
-    render(<ProgressPage />);
+    expect(await screen.findByRole('radio', { name: 'Todas 5' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Pendientes 3' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Aprobadas 2' })).toBeTruthy();
 
-    const checkbox = (await screen.findByRole('checkbox', {
-      name: 'Cálculo',
-    })) as HTMLInputElement;
+    fireEvent.click(screen.getByRole('radio', { name: 'Pendientes 3' }));
+    expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+    expect(screen.queryByRole('checkbox', { name: 'Cálculo Diferencial' })).toBeNull();
 
-    fireEvent.click(checkbox);
+    fireEvent.click(screen.getByRole('radio', { name: 'Aprobadas 2' }));
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+  });
 
-    expect(checkbox.checked).toBe(true);
+  it('filters by text on name or key, ignoring accents', async () => {
+    stubApi();
+    renderPage();
+
+    const input = await screen.findByRole('searchbox', { name: 'Filtrar por nombre o clave' });
+    fireEvent.change(input, { target: { value: 'quimica' } });
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+
+    fireEvent.change(input, { target: { value: 'fis1' } });
+    expect(screen.getByRole('checkbox', { name: 'Física' })).toBeTruthy();
+
+    fireEvent.change(input, { target: { value: 'zzz' } });
+    expect(screen.getByText(/No encontramos materias/)).toBeTruthy();
+  });
+
+  it('marks one subject and saves it', async () => {
+    const calls = stubApi();
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Cálculo Integral' }));
 
     await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith(
-        'http://localhost:3000/api/progress/subjects/subject-1/approval',
-        expect.objectContaining({
-          method: 'PUT',
-          body: JSON.stringify({ approved: true }),
-        }),
-      ),
+      expect(calls).toContainEqual({
+        method: 'PUT',
+        path: '/progress/subjects/s2/approval',
+        body: { approved: true },
+      }),
     );
+    expect(await screen.findByText('Cambios guardados')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '3 de 5 materias aprobadas' })).toBeTruthy();
   });
 
-  it('unmarks a subject with approved=false', async () => {
-    const fetchMock = mockFetch({ subjectId: 'subject-2', approved: false });
-    vi.stubGlobal('fetch', fetchMock);
+  it('labels approved subjects with text and an icon, not only colour', async () => {
+    stubApi();
+    renderPage();
 
-    render(<ProgressPage />);
+    const tile = (await screen.findByRole('checkbox', { name: 'Cálculo Diferencial' })).closest('label') as HTMLElement;
 
-    const checkbox = (await screen.findByRole('checkbox', {
-      name: 'Física',
-    })) as HTMLInputElement;
+    expect(within(tile).getByText('Aprobada')).toBeTruthy();
+    expect(tile.querySelector('svg')).toBeTruthy();
+  });
 
-    fireEvent.click(checkbox);
+  it('marks all the visible pending subjects in one go', async () => {
+    const calls = stubApi();
+    renderPage();
 
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith(
-        'http://localhost:3000/api/progress/subjects/subject-2/approval',
-        expect.objectContaining({
-          method: 'PUT',
-          body: JSON.stringify({ approved: false }),
-        }),
-      ),
-    );
+    fireEvent.change(await screen.findByRole('searchbox', { name: 'Filtrar por nombre o clave' }), {
+      target: { value: 'calculo' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar las 2 como aprobadas' }));
+
+    await waitFor(() => {
+      const puts = calls.filter((call) => call.method === 'PUT');
+      expect(puts.map((call) => call.path).sort()).toEqual([
+        '/progress/subjects/s2/approval',
+        '/progress/subjects/s3/approval',
+      ]);
+      expect(puts.every((call) => (call.body as { approved: boolean }).approved)).toBe(true);
+    });
+    expect(await screen.findByText('Cambios guardados')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '4 de 5 materias aprobadas' })).toBeTruthy();
+  });
+
+  it('offers the batch action only while filtering by text', async () => {
+    stubApi();
+    renderPage();
+
+    await screen.findByRole('searchbox', { name: 'Filtrar por nombre o clave' });
+    expect(screen.queryByRole('button', { name: /Marcar las/ })).toBeNull();
+  });
+
+  it('undoes the ones that failed and says which', async () => {
+    stubApi({ fail: (path) => path.includes('/s3/') });
+    renderPage();
+
+    fireEvent.change(await screen.findByRole('searchbox', { name: 'Filtrar por nombre o clave' }), {
+      target: { value: 'calculo' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar las 2 como aprobadas' }));
+
+    expect(await screen.findByText(/No se guardó: Cálculo Vectorial/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '3 de 5 materias aprobadas' })).toBeTruthy();
+    expect((screen.getByRole('checkbox', { name: 'Cálculo Vectorial' }) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole('checkbox', { name: 'Cálculo Integral' }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('undoes a single change that could not be saved', async () => {
+    stubApi({ fail: () => true });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Física' }));
+
+    expect(await screen.findByText(/No se guardó: Física/)).toBeTruthy();
+    expect((screen.getByRole('checkbox', { name: 'Física' }) as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('explains when the plan has no subjects', async () => {
+    stubApi({ subjects: [] });
+    renderPage();
+
+    expect(await screen.findByText(/no tiene materias registradas/)).toBeTruthy();
   });
 });
