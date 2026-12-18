@@ -4,10 +4,28 @@ import { WeekCalendar } from '../components/WeekCalendar';
 import { useStudentData } from '../data/student-data-context';
 import { computeFlowSteps, hasViewedSchedules } from '../lib/flow-steps';
 import type { FlowStepId } from '../lib/flow-steps';
+import { formatFreeTime, toFacts } from '../lib/schedule-view';
 import { useSubjectColors } from '../lib/subject-colors';
+import { BookmarkIcon } from '../components/Button';
 import './HomePage.css';
 
 const dateFormat = new Intl.DateTimeFormat('es-MX', { dateStyle: 'long' });
+const dayFormat = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long' });
+
+function offerText(lastSuccessAt: string | null | undefined): string {
+  if (!lastSuccessAt) {
+    return 'Todavía no hay una actualización de la oferta del portal.';
+  }
+
+  const date = new Date(lastSuccessAt);
+
+  if (date.toDateString() === new Date().toDateString()) {
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    return `Oferta del portal actualizada hoy a las ${date.getHours()}:${minutes}.`;
+  }
+
+  return `Oferta del portal actualizada el ${dateFormat.format(date)}.`;
+}
 
 const STEP_TEXT: Record<
   FlowStepId,
@@ -106,42 +124,41 @@ export function HomePage() {
         : 'Aún no guardas ningún horario.',
   };
 
-  const offer = plan?.lastSuccessAt
-    ? `Oferta del portal actualizada el ${dateFormat.format(new Date(plan.lastSuccessAt))}.`
-    : 'Todavía no hay una actualización de la oferta del portal.';
+  const offer = offerText(plan?.lastSuccessAt);
+  const inactiveCount = (saved ?? []).filter((schedule) =>
+    schedule.sections.some((section) => !section.isActive),
+  ).length;
+  const summary = allDone && latest !== null;
+  const latestFacts = latest ? toFacts(latest.sections) : null;
+  const latestFree = latestFacts ? formatFreeTime(latestFacts.freeMinutesWeekly) : '';
 
   return (
     <div className="cg-home">
-      <section aria-labelledby="home-title" className="cg-home__main">
-        <h1 id="home-title">Tu próximo semestre</h1>
-        <p className="cg-home__lead">
-          Sigue los pasos en orden. Puedes volver a cualquiera cuando cambie algo.
-        </p>
-
-        {hasInactiveSaved && (
-          <p role="alert" className="cg-home__alert">
-            La oferta del portal cambió y algún grupo de tus horarios guardados ya no está.{' '}
-            <Link to="/saved-schedules">Revisar mis guardados</Link>
+      {hasInactiveSaved && (
+        <div role="alert" className="cg-home__alert">
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+            <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            <path d="M10 6v5M10 13.5v.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+          <p>
+            <strong>La oferta del portal cambió.</strong>{' '}
+            {inactiveCount === 1
+              ? '1 de tus horarios guardados tiene un grupo que ya no existe.'
+              : `${inactiveCount} de tus horarios guardados tienen un grupo que ya no existe.`}
           </p>
-        )}
+          <Link to="/saved-schedules" className="cg-button cg-button--secondary">
+            Revisar guardados
+          </Link>
+        </div>
+      )}
 
-        {allDone && latest && (
-          <section className="cg-home__summary" aria-labelledby="summary-title">
-            <div>
-              <h2 id="summary-title">Todo listo para tu próximo semestre</h2>
-              <p>Tu último horario guardado: {latest.name}.</p>
-              <Link to="/saved-schedules" className="cg-button cg-button--secondary">
-                Ver mis guardados
-              </Link>
-            </div>
-            <WeekCalendar
-              sections={latest.sections}
-              colors={colors}
-              variant="mini"
-              label={`Horario ${latest.name}`}
-            />
-          </section>
-        )}
+      <section aria-labelledby="home-title" className="cg-home__main">
+        <h1 id="home-title">{summary ? 'Todo listo para tu próximo semestre' : 'Tu próximo semestre'}</h1>
+        <p className="cg-home__lead">
+          {summary
+            ? 'Puedes regresar a cualquier paso si algo cambia.'
+            : 'Sigue los pasos en orden. Puedes volver a cualquiera cuando cambie algo.'}
+        </p>
 
         <ol className="cg-steps">
           {steps.map((step, index) => {
@@ -180,19 +197,52 @@ export function HomePage() {
         <p className="cg-home__offer">{offer}</p>
       </section>
 
-      {selected.length > 0 && (
-        <aside aria-labelledby="selection-title" className="cg-home__aside">
-          <h2 id="selection-title">Tus materias</h2>
-          <ul>
-            {selected.map((subject) => (
-              <li key={subject.subjectId} className={`cg-hl-${selectionColors[subject.subjectId] ?? 0}`}>
-                <span className="cg-swatch" aria-hidden="true" />
-                {subject.materia}
-              </li>
-            ))}
-          </ul>
-          <Link to="/preferences">Editar materias</Link>
+      {summary && latest ? (
+        <aside aria-labelledby="latest-title" className="cg-home__aside">
+          <h2 id="latest-title">Último horario guardado</h2>
+          <WeekCalendar
+            sections={latest.sections}
+            colors={colors}
+            variant="mini"
+            label={`Horario ${latest.name}`}
+          />
+          <p className="cg-home__latest-name">
+            <span className="cg-home__bookmark">
+              <BookmarkIcon filled />
+            </span>
+            {latest.name}
+          </p>
+          <p className="cg-home__latest-meta">
+            {latestFree.charAt(0).toUpperCase() + latestFree.slice(1)}. Guardado el{' '}
+            {dayFormat.format(new Date(latest.createdAt))}.
+          </p>
+          <div className="cg-home__latest-actions">
+            <Link
+              to={`/schedules?saved=${encodeURIComponent(latest.id)}`}
+              className="cg-button cg-button--secondary"
+            >
+              Ver horario
+            </Link>
+            <Link to="/saved-schedules" className="cg-button cg-button--secondary">
+              Ver guardados
+            </Link>
+          </div>
         </aside>
+      ) : (
+        selected.length > 0 && (
+          <aside aria-labelledby="selection-title" className="cg-home__aside">
+            <h2 id="selection-title">Tus materias</h2>
+            <ul>
+              {selected.map((subject) => (
+                <li key={subject.subjectId} className={`cg-hl-${selectionColors[subject.subjectId] ?? 0}`}>
+                  <span className="cg-swatch" aria-hidden="true" />
+                  {subject.materia}
+                </li>
+              ))}
+            </ul>
+            <Link to="/preferences">Editar materias</Link>
+          </aside>
+        )
       )}
     </div>
   );

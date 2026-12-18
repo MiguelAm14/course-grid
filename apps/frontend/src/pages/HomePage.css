@@ -12,8 +12,9 @@
 }
 
 .cg-home h1 {
-  font-size: var(--cg-text-3xl);
+  font-size: 2.5rem;
   line-height: 1.1;
+  font-weight: 800;
   letter-spacing: -0.025em;
 }
 
@@ -23,37 +24,30 @@
 }
 
 .cg-home__alert {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--cg-space-3);
   padding: var(--cg-space-3) var(--cg-space-4);
+  border: 1px solid var(--cg-warn);
   border-radius: var(--cg-radius-md);
   background: var(--cg-warn-soft);
   color: var(--cg-warn);
-  font-weight: 600;
 }
 
-.cg-home__alert a {
+.cg-home__alert svg {
+  flex: none;
+}
+
+.cg-home__alert p {
+  flex: 1 1 auto;
+}
+
+.cg-home__alert .cg-button {
+  flex: none;
+  border-color: currentColor;
   color: inherit;
-  text-underline-offset: 3px;
-}
-
-.cg-home__summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 14rem);
-  align-items: center;
-  gap: var(--cg-space-5);
-  padding: var(--cg-space-5);
-  border: 1px solid var(--cg-border);
-  border-left: 6px solid var(--cg-saved);
-  border-radius: var(--cg-radius-md);
-}
-
-.cg-home__summary h2 {
-  font-size: var(--cg-text-xl);
-  margin-bottom: var(--cg-space-2);
-}
-
-.cg-home__summary p {
-  margin-bottom: var(--cg-space-3);
-  color: var(--cg-muted);
+  text-decoration: none;
 }
 
 .cg-steps {
@@ -153,13 +147,43 @@
   gap: var(--cg-space-3);
 }
 
-.cg-home__aside a {
+.cg-home__aside > a {
   font-size: var(--cg-text-sm);
   font-weight: 700;
 }
 
+.cg-home__latest-name {
+  display: flex;
+  align-items: center;
+  gap: var(--cg-space-2);
+  font-size: var(--cg-text-lg);
+  font-weight: 700;
+}
+
+.cg-home__bookmark {
+  display: inline-flex;
+  color: var(--cg-saved);
+}
+
+.cg-home__latest-meta {
+  color: var(--cg-muted);
+  font-size: var(--cg-text-sm);
+}
+
+.cg-home__latest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cg-space-2);
+}
+
 .cg-home a.cg-button {
   text-decoration: none;
+}
+
+.cg-steps .cg-button--primary {
+  min-height: 3rem;
+  padding: 0 var(--cg-space-5);
+  font-size: var(--cg-text-md);
 }
 
 @media (max-width: 899px) {
@@ -170,7 +194,7 @@
 
 @media (max-width: 639px) {
   .cg-home h1 {
-    font-size: var(--cg-text-2xl);
+    font-size: 1.875rem;
   }
 
   .cg-home__summary {

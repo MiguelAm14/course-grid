@@ -96,7 +96,9 @@ describe('HomePage', () => {
     renderHome();
 
     expect(await screen.findByRole('heading', { name: 'Todo listo para tu próximo semestre' })).toBeTruthy();
-    expect(screen.getByText(/Sales a las 14:00/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Último horario guardado' })).toBeTruthy();
+    expect(screen.getByText('Sales a las 14:00')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ver horario' }).getAttribute('href')).toBe('/schedules?saved=h1');
     expect(screen.getByRole('img', { name: /Horario Sales a las 14:00/ })).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -107,8 +109,8 @@ describe('HomePage', () => {
 
     const alert = await screen.findByRole('alert');
 
-    expect(alert.textContent).toContain('ya no está');
-    expect(within(alert).getByRole('link').getAttribute('href')).toBe('/saved-schedules');
+    expect(alert.textContent).toContain('1 de tus horarios guardados tiene un grupo que ya no existe');
+    expect(within(alert).getByRole('link', { name: 'Revisar guardados' }).getAttribute('href')).toBe('/saved-schedules');
   });
 
   it('shows when the portal offer was last updated', async () => {
