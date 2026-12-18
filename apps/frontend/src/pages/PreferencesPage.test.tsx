@@ -96,7 +96,7 @@ describe('PreferencesPage', () => {
 
     expect(calls).toContain('PUT /preferences/subjects/s1');
     expect(await screen.findByText('Cambios guardados')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Tu selección (1)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Quitar Cálculo' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Agregar Cálculo' })).toBeNull();
   });
 
@@ -104,7 +104,7 @@ describe('PreferencesPage', () => {
     const calls = stubApi();
     renderPage();
 
-    const input = await screen.findByRole('combobox');
+    const input = await screen.findByRole('combobox', { name: 'Agregar materia' });
     fireEvent.change(input, { target: { value: 'algebra' } });
     expect(screen.queryByRole('option')).toBeNull();
     expect(screen.getAllByRole('status').some((s) => s.textContent?.includes('1 aprobada oculta'))).toBe(true);
@@ -122,7 +122,8 @@ describe('PreferencesPage', () => {
     const item = (await screen.findByText('Cálculo', { selector: 'p' })).closest('li') as HTMLElement;
 
     expect(item.className).toMatch(/cg-hl-\d/);
-    expect(within(item).getByText('Profesores: 2 de 2')).toBeTruthy();
+    expect(within(item).getByRole('button', { name: 'Elegir profesores' })).toBeTruthy();
+    expect(within(item).getByText('MAT101, 4 créditos')).toBeTruthy();
   });
 
   it('excludes and re-includes a professor', async () => {
@@ -133,12 +134,15 @@ describe('PreferencesPage', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText(/Desmarca a los profesores que no quieres/)).toBeTruthy();
+    expect(screen.getByText('Profesores: 2 de 2')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Beto' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Beto/ }));
     await waitFor(() => expect(calls).toContain('PUT /preferences/subjects/s1/exclusions/p2'));
     expect(screen.getByText('Profesores: 1 de 2')).toBeTruthy();
+    expect(screen.getByText('Excluido')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Beto' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Beto/ }));
     await waitFor(() => expect(calls).toContain('DELETE /preferences/subjects/s1/exclusions/p2'));
     expect(screen.getByText('Profesores: 2 de 2')).toBeTruthy();
   });
@@ -160,7 +164,7 @@ describe('PreferencesPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Quitar Cálculo' }));
 
     expect(calls).toContain('DELETE /preferences/subjects/s1');
-    expect(screen.getByRole('heading', { name: 'Tu selección (0)' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Quitar Cálculo' })).toBeNull();
   });
 
   it('undoes a change that could not be saved and explains it', async () => {
@@ -170,7 +174,7 @@ describe('PreferencesPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Agregar Cálculo' }));
 
     expect(await screen.findByText(/No se guardó «Cálculo»/)).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Tu selección (0)' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Quitar Cálculo' })).toBeNull();
   });
 
   it('goes to the schedules with «Ver horarios», enabled only with a selection', async () => {
