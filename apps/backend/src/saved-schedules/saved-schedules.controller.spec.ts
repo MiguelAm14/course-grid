@@ -34,6 +34,7 @@ describe('SavedSchedulesController', () => {
     save: vi.fn(),
     list: vi.fn(),
     remove: vi.fn(),
+    rename: vi.fn(),
   };
 
   let controller: SavedSchedulesController;
@@ -98,6 +99,27 @@ describe('SavedSchedulesController', () => {
         SavedSchedulesController.prototype.remove,
       ),
     ).toBe(204);
+  });
+
+  it('renames a schedule for the authenticated user', async () => {
+    savedSchedules.rename.mockResolvedValue({ ...response, name: 'Mañanas' });
+
+    await expect(
+      controller.rename(SCHEDULE_ID, { name: 'Mañanas' }, user),
+    ).resolves.toEqual({ ...response, name: 'Mañanas' });
+    expect(savedSchedules.rename).toHaveBeenCalledWith(
+      'user-1',
+      SCHEDULE_ID,
+      'Mañanas',
+    );
+  });
+
+  it('propagates the errors of rename', async () => {
+    savedSchedules.rename.mockRejectedValue(new NotFoundException());
+
+    await expect(
+      controller.rename(SCHEDULE_ID, { name: 'Nuevo' }, user),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('propagates NotFoundException and ConflictException', async () => {

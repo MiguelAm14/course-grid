@@ -230,6 +230,10 @@ references (no text snapshot).
   no `signature` column or migration was added.
 - The `userId` always comes from the JWT; deleting another user's schedule returns
   `404` and leaves it intact.
+- `SavedSchedule.name` can be edited by its owner with `PATCH /api/saved-schedules/:id`
+  (trimmed, never empty). Only the name changes, never `createdAt` or the items. A
+  foreign or unknown id returns the same `404` as deleting. No schema change and no
+  migration (UX-01, US6).
 
 ### Session revocation
 
