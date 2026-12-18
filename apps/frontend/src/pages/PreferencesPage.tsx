@@ -1,41 +1,36 @@
-import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type {
-  CatalogPlanSummary,
-  PreferencesResponse,
   ProfessorRef,
   SelectedSubject,
-  SelectionResponse,
   Shift,
-  ShiftPayload,
   SubjectExclusions,
   SubjectSearchResponse,
   SubjectSearchResult,
 } from '@course-grid/shared';
+import { BottomActionBar } from '../components/BottomActionBar';
+import { Button } from '../components/Button';
+import { ProfessorPicker } from '../components/ProfessorPicker';
+import { SaveStatus } from '../components/SaveStatus';
+import type { SaveState } from '../components/SaveStatus';
+import { SegmentedControl } from '../components/SegmentedControl';
+import { SubjectCombobox } from '../components/SubjectCombobox';
+import { useStudentData } from '../data/student-data-context';
 import { apiFetch } from '../lib/api';
-import { pickDefaultPlan } from '../lib/plans';
+import { pendingSuggestions } from '../lib/subject-search';
+import { useSubjectColors } from '../lib/subject-colors';
+import './PreferencesPage.css';
 
 const SHIFT_OPTIONS: { value: Shift; label: string }[] = [
-  { value: 'ANY', label: 'Sin preferencia' },
-  { value: 'MORNING', label: 'Solo mañana' },
-  { value: 'AFTERNOON', label: 'Solo tarde' },
+  { value: 'ANY', label: 'Cualquiera' },
+  { value: 'MORNING', label: 'Mañana' },
+  { value: 'AFTERNOON', label: 'Tarde' },
 ];
+
+const SUGGESTION_LIMIT = 8;
 
 function byClave(a: { clave: string }, b: { clave: string }): number {
   return a.clave.localeCompare(b.clave);
-}
-
-function mergeCatalog(
-  current: SubjectSearchResult[],
-  incoming: SubjectSearchResult[],
-): SubjectSearchResult[] {
-  const byId = new Map(current.map((subject) => [subject.subjectId, subject]));
-
-  for (const subject of incoming) {
-    byId.set(subject.subjectId, subject);
-  }
-
-  return [...byId.values()].sort(byClave);
 }
 
 function updateExclusions(
@@ -44,18 +39,12 @@ function updateExclusions(
   professor: ProfessorRef,
   excluded: boolean,
 ): SubjectExclusions[] {
-  const group = current.find((entry) => entry.subjectId === subjectId) ?? {
-    subjectId,
-    profesores: [],
-  };
-  const profesores = excluded
-    ? [...group.profesores, professor]
-    : group.profesores.filter(
-        (entry) => entry.professorId !== professor.professorId,
-      );
-  const others = current
-    .filter((entry) => entry.subjectId !== subjectId)
-    .map((entry) => ({ ...entry, profesores: [...entry.profesores] }));
+  const group = current.find((entry) => entry.subjectId === subjectId);
+  const others = current.filter((entry) => entry.subjectId !== subjectId);
+  const kept = (group?.profesores ?? []).filter(
+    (entry) => entry.professorId !== professor.professorId,
+  );
+  const profesores = excluded ? [...kept, professor] : kept;
 
   if (profesores.length === 0) {
     return others;
@@ -65,118 +54,111 @@ function updateExclusions(
     ...others,
     {
       subjectId,
-      profesores: [...profesores].sort((a, b) =>
-        a.nombre.localeCompare(b.nombre),
-      ),
+      profesores: profesores.sort((a, b) => a.nombre.localeCompare(b.nombre)),
     },
   ];
 }
 
-/** Cart and subject search for the next semester. */
+/** Materias: pick subjects, allowed professors and shift; saved as you go. */
 export function PreferencesPage() {
-  const [plan, setPlan] = useState<CatalogPlanSummary | null>(null);
-  const [selected, setSelected] = useState<SelectedSubject[]>([]);
-  const [catalog, setCatalog] = useState<SubjectSearchResult[]>([]);
-  const [exclusions, setExclusions] = useState<SubjectExclusions[]>([]);
-  const [shift, setShift] = useState<Shift>('ANY');
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<SubjectSearchResult[]>([]);
-  const [selectedResultId, setSelectedResultId] = useState('');
-  const [searched, setSearched] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [searching, setSearching] = useState(false);
-  const [savingId, setSavingId] = useState<string | null>(null);
-  const [savingExclusionKey, setSavingExclusionKey] = useState<string | null>(
-    null,
-  );
-  const [savingShift, setSavingShift] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const { plan, progress, preferences, loading, errors, setPreferences } =
+    useStudentData();
+  const [catalog, setCatalog] = useState<SubjectSearchResult[] | null>(null);
+  const [catalogError, setCatalogError] = useState(false);
+  const [save, setSave] = useState<{ state: SaveState; message: string | null }>({
+    state: 'idle',
+    message: null,
+  });
+  const pendingSaves = useRef(0);
+  const planCode = plan?.code ?? null;
 
   useEffect(() => {
-    let active = true;
-
-    async function load() {
-      try {
-        const plans = await apiFetch<CatalogPlanSummary[]>('/catalog/plans');
-        const firstPlan = pickDefaultPlan(plans);
-
-        if (!active) {
-          return;
-        }
-
-        const [preferences, catalogResponse] = await Promise.all([
-          apiFetch<PreferencesResponse>('/preferences'),
-          firstPlan
-            ? apiFetch<SubjectSearchResponse>(
-                `/catalog/subjects?plan=${encodeURIComponent(firstPlan.code)}`,
-              )
-            : Promise.resolve(null),
-        ]);
-
-        if (!active) {
-          return;
-        }
-
-        setPlan(firstPlan);
-        setSelected([...preferences.selectedSubjects]);
-        setExclusions(
-          preferences.exclusions.map((entry) => ({
-            subjectId: entry.subjectId,
-            profesores: [...entry.profesores],
-          })),
-        );
-        setShift(preferences.shift);
-        setCatalog(catalogResponse?.subjects ?? []);
-      } catch {
-        if (active) {
-          setError('No pudimos cargar tus preferencias. Inténtalo de nuevo.');
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
+    if (planCode === null) {
+      return;
     }
 
-    void load();
+    let active = true;
+
+    apiFetch<SubjectSearchResponse>(
+      `/catalog/subjects?plan=${encodeURIComponent(planCode)}`,
+    )
+      .then((response) => {
+        if (active) {
+          setCatalog(response.subjects);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setCatalogError(true);
+        }
+      });
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [planCode]);
 
-  async function search(event: FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault();
+  const selected = useMemo(
+    () => preferences?.selectedSubjects ?? [],
+    [preferences],
+  );
+  const exclusions = useMemo(() => preferences?.exclusions ?? [], [preferences]);
+  const shift = preferences?.shift ?? 'ANY';
+  const colors = useSubjectColors(selected);
 
-    if (!plan) {
+  const approvedIds = useMemo(
+    () =>
+      new Set(
+        (progress ?? [])
+          .filter((subject) => subject.approved)
+          .map((subject) => subject.subjectId),
+      ),
+    [progress],
+  );
+  const selectedIds = useMemo(
+    () => new Set(selected.map((subject) => subject.subjectId)),
+    [selected],
+  );
+  const suggestions = useMemo(
+    () =>
+      catalog
+        ? pendingSuggestions(catalog, approvedIds, selectedIds).slice(0, SUGGESTION_LIMIT)
+        : [],
+    [catalog, approvedIds, selectedIds],
+  );
+
+  /** Applies a change at once, saves it and undoes it with `revert` on failure. */
+  const persist = useCallback(
+    async (
+      request: () => Promise<unknown>,
+      revert: () => void,
+      failure: string,
+    ): Promise<void> => {
+      pendingSaves.current += 1;
+      setSave({ state: 'saving', message: null });
+
+      try {
+        await request();
+        pendingSaves.current -= 1;
+
+        if (pendingSaves.current === 0) {
+          setSave({ state: 'saved', message: null });
+        }
+      } catch {
+        pendingSaves.current -= 1;
+        revert();
+        setSave({ state: 'error', message: failure });
+      }
+    },
+    [],
+  );
+
+  function add(subject: SubjectSearchResult): void {
+    if (selectedIds.has(subject.subjectId)) {
       return;
     }
 
-    const text = query.trim();
-    setSearching(true);
-    setSearched(true);
-    setError(null);
-
-    try {
-      const response = await apiFetch<SubjectSearchResponse>(
-        `/catalog/subjects?plan=${encodeURIComponent(plan.code)}&q=${encodeURIComponent(text)}`,
-      );
-      setResults(response.subjects);
-      setSelectedResultId('');
-      setCatalog((current) => mergeCatalog(current, response.subjects));
-    } catch {
-      setError('No pudimos buscar materias. Inténtalo de nuevo.');
-    } finally {
-      setSearching(false);
-    }
-  }
-
-  async function add(subject: SubjectSearchResult): Promise<void> {
-    if (selected.some((item) => item.subjectId === subject.subjectId)) {
-      return;
-    }
-
-    const previous = selected;
     const draft: SelectedSubject = {
       subjectId: subject.subjectId,
       clave: subject.clave,
@@ -184,254 +166,208 @@ export function PreferencesPage() {
       creditos: subject.creditos,
     };
 
-    setSelected([...selected, draft].sort(byClave));
-    setSavingId(subject.subjectId);
-    setError(null);
-
-    try {
-      await apiFetch<SelectionResponse>(
-        `/preferences/subjects/${subject.subjectId}`,
-        { method: 'PUT' },
-      );
-    } catch {
-      setSelected(previous);
-      setError('No pudimos agregar la materia. Inténtalo de nuevo.');
-    } finally {
-      setSavingId(null);
-    }
-  }
-
-  const selectedResult =
-    results.find((subject) => subject.subjectId === selectedResultId) ?? null;
-
-  async function addSelected(): Promise<void> {
-    if (!selectedResult) {
-      return;
-    }
-
-    await add(selectedResult);
-    setSelectedResultId('');
-  }
-
-  async function remove(subject: SelectedSubject): Promise<void> {
-    const previous = selected;
-
-    setSelected(
-      selected.filter((item) => item.subjectId !== subject.subjectId),
-    );
-    setSavingId(subject.subjectId);
-    setError(null);
-
-    try {
-      await apiFetch<void>(`/preferences/subjects/${subject.subjectId}`, {
-        method: 'DELETE',
-      });
-    } catch {
-      setSelected(previous);
-      setError('No pudimos quitar la materia. Inténtalo de nuevo.');
-    } finally {
-      setSavingId(null);
-    }
-  }
-
-  function professorsFor(subjectId: string): ProfessorRef[] {
-    const fromCatalog =
-      catalog.find((subject) => subject.subjectId === subjectId)?.profesores ??
-      [];
-    const fromExclusions =
-      exclusions.find((entry) => entry.subjectId === subjectId)?.profesores ??
-      [];
-    const merged = new Map<string, ProfessorRef>();
-
-    for (const professor of [...fromCatalog, ...fromExclusions]) {
-      merged.set(professor.professorId, professor);
-    }
-
-    return [...merged.values()].sort((a, b) =>
-      a.nombre.localeCompare(b.nombre),
+    setPreferences((current) => ({
+      ...current,
+      selectedSubjects: [...current.selectedSubjects, draft].sort(byClave),
+    }));
+    void persist(
+      () => apiFetch(`/preferences/subjects/${subject.subjectId}`, { method: 'PUT' }),
+      () =>
+        setPreferences((current) => ({
+          ...current,
+          selectedSubjects: current.selectedSubjects.filter(
+            (item) => item.subjectId !== subject.subjectId,
+          ),
+        })),
+      `No se guardó «${subject.materia}». Inténtalo de nuevo.`,
     );
   }
 
-  function isExcluded(subjectId: string, professorId: string): boolean {
-    return exclusions.some(
-      (entry) =>
-        entry.subjectId === subjectId &&
-        entry.profesores.some(
-          (professor) => professor.professorId === professorId,
-        ),
+  function remove(subject: SelectedSubject): void {
+    setPreferences((current) => ({
+      ...current,
+      selectedSubjects: current.selectedSubjects.filter(
+        (item) => item.subjectId !== subject.subjectId,
+      ),
+    }));
+    void persist(
+      () => apiFetch(`/preferences/subjects/${subject.subjectId}`, { method: 'DELETE' }),
+      () =>
+        setPreferences((current) => ({
+          ...current,
+          selectedSubjects: [...current.selectedSubjects, subject].sort(byClave),
+        })),
+      `No se quitó «${subject.materia}». Inténtalo de nuevo.`,
     );
   }
 
-  async function toggleExclusion(
-    subjectId: string,
+  function toggleProfessor(
+    subject: SelectedSubject,
     professor: ProfessorRef,
     excluded: boolean,
-  ): Promise<void> {
-    const previous = exclusions;
+  ): void {
+    const apply = (value: boolean) =>
+      setPreferences((current) => ({
+        ...current,
+        exclusions: updateExclusions(current.exclusions, subject.subjectId, professor, value),
+      }));
 
-    setExclusions(updateExclusions(exclusions, subjectId, professor, !excluded));
-    setSavingExclusionKey(`${subjectId}:${professor.professorId}`);
-    setError(null);
-
-    try {
-      await apiFetch<void>(
-        `/preferences/subjects/${subjectId}/exclusions/${professor.professorId}`,
-        { method: excluded ? 'DELETE' : 'PUT' },
-      );
-    } catch {
-      setExclusions(previous);
-      setError('No pudimos actualizar la exclusión. Inténtalo de nuevo.');
-    } finally {
-      setSavingExclusionKey(null);
-    }
+    apply(excluded);
+    void persist(
+      () =>
+        apiFetch(
+          `/preferences/subjects/${subject.subjectId}/exclusions/${professor.professorId}`,
+          { method: excluded ? 'PUT' : 'DELETE' },
+        ),
+      () => apply(!excluded),
+      `No se guardó el cambio de profesores de «${subject.materia}». Inténtalo de nuevo.`,
+    );
   }
 
-  async function changeShift(next: Shift): Promise<void> {
+  function changeShift(next: Shift): void {
     if (next === shift) {
       return;
     }
 
     const previous = shift;
-    setShift(next);
-    setSavingShift(true);
-    setError(null);
-
-    try {
-      await apiFetch<ShiftPayload>('/preferences/shift', {
-        method: 'PUT',
-        body: JSON.stringify({ shift: next }),
-      });
-    } catch {
-      setShift(previous);
-      setError('No pudimos guardar el turno. Inténtalo de nuevo.');
-    } finally {
-      setSavingShift(false);
-    }
-  }
-
-  if (loading) {
-    return (
-      <div className="preferences">
-        <p className="loading">Cargando…</p>
-      </div>
+    setPreferences((current) => ({ ...current, shift: next }));
+    void persist(
+      () =>
+        apiFetch('/preferences/shift', {
+          method: 'PUT',
+          body: JSON.stringify({ shift: next }),
+        }),
+      () => setPreferences((current) => ({ ...current, shift: previous })),
+      'No se guardó el turno. Inténtalo de nuevo.',
     );
   }
 
+  function professorsFor(subjectId: string): ProfessorRef[] {
+    const merged = new Map<string, ProfessorRef>();
+    const fromCatalog =
+      catalog?.find((subject) => subject.subjectId === subjectId)?.profesores ?? [];
+    const fromExclusions =
+      exclusions.find((entry) => entry.subjectId === subjectId)?.profesores ?? [];
+
+    for (const professor of [...fromCatalog, ...fromExclusions]) {
+      merged.set(professor.professorId, professor);
+    }
+
+    return [...merged.values()].sort((a, b) => a.nombre.localeCompare(b.nombre));
+  }
+
+  const waiting =
+    loading.plan || loading.preferences || (planCode !== null && catalog === null && !catalogError);
+
+  if (waiting) {
+    return <p className="cg-loading">Cargando…</p>;
+  }
+
+  const loadError =
+    errors.preferences ??
+    errors.plan ??
+    (catalogError ? 'No pudimos cargar las materias del plan. Recarga la página.' : null);
+
   return (
-    <div className="preferences">
-      <h1>Preferencias</h1>
+    <div className="cg-materias">
+      <header className="cg-materias__header">
+        <div>
+          <h1>Materias</h1>
+          {plan && <p className="cg-materias__plan">{plan.name ?? plan.code}</p>}
+        </div>
+        <SaveStatus status={save.state} errorMessage={save.message} />
+      </header>
 
-      {plan && <p className="plan-name">{plan.name ?? plan.code}</p>}
-
-      {error && (
-        <p role="alert" className="error-banner">
-          {error}
+      {loadError && (
+        <p role="alert" className="cg-materias__error">
+          {loadError}
         </p>
       )}
 
-      <section aria-labelledby="search-title">
-        <h2 id="search-title">Buscar materias</h2>
-
-        {!plan ? (
-          <p>No hay planes disponibles.</p>
-        ) : (
-          <form className="search-form" onSubmit={(event) => void search(event)}>
-            <label htmlFor="subject-search">Buscar materia</label>
-            <input
-              id="subject-search"
-              type="search"
-              value={query}
-              placeholder="Clave o nombre"
-              onChange={(event) => setQuery(event.target.value)}
+      {plan === null ? (
+        <p>No hay planes disponibles.</p>
+      ) : (
+        catalog && (
+          <section className="cg-materias__search" aria-label="Agregar materias">
+            <SubjectCombobox
+              catalog={catalog}
+              approvedIds={approvedIds}
+              selectedIds={selectedIds}
+              onAdd={add}
             />
-            <button type="submit" disabled={searching}>
-              {searching ? 'Buscando…' : 'Buscar'}
-            </button>
-          </form>
-        )}
 
-        {results.length > 0 && (
-          <div className="subject-combobox">
-            <label htmlFor="subject-select">Seleccionar materia</label>
-            <select
-              id="subject-select"
-              value={selectedResultId}
-              onChange={(event) => setSelectedResultId(event.target.value)}
-            >
-              <option value="">Elige una materia</option>
-              {results.map((subject) => {
-                const inCart = selected.some(
-                  (item) => item.subjectId === subject.subjectId,
-                );
+            {suggestions.length > 0 && (
+              <div className="cg-suggestions">
+                <h2>Pendientes de tu plan</h2>
+                <ul>
+                  {suggestions.map((subject) => (
+                    <li key={subject.subjectId}>
+                      <button
+                        type="button"
+                        className="cg-suggestions__chip"
+                        aria-label={`Agregar ${subject.materia}`}
+                        onClick={() => add(subject)}
+                      >
+                        <span aria-hidden="true">+</span> {subject.materia}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        )
+      )}
 
-                return (
-                  <option
-                    key={subject.subjectId}
-                    value={subject.subjectId}
-                    disabled={inCart}
-                  >
-                    {subject.clave} · {subject.materia}
-                    {inCart ? ' (en el carrito)' : ''}
-                  </option>
-                );
-              })}
-            </select>
-            <button
-              type="button"
-              className="button-action"
-              disabled={
-                !selectedResult ||
-                selected.some(
-                  (item) => item.subjectId === selectedResult.subjectId,
-                )
-              }
-              onClick={() => void addSelected()}
-            >
-              Agregar seleccionada
-            </button>
-          </div>
-        )}
+      <section aria-labelledby="selection-title">
+        <h2 id="selection-title">Tu selección ({selected.length})</h2>
 
-        {searched && results.length === 0 && (
-          <p className="empty-state">No encontramos materias con ese criterio.</p>
-        )}
-
-        {results.length > 0 && (
-          <ul className="search-results">
-            {results.map((subject) => {
-              const inCart = selected.some(
-                (item) => item.subjectId === subject.subjectId,
+        {selected.length === 0 ? (
+          <p className="cg-materias__empty">
+            Aún no has elegido materias. Búscalas arriba o toca una sugerencia.
+          </p>
+        ) : (
+          <ul className="cg-selection">
+            {selected.map((subject) => {
+              const professors = professorsFor(subject.subjectId);
+              const excludedIds = new Set(
+                exclusions
+                  .find((entry) => entry.subjectId === subject.subjectId)
+                  ?.profesores.map((professor) => professor.professorId) ?? [],
               );
 
               return (
-                <li key={subject.subjectId} className="search-result">
-                  <div>
-                    <span className="subject-clave">{subject.clave}</span>{' '}
-                    <span className="subject-materia">{subject.materia}</span>
-                    {subject.creditos !== null && (
-                      <span className="subject-creditos">
-                        {' '}
-                        · {subject.creditos} créditos
-                      </span>
-                    )}
-                    {subject.profesores.length > 0 && (
-                      <p className="search-professors">
-                        Profesores:{' '}
-                        {subject.profesores
-                          .map((professor) => professor.nombre)
-                          .join(', ')}
-                      </p>
-                    )}
+                <li
+                  key={subject.subjectId}
+                  className={`cg-selection__item cg-hl-${colors[subject.subjectId] ?? 0}`}
+                >
+                  <span className="cg-swatch cg-selection__swatch" aria-hidden="true" />
+                  <div className="cg-selection__body">
+                    <p className="cg-selection__name">
+                      <span className="cg-selection__clave">{subject.clave}</span>{' '}
+                      {subject.materia}
+                      {subject.creditos !== null && (
+                        <span className="cg-selection__credits">
+                          {' '}
+                          · {subject.creditos} créditos
+                        </span>
+                      )}
+                    </p>
+                    <ProfessorPicker
+                      professors={professors}
+                      excludedIds={excludedIds}
+                      onToggle={(professor, excluded) =>
+                        toggleProfessor(subject, professor, excluded)
+                      }
+                    />
                   </div>
-                  <button
-                    type="button"
-                    className="button-action"
-                    aria-label={`Agregar ${subject.materia}`}
-                    disabled={inCart || savingId === subject.subjectId}
-                    onClick={() => void add(subject)}
+                  <Button
+                    variant="ghost"
+                    aria-label={`Quitar ${subject.materia}`}
+                    onClick={() => remove(subject)}
                   >
-                    {inCart ? 'En el carrito' : 'Agregar'}
-                  </button>
+                    Quitar
+                  </Button>
                 </li>
               );
             })}
@@ -439,130 +375,25 @@ export function PreferencesPage() {
         )}
       </section>
 
-      <section aria-labelledby="cart-title">
-        <h2 id="cart-title">Mi carrito</h2>
-
-        {selected.length === 0 ? (
-          <p>Aún no has agregado materias.</p>
-        ) : (
-          <ul className="cart-list">
-            {selected.map((subject) => (
-              <li key={subject.subjectId} className="cart-item">
-                <div>
-                  <span className="subject-clave">{subject.clave}</span>{' '}
-                  <span className="subject-materia">{subject.materia}</span>
-                  {subject.creditos !== null && (
-                    <span className="subject-creditos">
-                      {' '}
-                      · {subject.creditos} créditos
-                    </span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  className="button-action"
-                  aria-label={`Quitar ${subject.materia}`}
-                  disabled={savingId === subject.subjectId}
-                  onClick={() => void remove(subject)}
-                >
-                  Quitar
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section aria-labelledby="exclusions-title">
-        <h2 id="exclusions-title">Excluir profesores</h2>
-
-        {selected.length === 0 ? (
-          <p>Agrega materias al carrito para excluir profesores.</p>
-        ) : (
-          selected.map((subject) => {
-            const professors = professorsFor(subject.subjectId);
-
-            return (
-              <div key={subject.subjectId} className="exclusion-group">
-                <h3>
-                  {subject.clave} · {subject.materia}
-                </h3>
-
-                {professors.length === 0 ? (
-                  <p className="empty-state">
-                    No hay profesores registrados para esta materia.
-                  </p>
-                ) : (
-                  <ul className="professor-list">
-                    {professors.map((professor) => {
-                      const excluded = isExcluded(
-                        subject.subjectId,
-                        professor.professorId,
-                      );
-                      const savingKey = `${subject.subjectId}:${professor.professorId}`;
-
-                      return (
-                        <li
-                          key={professor.professorId}
-                          className={`professor ${
-                            excluded ? 'excluded' : 'eligible'
-                          }`}
-                        >
-                          <label>
-                            <input
-                              type="checkbox"
-                              checked={excluded}
-                              disabled={savingExclusionKey === savingKey}
-                              aria-label={`${
-                                excluded ? 'Habilitar' : 'Excluir'
-                              } ${professor.nombre}`}
-                              onChange={() =>
-                                void toggleExclusion(
-                                  subject.subjectId,
-                                  professor,
-                                  excluded,
-                                )
-                              }
-                            />
-                            <span>{professor.nombre}</span>
-                          </label>
-                          <span className="professor-status">
-                            {excluded ? 'Excluido' : 'Elegible'}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            );
-          })
-        )}
-      </section>
-
-      <section aria-labelledby="shift-title">
+      <section aria-labelledby="shift-title" className="cg-materias__shift">
         <h2 id="shift-title">Turno</h2>
-
-        <div
-          className="shift-options"
-          role="radiogroup"
-          aria-labelledby="shift-title"
-        >
-          {SHIFT_OPTIONS.map((option) => (
-            <label key={option.value}>
-              <input
-                type="radio"
-                name="shift"
-                value={option.value}
-                checked={shift === option.value}
-                disabled={savingShift}
-                onChange={() => void changeShift(option.value)}
-              />
-              <span>{option.label}</span>
-            </label>
-          ))}
-        </div>
+        <SegmentedControl
+          label="Turno"
+          options={SHIFT_OPTIONS}
+          value={shift}
+          onChange={changeShift}
+        />
       </section>
+
+      <BottomActionBar>
+        <Button
+          variant="primary"
+          disabled={selected.length === 0}
+          onClick={() => void navigate('/schedules')}
+        >
+          Ver horarios
+        </Button>
+      </BottomActionBar>
     </div>
   );
 }

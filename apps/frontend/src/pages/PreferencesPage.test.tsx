@@ -1,312 +1,192 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { StudentDataProvider } from '../data/StudentDataProvider';
 import { PreferencesPage } from './PreferencesPage';
 
-const plans = [
-  {
-    code: 'a',
-    name: 'Plan A',
-    subjects: 2,
-    activeOfferings: 0,
-    lastSuccessAt: null,
-  },
-];
+const plans = [{ code: '1', name: 'Plan A', subjects: 3, activeOfferings: 0, lastSuccessAt: null }];
 
-const emptyPreferences = {
-  selectedSubjects: [],
-  exclusions: [],
-  shift: 'ANY' as const,
-};
-
-const searchResults = {
-  plan: 'a',
-  query: 'cal',
-  subjects: [
-    {
-      subjectId: 'subject-1',
-      clave: 'MAT101',
-      materia: 'Cálculo',
-      creditos: 4,
-      profesores: [{ professorId: 'professor-1', nombre: 'Ana' }],
-    },
-  ],
-};
-
-const catalogResults = {
-  plan: 'a',
+const catalog = {
+  plan: '1',
   query: '',
   subjects: [
     {
-      subjectId: 'subject-1',
-      clave: 'MAT101',
-      materia: 'Cálculo',
-      creditos: 4,
+      subjectId: 's1', clave: 'MAT101', materia: 'Cálculo', creditos: 4,
       profesores: [
-        { professorId: 'professor-1', nombre: 'Ana' },
-        { professorId: 'professor-2', nombre: 'Beto' },
+        { professorId: 'p1', nombre: 'Ana' },
+        { professorId: 'p2', nombre: 'Beto' },
       ],
     },
+    { subjectId: 's2', clave: 'FIS101', materia: 'Física', creditos: 5, profesores: [{ professorId: 'p3', nombre: 'Carla' }] },
+    { subjectId: 's3', clave: 'ALG101', materia: 'Álgebra', creditos: 5, profesores: [] },
   ],
 };
 
-const selectedPreferences = {
-  selectedSubjects: [
-    {
-      subjectId: 'subject-1',
-      clave: 'MAT101',
-      materia: 'Cálculo',
-      creditos: 4,
-    },
+const progress = {
+  plan: '1',
+  subjects: [
+    { subjectId: 's1', clave: 'MAT101', materia: 'Cálculo', creditos: 4, approved: false },
+    { subjectId: 's2', clave: 'FIS101', materia: 'Física', creditos: 5, approved: false },
+    { subjectId: 's3', clave: 'ALG101', materia: 'Álgebra', creditos: 5, approved: true },
   ],
-  exclusions: [],
-  shift: 'ANY' as const,
 };
 
-function jsonResponse(body: unknown) {
-  return { ok: true, status: 200, json: async () => body };
-}
+const calculo = { subjectId: 's1', clave: 'MAT101', materia: 'Cálculo', creditos: 4 };
 
-function stubFetch(options?: {
-  preferences?: unknown;
-  searchResults?: unknown;
-  catalogResults?: unknown;
-}) {
-  const fetchMock = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
-    if (url.endsWith('/catalog/plans')) {
-      return Promise.resolve(jsonResponse(plans));
+function stubApi(options: { preferences?: unknown; fail?: (method: string, path: string) => boolean } = {}) {
+  const calls: string[] = [];
+  const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+    const path = url.replace(/^.*\/api/, '');
+    const method = init?.method ?? 'GET';
+    calls.push(`${method} ${path}`);
+
+    if (method !== 'GET' && options.fail?.(method, path)) {
+      return Promise.resolve({ ok: false, status: 500, json: async () => ({}) });
     }
 
-    if (url.endsWith('/preferences')) {
-      return Promise.resolve(
-        jsonResponse(options?.preferences ?? emptyPreferences),
-      );
-    }
+    const body = path === '/catalog/plans' ? plans
+      : path.startsWith('/catalog/subjects') ? catalog
+      : path.startsWith('/progress/subjects') ? progress
+      : path === '/preferences' ? (options.preferences ?? { selectedSubjects: [], exclusions: [], shift: 'ANY' })
+      : path === '/saved-schedules' ? []
+      : {};
+    const status = method === 'DELETE' ? 204 : 200;
 
-    if (url.includes('/catalog/subjects')) {
-      const isSearch = url.includes('&q=');
-      const body = isSearch
-        ? (options?.searchResults ?? searchResults)
-        : (options?.catalogResults ?? searchResults);
-
-      return Promise.resolve(jsonResponse(body));
-    }
-
-    if (url.includes('/preferences/subjects/')) {
-      return Promise.resolve(
-        init?.method === 'DELETE'
-          ? { ok: true, status: 204 }
-          : jsonResponse({ subjectId: 'subject-1' }),
-      );
-    }
-
-    if (url.endsWith('/preferences/shift')) {
-      const body =
-        typeof init?.body === 'string'
-          ? (JSON.parse(init.body) as { shift?: string })
-          : {};
-
-      return Promise.resolve(jsonResponse({ shift: body.shift ?? 'ANY' }));
-    }
-
-    return Promise.reject(new Error(`Unexpected request: ${url}`));
+    return Promise.resolve({ ok: true, status, json: async () => body });
   });
-
   vi.stubGlobal('fetch', fetchMock);
-  return fetchMock;
+  return calls;
 }
 
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
+function renderPage() {
+  return render(
+    <MemoryRouter initialEntries={['/preferences']}>
+      <StudentDataProvider>
+        <Routes>
+          <Route path="/preferences" element={<PreferencesPage />} />
+          <Route path="/schedules" element={<p>Pantalla Horarios</p>} />
+        </Routes>
+      </StudentDataProvider>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => window.localStorage.clear());
+afterEach(() => vi.unstubAllGlobals());
 
 describe('PreferencesPage', () => {
-  it('searches subjects and adds one to the cart', async () => {
-    const fetchMock = stubFetch();
+  it('suggests pending subjects of the plan, leaving out approved ones', async () => {
+    stubApi();
+    renderPage();
 
-    render(<PreferencesPage />);
+    const heading = await screen.findByRole('heading', { name: 'Pendientes de tu plan' });
+    const chips = within(heading.parentElement as HTMLElement).getAllByRole('button');
 
-    expect(
-      await screen.findByText('Aún no has agregado materias.'),
-    ).toBeTruthy();
-
-    fireEvent.change(screen.getByLabelText('Buscar materia'), {
-      target: { value: 'cal' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
-
-    const addButton = await screen.findByRole('button', {
-      name: 'Agregar Cálculo',
-    });
-
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith(
-        'http://localhost:3000/api/catalog/subjects?plan=a&q=cal',
-        expect.anything(),
-      ),
-    );
-
-    fireEvent.click(addButton);
-
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith(
-        'http://localhost:3000/api/preferences/subjects/subject-1',
-        expect.objectContaining({ method: 'PUT' }),
-      ),
-    );
-    expect(
-      await screen.findByRole('button', { name: 'Quitar Cálculo' }),
-    ).toBeTruthy();
+    expect(chips.map((chip) => chip.getAttribute('aria-label'))).toEqual([
+      'Agregar Física',
+      'Agregar Cálculo',
+    ]);
   });
 
-  it('adds a subject selected from the combobox', async () => {
-    const fetchMock = stubFetch();
+  it('adds a suggestion with one click and saves it', async () => {
+    const calls = stubApi();
+    renderPage();
 
-    render(<PreferencesPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Agregar Cálculo' }));
 
-    await screen.findByText('Aún no has agregado materias.');
-
-    fireEvent.change(screen.getByLabelText('Buscar materia'), {
-      target: { value: 'cal' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
-
-    const combo = await screen.findByRole('combobox', {
-      name: 'Seleccionar materia',
-    });
-    fireEvent.change(combo, { target: { value: 'subject-1' } });
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Agregar seleccionada' }),
-    );
-
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith(
-        'http://localhost:3000/api/preferences/subjects/subject-1',
-        expect.objectContaining({ method: 'PUT' }),
-      ),
-    );
-    expect(
-      await screen.findByRole('button', { name: 'Quitar Cálculo' }),
-    ).toBeTruthy();
+    expect(calls).toContain('PUT /preferences/subjects/s1');
+    expect(await screen.findByText('Cambios guardados')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Tu selección (1)' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Agregar Cálculo' })).toBeNull();
   });
 
-  it('removes a subject from the persisted cart', async () => {
-    const fetchMock = stubFetch({
-      preferences: {
-        ...emptyPreferences,
-        selectedSubjects: [
-          {
-            subjectId: 'subject-1',
-            clave: 'MAT101',
-            materia: 'Cálculo',
-            creditos: 4,
-          },
-        ],
-      },
-    });
+  it('adds from the combobox, hiding approved subjects', async () => {
+    const calls = stubApi();
+    renderPage();
 
-    render(<PreferencesPage />);
+    const input = await screen.findByRole('combobox');
+    fireEvent.change(input, { target: { value: 'algebra' } });
+    expect(screen.queryByRole('option')).toBeNull();
+    expect(screen.getAllByRole('status').some((s) => s.textContent?.includes('1 aprobada oculta'))).toBe(true);
 
-    const removeButton = await screen.findByRole('button', {
-      name: 'Quitar Cálculo',
-    });
-    fireEvent.click(removeButton);
+    fireEvent.change(input, { target: { value: 'calculo' } });
+    fireEvent.click(screen.getByRole('option'));
 
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith(
-        'http://localhost:3000/api/preferences/subjects/subject-1',
-        expect.objectContaining({ method: 'DELETE' }),
-      ),
-    );
-    expect(screen.queryByRole('button', { name: 'Quitar Cálculo' })).toBeNull();
+    await waitFor(() => expect(calls).toContain('PUT /preferences/subjects/s1'));
   });
 
-  it('excludes a professor from a selected subject', async () => {
-    const fetchMock = stubFetch({
-      preferences: selectedPreferences,
-      catalogResults,
-    });
+  it('shows each selected subject with its colour and professors count', async () => {
+    stubApi({ preferences: { selectedSubjects: [calculo], exclusions: [], shift: 'ANY' } });
+    renderPage();
 
-    render(<PreferencesPage />);
+    const item = (await screen.findByText('Cálculo', { selector: 'p' })).closest('li') as HTMLElement;
 
-    const checkbox = await screen.findByRole('checkbox', {
-      name: 'Excluir Ana',
-    });
-    fireEvent.click(checkbox);
-
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith(
-        'http://localhost:3000/api/preferences/subjects/subject-1/exclusions/professor-1',
-        expect.objectContaining({ method: 'PUT' }),
-      ),
-    );
-    expect(
-      await screen.findByRole('checkbox', { name: 'Habilitar Ana' }),
-    ).toBeTruthy();
+    expect(item.className).toMatch(/cg-hl-\d/);
+    expect(within(item).getByText('Profesores: 2 de 2')).toBeTruthy();
   });
 
-  it('reenables an excluded professor', async () => {
-    const fetchMock = stubFetch({
-      preferences: {
-        ...selectedPreferences,
-        exclusions: [
-          {
-            subjectId: 'subject-1',
-            profesores: [{ professorId: 'professor-1', nombre: 'Ana' }],
-          },
-        ],
-      },
-      catalogResults,
-    });
+  it('excludes and re-includes a professor', async () => {
+    const calls = stubApi({ preferences: { selectedSubjects: [calculo], exclusions: [], shift: 'ANY' } });
+    renderPage();
 
-    render(<PreferencesPage />);
+    const toggle = await screen.findByRole('button', { name: 'Elegir profesores' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
 
-    const checkbox = (await screen.findByRole('checkbox', {
-      name: 'Habilitar Ana',
-    })) as HTMLInputElement;
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Beto' }));
+    await waitFor(() => expect(calls).toContain('PUT /preferences/subjects/s1/exclusions/p2'));
+    expect(screen.getByText('Profesores: 1 de 2')).toBeTruthy();
 
-    expect(checkbox.checked).toBe(true);
-    fireEvent.click(checkbox);
-
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith(
-        'http://localhost:3000/api/preferences/subjects/subject-1/exclusions/professor-1',
-        expect.objectContaining({ method: 'DELETE' }),
-      ),
-    );
-    expect(
-      await screen.findByRole('checkbox', { name: 'Excluir Ana' }),
-    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Beto' }));
+    await waitFor(() => expect(calls).toContain('DELETE /preferences/subjects/s1/exclusions/p2'));
+    expect(screen.getByText('Profesores: 2 de 2')).toBeTruthy();
   });
 
-  it('renders the persisted shift and updates it', async () => {
-    const fetchMock = stubFetch({
-      preferences: { ...emptyPreferences, shift: 'AFTERNOON' },
-    });
+  it('changes the shift with the segmented control', async () => {
+    const calls = stubApi();
+    renderPage();
 
-    render(<PreferencesPage />);
+    fireEvent.click(await screen.findByRole('radio', { name: 'Tarde' }));
 
-    const afternoon = (await screen.findByRole('radio', {
-      name: 'Solo tarde',
-    })) as HTMLInputElement;
-    expect(afternoon.checked).toBe(true);
+    await waitFor(() => expect(calls).toContain('PUT /preferences/shift'));
+    expect(screen.getByRole('radio', { name: 'Tarde' }).getAttribute('aria-checked')).toBe('true');
+  });
 
-    const morning = screen.getByRole('radio', {
-      name: 'Solo mañana',
-    }) as HTMLInputElement;
+  it('removes a subject from the selection', async () => {
+    const calls = stubApi({ preferences: { selectedSubjects: [calculo], exclusions: [], shift: 'ANY' } });
+    renderPage();
 
-    fireEvent.click(morning);
+    fireEvent.click(await screen.findByRole('button', { name: 'Quitar Cálculo' }));
 
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith(
-        'http://localhost:3000/api/preferences/shift',
-        expect.objectContaining({
-          method: 'PUT',
-          body: JSON.stringify({ shift: 'MORNING' }),
-        }),
-      ),
-    );
-    expect(morning.checked).toBe(true);
+    expect(calls).toContain('DELETE /preferences/subjects/s1');
+    expect(screen.getByRole('heading', { name: 'Tu selección (0)' })).toBeTruthy();
+  });
+
+  it('undoes a change that could not be saved and explains it', async () => {
+    stubApi({ fail: (method, path) => method === 'PUT' && path === '/preferences/subjects/s1' });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Agregar Cálculo' }));
+
+    expect(await screen.findByText(/No se guardó «Cálculo»/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Tu selección (0)' })).toBeTruthy();
+  });
+
+  it('goes to the schedules with «Ver horarios», enabled only with a selection', async () => {
+    stubApi({ preferences: { selectedSubjects: [calculo], exclusions: [], shift: 'ANY' } });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver horarios' }));
+
+    expect(await screen.findByText('Pantalla Horarios')).toBeTruthy();
+  });
+
+  it('disables «Ver horarios» with an empty selection', async () => {
+    stubApi();
+    renderPage();
+
+    const button = await screen.findByRole('button', { name: 'Ver horarios' });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
   });
 });

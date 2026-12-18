@@ -1,0 +1,110 @@
+.cg-materias {
+  display: grid;
+  gap: var(--cg-space-5);
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 48rem;
+}
+
+.cg-materias h1 {
+  font-size: var(--cg-text-2xl);
+}
+
+.cg-materias h2 {
+  font-size: var(--cg-text-lg);
+  margin-bottom: var(--cg-space-3);
+}
+
+.cg-materias__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--cg-space-2) var(--cg-space-4);
+}
+
+.cg-materias__plan {
+  color: var(--cg-muted);
+  font-size: var(--cg-text-sm);
+}
+
+.cg-materias__error {
+  padding: var(--cg-space-3) var(--cg-space-4);
+  border-radius: var(--cg-radius-md);
+  background: var(--cg-warn-soft);
+  color: var(--cg-warn);
+  font-weight: 600;
+}
+
+.cg-materias__empty {
+  color: var(--cg-muted);
+}
+
+.cg-materias__search {
+  display: grid;
+  gap: var(--cg-space-4);
+}
+
+.cg-suggestions ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cg-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cg-suggestions__chip {
+  min-height: var(--cg-touch);
+  padding: 0 var(--cg-space-4);
+  border: 1px dashed var(--cg-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cg-ink);
+  font-size: var(--cg-text-sm);
+  font-weight: 600;
+}
+
+.cg-suggestions__chip:hover {
+  background: var(--cg-soft);
+  border-style: solid;
+}
+
+.cg-selection {
+  display: grid;
+  gap: var(--cg-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cg-selection__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--cg-space-3);
+  padding: var(--cg-space-3) var(--cg-space-4);
+  border: 1px solid var(--cg-border);
+  border-left: 6px solid var(--hl);
+  border-radius: var(--cg-radius-md);
+  background: var(--cg-sheet);
+}
+
+.cg-selection__swatch {
+  margin-top: 0.35rem;
+}
+
+.cg-selection__name {
+  font-weight: 600;
+}
+
+.cg-selection__clave {
+  font-size: var(--cg-text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--cg-muted);
+}
+
+.cg-selection__credits {
+  font-weight: 400;
+  color: var(--cg-muted);
+  font-size: var(--cg-text-sm);
+}
