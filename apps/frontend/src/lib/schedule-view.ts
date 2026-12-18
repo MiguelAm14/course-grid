@@ -68,6 +68,11 @@ export function formatMinutes(total: number): string {
 }
 
 /** "1 h", "2 h 30 min", "45 min". */
+/** "7:00", "14:30": a clock time without the leading zero, for headings and axes. */
+export function formatHour(total: number): string {
+  return formatMinutes(total).replace(/^0/, '');
+}
+
 export function formatDuration(total: number): string {
   const hours = Math.floor(total / 60);
   const minutes = total % 60;

@@ -1,5 +1,5 @@
 .cg-calendar {
-  --cg-cal-hour: 3.4rem;
+  --cg-cal-hour: 4.5rem;
   --cg-cal-axis: 3.25rem;
   --cg-cal-gap: 3px;
 
@@ -24,10 +24,10 @@
 
 .cg-calendar__day {
   grid-row: 1;
-  padding: var(--cg-space-1) var(--cg-space-1) var(--cg-space-2);
-  font-size: var(--cg-text-sm);
+  padding: var(--cg-space-1) var(--cg-space-1) var(--cg-space-3);
+  font-size: var(--cg-text-md);
   font-weight: 600;
-  color: var(--cg-muted);
+  color: var(--cg-ink);
 }
 
 .cg-calendar--mini .cg-calendar__day {
@@ -83,7 +83,7 @@
     transparent 6px 12px
   );
   color: var(--cg-muted);
-  font-size: var(--cg-text-xs);
+  font-size: var(--cg-text-sm);
   overflow: hidden;
 }
 
@@ -94,9 +94,9 @@
   gap: 2px;
   min-width: 0;
   min-height: 0;
-  margin: 1px 0;
-  padding: var(--cg-space-1) var(--cg-space-2);
-  border-radius: var(--cg-radius-sm);
+  margin: 2px 0;
+  padding: var(--cg-space-2) var(--cg-space-4);
+  border-radius: 12px;
   text-align: left;
   overflow: hidden;
   transition:
@@ -128,14 +128,14 @@ button.cg-calendar__bar {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: var(--cg-text-sm);
+  font-size: var(--cg-text-md);
   font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
 .cg-calendar__room {
-  font-size: var(--cg-text-xs);
+  font-size: var(--cg-text-sm);
   opacity: 0.85;
   white-space: nowrap;
   overflow: hidden;
@@ -143,6 +143,7 @@ button.cg-calendar__bar {
 }
 
 .cg-calendar__picker {
+  scrollbar-width: none;
   display: flex;
   gap: var(--cg-space-1);
   margin-bottom: var(--cg-space-3);

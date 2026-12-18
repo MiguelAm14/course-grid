@@ -21,6 +21,7 @@ export function SubjectLegend({
 
   return (
     <section className="cg-legend" aria-label="Materias de esta opción">
+      <h2 className="cg-legend__title">Materias y profesores</h2>
       <ul>
         {sections.map((section) => {
           const active = highlightedSubjectId === section.subjectId;
@@ -37,7 +38,7 @@ export function SubjectLegend({
               <div>
                 <p className="cg-legend__name">{section.materia}</p>
                 <p className="cg-legend__meta">
-                  {section.profesor} · Grupo {section.seccion}
+                  {section.profesor}, grupo {section.seccion}
                 </p>
                 {active && (
                   <ul className="cg-legend__detail">
@@ -51,8 +52,8 @@ export function SubjectLegend({
           );
         })}
       </ul>
-      <Link className="cg-legend__edit" to="/preferences">
-        Editar selección
+      <Link className="cg-button cg-button--secondary cg-legend__edit" to="/preferences">
+        Editar materias
       </Link>
     </section>
   );

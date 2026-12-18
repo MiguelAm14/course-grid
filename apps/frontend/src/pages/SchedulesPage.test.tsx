@@ -112,7 +112,10 @@ describe('SchedulesPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Opción 1 de 3' })).toBeTruthy();
     expect(calls.some((c) => c.method === 'POST' && c.path === '/schedules/generate')).toBe(true);
-    expect(screen.getByText(/Entras a las 07:00 · Sales a las 10:00 · 1 h libre/)).toBeTruthy();
+    const facts = document.querySelector('.cg-schedules__facts')?.textContent ?? '';
+    expect(facts).toContain('Entras a las 7:00');
+    expect(facts).toContain('Sales a las 10:00');
+    expect(facts).toContain('1 h libre');
     expect(screen.getByText('Hora libre')).toBeTruthy();
     expect(screen.getByText(/solo mostramos las primeras 2/)).toBeTruthy();
   });

@@ -4,7 +4,8 @@ import {
   DAY_NAMES,
   DAY_SHORT,
   barLabel,
-  formatMinutes,
+  formatDayRange,
+  formatHour,
   hoursAxis,
   toBars,
   toFacts,
@@ -126,7 +127,7 @@ export function WeekCalendar({
                     top: `${((hour - axis.start) / (axis.end - axis.start)) * 100}%`,
                   }}
                 >
-                  {formatMinutes(hour)}
+                  {formatHour(hour)}
                 </span>
               ))}
             </div>
@@ -184,7 +185,9 @@ export function WeekCalendar({
                 onClick={() => onSubjectFocus?.(bar.subjectId)}
               >
                 <span className="cg-calendar__name">{bar.materia}</span>
-                <span className="cg-calendar__room">{bar.salon}</span>
+                <span className="cg-calendar__room">
+                  {bar.salon}, {formatDayRange(bar.startDay, bar.endDay).toLowerCase()}
+                </span>
               </button>
             );
           })}

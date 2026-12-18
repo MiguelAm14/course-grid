@@ -53,7 +53,7 @@ describe('WeekCalendar', () => {
     });
 
     expect(within(calc).getByText('Cálculo diferencial')).toBeTruthy();
-    expect(within(calc).getByText('A-12')).toBeTruthy();
+    expect(within(calc).getByText('A-12, lunes a miércoles')).toBeTruthy();
     expect(calc.className).toContain('cg-hl-1');
     expect(screen.getAllByRole('button')).toHaveLength(2);
   });
@@ -67,7 +67,7 @@ describe('WeekCalendar', () => {
   it('includes the exit time on the hour axis', () => {
     render(<WeekCalendar sections={sections} colors={colors} />);
 
-    expect(screen.getByText('07:00')).toBeTruthy();
+    expect(screen.getByText('7:00')).toBeTruthy();
     expect(screen.getByText('10:00')).toBeTruthy();
   });
 
