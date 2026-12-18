@@ -54,6 +54,13 @@ cd apps/frontend && npx vitest run src/pages/PreferencesPage.test.tsx -t "<test 
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on PRs to `main`. Backend job: `db:validate`, `db:deploy`, `db:status`, build, `lint:check`, unit, e2e. Frontend job: lint, test, build. The PR template asks for this same verification table.
 
+`main` is a protected branch, and the rules apply to admins too:
+
+- Changes land only through a PR. Direct pushes, force pushes and deleting the branch are blocked.
+- The `Backend` and `Frontend` checks must pass.
+- Every review conversation must be resolved.
+- No approving review is required.
+
 ## Architecture
 
 **Data flow.** The scraper pulls the offering from the portal into PostgreSQL. The catalog API serves it, the schedule engine combines it with the student's stored preferences, and the frontend renders the result. The frontend never touches business rules or the DB. The apps never import each other; they only share types through `@course-grid/shared`.
