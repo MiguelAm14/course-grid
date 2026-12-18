@@ -8,7 +8,7 @@
 }
 
 .cg-calendar--mini {
-  --cg-cal-hour: 0.85rem;
+  --cg-cal-hour: 1.75rem;
   --cg-cal-axis: 0px;
   --cg-cal-gap: 1px;
 }
@@ -31,9 +31,9 @@
 }
 
 .cg-calendar--mini .cg-calendar__day {
-  padding: 0 0 2px;
-  font-size: 0.625rem;
-  font-weight: 600;
+  padding: 0 0 var(--cg-space-1);
+  font-size: var(--cg-text-sm);
+  font-weight: 700;
   text-align: center;
 }
 
@@ -49,7 +49,7 @@
 .cg-calendar--mini .cg-calendar__body {
   background-image: none;
   background-color: var(--cg-soft);
-  border-radius: 3px;
+  border-radius: var(--cg-radius-md);
   border-bottom: 0;
 }
 

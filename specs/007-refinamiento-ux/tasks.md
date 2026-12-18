@@ -477,22 +477,22 @@ eliminar y deshacer, y seguir la acción de la alerta (quickstart, escenarios 5 
 
 ### Tests for User Story 6 (backend)
 
-- [ ] T061 [P] [US6] Extender `apps/backend/src/saved-schedules/saved-schedules.service.spec.ts` (Prisma simulado) con casos de `rename(userId, id, name)`:
+- [X] T061 [P] [US6] Extender `apps/backend/src/saved-schedules/saved-schedules.service.spec.ts` (Prisma simulado) con casos de `rename(userId, id, name)`:
   - Recorta el nombre y actualiza solo `name` con `where: { id, userId }`.
   - Devuelve `SavedScheduleResponse` con la misma `createdAt` y las mismas secciones.
   - Un `name` vacío o solo de espacios lanza `BadRequestException`.
   - Un horario ajeno o inexistente (count 0) lanza `NotFoundException('El horario no existe.')`, el mismo mensaje que `remove`.
-- [ ] T062 [P] [US6] Extender `apps/backend/test/saved-schedules.e2e-spec.ts` con `PATCH /api/saved-schedules/:id`:
+- [X] T062 [P] [US6] Extender `apps/backend/test/saved-schedules.e2e-spec.ts` con `PATCH /api/saved-schedules/:id`:
   - `200` con el nombre nuevo, la misma `createdAt` y los mismos grupos, y se conserva al volver a listar.
   - `400` con `name` vacío, ausente o que no sea texto, y con un id que no es UUID.
   - `401` sin sesión.
   - `404` para un horario de otro alumno y para un id inexistente, sin diferencia entre ambas respuestas (FR-035).
-- [ ] T063 [P] [US6] Extender `apps/backend/src/saved-schedules/saved-schedules.controller.spec.ts`: `PATCH ':id'` delega en `service.rename` con el usuario de `@CurrentUser()` y está protegido por `JwtAuthGuard`.
+- [X] T063 [P] [US6] Extender `apps/backend/src/saved-schedules/saved-schedules.controller.spec.ts`: `PATCH ':id'` delega en `service.rename` con el usuario de `@CurrentUser()` y está protegido por `JwtAuthGuard`.
 
 ### Implementation for User Story 6 (backend)
 
-- [ ] T064 [US6] Crear `apps/backend/src/saved-schedules/dto/rename-schedule.dto.ts`: `export class RenameScheduleDto implements RenameScheduleRequest { name!: string; }`, con el tipo importado de `@course-grid/shared`.
-- [ ] T065 [US6] Implementar `rename(userId, id, rawName)` en `apps/backend/src/saved-schedules/saved-schedules.service.ts` hasta que T061 pase. Reglas de [data-model.md](./data-model.md#regla-de-validación-de-renombrar-fr-034-fr-035):
+- [X] T064 [US6] Crear `apps/backend/src/saved-schedules/dto/rename-schedule.dto.ts`: `export class RenameScheduleDto implements RenameScheduleRequest { name!: string; }`, con el tipo importado de `@course-grid/shared`.
+- [X] T065 [US6] Implementar `rename(userId, id, rawName)` en `apps/backend/src/saved-schedules/saved-schedules.service.ts` hasta que T061 pase. Reglas de [data-model.md](./data-model.md#regla-de-validación-de-renombrar-fr-034-fr-035):
   - «`name` es texto; se recorta; no puede quedar vacío».
   - «Solo se actualiza si `id` pertenece al alumno autenticado».
   - «No cambia `createdAt` ni los grupos».
@@ -501,13 +501,13 @@ eliminar y deshacer, y seguir la acción de la alerta (quickstart, escenarios 5 
   - Usa `updateMany({ where: { id, userId }, data: { name } })`; si `count === 0`, lanza `NotFoundException`.
   - Después lee el registro con `SCHEDULE_SELECT` y lo devuelve con `toResponse()`.
   - Reutiliza la validación del nombre de `save` en un helper privado.
-- [ ] T066 [US6] Agregar `@Patch(':id')` en `apps/backend/src/saved-schedules/saved-schedules.controller.ts`, con `ParseUUIDPipe`, `@Body() RenameScheduleDto` y `@CurrentUser()`, hasta que T062 y T063 pasen. Contrato en [contracts/openapi.yaml](./contracts/openapi.yaml).
-- [ ] T067 [US6] Actualizar `docs/database.md`: `SavedSchedule.name` lo puede editar su dueño con `PATCH /api/saved-schedules/:id`; no hay cambio de esquema ni migración (Principio IV).
-- [ ] T068 [US6] Validar el backend en verde: `npm run lint:check --workspace=backend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend` y `npm run build --workspace=backend`.
+- [X] T066 [US6] Agregar `@Patch(':id')` en `apps/backend/src/saved-schedules/saved-schedules.controller.ts`, con `ParseUUIDPipe`, `@Body() RenameScheduleDto` y `@CurrentUser()`, hasta que T062 y T063 pasen. Contrato en [contracts/openapi.yaml](./contracts/openapi.yaml).
+- [X] T067 [US6] Actualizar `docs/database.md`: `SavedSchedule.name` lo puede editar su dueño con `PATCH /api/saved-schedules/:id`; no hay cambio de esquema ni migración (Principio IV).
+- [X] T068 [US6] Validar el backend en verde: `npm run lint:check --workspace=backend`, `npm test --workspace=backend`, `npm run test:e2e --workspace=backend` y `npm run build --workspace=backend`.
 
 ### Tests for User Story 6 (frontend)
 
-- [ ] T069 [P] [US6] Reescribir `apps/frontend/src/pages/SavedSchedulesPage.test.tsx`:
+- [X] T069 [P] [US6] Reescribir `apps/frontend/src/pages/SavedSchedulesPage.test.tsx`:
   - **Tarjeta**: muestra `WeekCalendar` mini con iniciales de los días, nombre, entrada, salida, horas libres y fecha de guardado (`Intl.DateTimeFormat('es-MX')`).
   - **Grupo inactivo**: una sección con `isActive: false` nombra la materia y el grupo y ofrece «Buscar otra opción», que navega a `/schedules`.
   - **Ver horario**: navega a `/schedules?saved=<id>`.
@@ -524,17 +524,17 @@ eliminar y deshacer, y seguir la acción de la alerta (quickstart, escenarios 5 
 
 ### Implementation for User Story 6 (frontend)
 
-- [ ] T070 [P] [US6] Implementar `apps/frontend/src/components/SavedScheduleCard.tsx` y `SavedScheduleCard.css`:
+- [X] T070 [P] [US6] Implementar `apps/frontend/src/components/SavedScheduleCard.tsx` y `SavedScheduleCard.css`:
   - Mini calendario, datos clave de `toFacts`, fecha y alerta de grupos inactivos.
   - Acciones «Ver horario», «Renombrar» y «Eliminar».
   - Renombrado en línea con `input` etiquetado.
-- [ ] T071 [US6] Reescribir `apps/frontend/src/pages/SavedSchedulesPage.tsx` y crear `SavedSchedulesPage.css` hasta que T069 pase:
+- [X] T071 [US6] Reescribir `apps/frontend/src/pages/SavedSchedulesPage.tsx` y crear `SavedSchedulesPage.css` hasta que T069 pase:
   - Guardados de `useStudentData`.
   - Renombrar con `apiFetch<SavedScheduleResponse>(\`/saved-schedules/${id}\`, { method: 'PATCH', body: JSON.stringify({ name } satisfies RenameScheduleRequest) })`.
   - Eliminación diferida con `useToast` (`undo` y `onExpire`) según research R8.
   - Actualizar `savedCount` y `hasInactiveSaved` en el provider.
   - Cubre FR-031 a FR-034.
-- [ ] T072 [US6] Validar US6 en verde y los escenarios 5 y 6 de [quickstart.md](./quickstart.md).
+- [X] T072 [US6] Validar US6 en verde y los escenarios 5 y 6 de [quickstart.md](./quickstart.md).
 
 **Checkpoint**: las seis historias funcionan de forma independiente y juntas.
 

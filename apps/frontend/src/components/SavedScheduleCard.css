@@ -1,0 +1,109 @@
+.cg-saved-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-space-4);
+  height: 100%;
+  padding: var(--cg-space-4);
+  border: 1px solid var(--cg-border);
+  border-radius: var(--cg-radius-lg, 12px);
+  background: var(--cg-sheet);
+}
+
+.cg-saved-card--alert {
+  border-color: var(--cg-warn);
+}
+
+.cg-saved-card__body {
+  display: grid;
+  gap: var(--cg-space-1);
+}
+
+.cg-saved-card h2 {
+  font-size: var(--cg-text-xl);
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.cg-saved-card__facts {
+  color: var(--cg-muted);
+}
+
+.cg-saved-card__date {
+  color: var(--cg-muted);
+  font-size: var(--cg-text-sm);
+}
+
+.cg-saved-card__rename {
+  display: grid;
+  gap: var(--cg-space-2);
+}
+
+.cg-saved-card__rename input {
+  width: 100%;
+  min-height: var(--cg-touch);
+  padding: 0 var(--cg-space-3);
+  border: 1px solid var(--cg-ink);
+  border-radius: var(--cg-radius-md);
+  background: var(--cg-sheet);
+  color: var(--cg-ink);
+  font: inherit;
+  font-weight: 700;
+}
+
+.cg-saved-card__rename-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cg-space-2);
+}
+
+.cg-saved-card__error {
+  color: var(--cg-warn);
+  font-weight: 600;
+}
+
+.cg-saved-card__alert {
+  display: grid;
+  gap: var(--cg-space-3);
+  justify-items: start;
+  padding: var(--cg-space-3) var(--cg-space-4);
+  border-radius: var(--cg-radius-md);
+  background: var(--cg-warn-soft);
+  color: var(--cg-warn);
+  font-weight: 600;
+}
+
+.cg-saved-card__alert p {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cg-space-2);
+}
+
+.cg-saved-card__alert svg {
+  flex: none;
+  margin-top: 0.1rem;
+}
+
+.cg-saved-card__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--cg-space-3);
+  margin-top: auto;
+}
+
+.cg-saved-card__delete {
+  display: inline-grid;
+  place-items: center;
+  width: var(--cg-touch);
+  height: var(--cg-touch);
+  margin-left: auto;
+  border: 0;
+  border-radius: var(--cg-radius-md);
+  background: transparent;
+  color: var(--cg-ink);
+  cursor: pointer;
+}
+
+.cg-saved-card__delete:hover {
+  background: var(--cg-soft);
+}

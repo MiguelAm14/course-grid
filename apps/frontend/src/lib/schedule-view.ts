@@ -27,7 +27,7 @@ export const DAY_NAMES = [
 ] as const;
 
 /** Short day labels for small calendars. */
-export const DAY_SHORT = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá'] as const;
+export const DAY_SHORT = ['L', 'M', 'M', 'J', 'V', 'S'] as const;
 
 const SATURDAY = 5;
 
