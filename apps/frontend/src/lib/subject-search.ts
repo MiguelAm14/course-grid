@@ -15,7 +15,8 @@ export interface SubjectFilterResult {
   hiddenApprovedCount: number;
 }
 
-function normalize(text: string): string {
+/** Lower case, without accents and trimmed, to compare what the student types. */
+export function normalizeText(text: string): string {
   return text
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
@@ -37,14 +38,14 @@ export function filterSubjects(
   query: string,
   { approvedIds, selectedIds }: SubjectFilterContext,
 ): SubjectFilterResult {
-  const needle = normalize(query);
+  const needle = normalizeText(query);
   const matching = [...catalog]
     .sort(byClave)
     .filter(
       (subject) =>
         needle === '' ||
-        normalize(subject.materia).includes(needle) ||
-        normalize(subject.clave).includes(needle),
+        normalizeText(subject.materia).includes(needle) ||
+        normalizeText(subject.clave).includes(needle),
     );
   const visible = matching.filter((subject) => !approvedIds.has(subject.subjectId));
 
