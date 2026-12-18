@@ -115,12 +115,14 @@ describe('StudentDataProvider', () => {
 
     const urls = fetchMock.mock.calls.map(([url]) => String(url));
     expect(urls.some((url) => url.endsWith('/progress/subjects?plan=1'))).toBe(true);
-    expect(probe.current?.plan?.code).toBe('1');
-    expect(probe.current?.loading).toEqual({
-      plan: false,
-      progress: false,
-      preferences: false,
-      saved: false,
+    await waitFor(() => {
+      expect(probe.current?.plan?.code).toBe('1');
+      expect(probe.current?.loading).toEqual({
+        plan: false,
+        progress: false,
+        preferences: false,
+        saved: false,
+      });
     });
   });
 
