@@ -9,8 +9,10 @@
 
 .cg-tabs ul {
   display: flex;
+  align-items: flex-end;
   gap: var(--cg-space-1);
   min-width: max-content;
+  padding: 0 1.25rem;
 }
 
 .cg-tabs__tab {
@@ -18,10 +20,10 @@
   align-items: center;
   gap: var(--cg-space-2);
   min-height: var(--cg-touch);
-  padding: 0 var(--cg-space-5);
+  padding: 0 1.125rem;
   border: 1px solid transparent;
   border-bottom: 0;
-  border-radius: var(--cg-radius-md) var(--cg-radius-md) 0 0;
+  border-radius: 10px 10px 0 0;
   background: color-mix(in srgb, var(--cg-ink) 8%, var(--cg-desk));
   color: var(--cg-muted);
   font-size: var(--cg-text-sm);

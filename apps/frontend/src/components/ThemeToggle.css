@@ -3,12 +3,13 @@
   place-items: center;
   width: var(--cg-touch);
   height: var(--cg-touch);
-  border: 1px solid var(--cg-border);
+  border: 0;
   border-radius: 50%;
-  background: var(--cg-sheet);
-  color: var(--cg-ink);
+  background: transparent;
+  color: var(--cg-muted);
 }
 
 .cg-theme-toggle:hover {
-  background: var(--cg-soft);
+  background: color-mix(in srgb, var(--cg-ink) 8%, transparent);
+  color: var(--cg-ink);
 }

@@ -34,17 +34,17 @@ export function TopBar() {
     };
   }, [open]);
 
-  const initial = user?.name.trim().charAt(0).toUpperCase() ?? '?';
+  const initial =
+    user?.name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((word) => word.charAt(0).toUpperCase())
+      .join('') || '?';
 
   return (
     <div className="cg-topbar">
       <Link to="/" className="cg-topbar__logo" aria-label="Course Grid, ir a Inicio">
-        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-          <rect x="3" y="3" width="8" height="8" rx="2" fill="var(--cg-hl-1)" />
-          <rect x="13" y="3" width="8" height="8" rx="2" fill="var(--cg-hl-0)" />
-          <rect x="3" y="13" width="8" height="8" rx="2" fill="var(--cg-hl-2)" />
-          <rect x="13" y="13" width="8" height="8" rx="2" fill="var(--cg-hl-3)" />
-        </svg>
         Course Grid
       </Link>
 

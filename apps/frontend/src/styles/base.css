@@ -156,3 +156,8 @@ svg {
   padding: var(--cg-space-6);
   color: var(--cg-muted);
 }
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--cg-ink);
+}

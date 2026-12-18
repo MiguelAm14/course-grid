@@ -10,7 +10,7 @@
   align-items: center;
   gap: var(--cg-space-2);
   min-height: var(--cg-touch);
-  font-size: var(--cg-text-lg);
+  font-size: 1.375rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   text-decoration: none;
@@ -31,9 +31,11 @@
   place-items: center;
   width: var(--cg-touch);
   height: var(--cg-touch);
-  border: 1px solid var(--cg-border);
+  border: 0;
   border-radius: 50%;
-  background: var(--cg-soft);
+  background: color-mix(in srgb, var(--cg-ink) 12%, var(--cg-desk));
+  color: var(--cg-ink);
+  font-size: var(--cg-text-sm);
   font-weight: 700;
 }
 
