@@ -22,6 +22,7 @@
   border: 1px solid transparent;
   border-bottom: 0;
   border-radius: var(--cg-radius-md) var(--cg-radius-md) 0 0;
+  background: color-mix(in srgb, var(--cg-ink) 8%, var(--cg-desk));
   color: var(--cg-muted);
   font-size: var(--cg-text-sm);
   font-weight: 600;
@@ -31,7 +32,7 @@
 
 .cg-tabs__tab:hover {
   color: var(--cg-ink);
-  background: color-mix(in srgb, var(--cg-sheet) 55%, transparent);
+  background: color-mix(in srgb, var(--cg-ink) 4%, var(--cg-desk));
 }
 
 /* The current tab joins the sheet below it. */
