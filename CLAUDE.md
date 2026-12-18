@@ -52,7 +52,7 @@ cd apps/backend && npx vitest run --config ./vitest.config.e2e.ts test/schedules
 cd apps/frontend && npx vitest run src/pages/PreferencesPage.test.tsx -t "<test name>"
 ```
 
-CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on PRs to `main`. Backend job: `db:validate`, `db:deploy`, `db:status`, build, `lint:check`, unit, e2e. Frontend job: lint, test, build. The PR template asks for this same verification table.
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on PRs to `main`. Backend job: `db:validate`, `db:deploy`, `db:status`, build, `lint:check`, unit, e2e. Frontend job: lint, test, build. The PR template asks for this same verification table. A `Changes` job skips the Backend job when only frontend files changed and the Frontend job when only backend files changed; changes to `packages/shared`, the root `package*.json` or the workflow run both. Skipped jobs still count as passed for the required checks.
 
 `main` is a protected branch, and the rules apply to admins too:
 

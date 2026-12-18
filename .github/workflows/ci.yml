@@ -13,6 +13,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 env:
   CI: 'true'
@@ -23,8 +24,41 @@ env:
   SCRAPER_ADMIN_EMAILS: 'ci-admin@example.com'
 
 jobs:
+  # Decides which workspaces changed. A job skipped through `if` still reports
+  # as passed, so the required Backend/Frontend checks of `main` stay satisfied.
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect changed workspaces
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            shared: &shared
+              - 'packages/shared/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - '.github/workflows/ci.yml'
+            backend:
+              - *shared
+              - 'apps/backend/**'
+            frontend:
+              - *shared
+              - 'apps/frontend/**'
+
   backend:
     name: Backend
+    needs: changes
+    # Always runs when triggered by hand; otherwise only if the backend changed.
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -78,6 +112,8 @@ jobs:
 
   frontend:
     name: Frontend
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
