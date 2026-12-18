@@ -18,6 +18,18 @@ export class ApiError extends Error {
   }
 }
 
+type UnauthorizedHandler = (path: string) => void;
+
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+/**
+ * Registers who reacts when the API answers 401 during use (the session
+ * expired). `AuthProvider` uses it to mark the session as anonymous.
+ */
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+  unauthorizedHandler = handler;
+}
+
 /** Fetches a JSON endpoint sending the session cookie. */
 export async function apiFetch<T>(
   path: string,
@@ -33,6 +45,10 @@ export async function apiFetch<T>(
   });
 
   if (!response.ok) {
+    if (response.status === 401) {
+      unauthorizedHandler?.(path);
+    }
+
     throw new ApiError(
       response.status,
       `Request to ${path} failed with status ${response.status}.`,

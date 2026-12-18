@@ -25,6 +25,30 @@ const session = {
   expiresAt: '2026-11-20T00:00:00.000Z',
 };
 
+/** Answers each endpoint like the real API for an authenticated student. */
+function stubAuthenticatedApi() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockImplementation((url: string) => {
+      const body = url.endsWith('/auth/me')
+        ? session
+        : url.endsWith('/catalog/plans')
+          ? []
+          : url.endsWith('/preferences')
+            ? { selectedSubjects: [], exclusions: [], shift: 'ANY' }
+            : url.endsWith('/saved-schedules')
+              ? []
+              : null;
+
+      return Promise.resolve({
+        ok: body !== null,
+        status: body !== null ? 200 : 404,
+        json: async () => body,
+      });
+    }),
+  );
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -70,42 +94,46 @@ describe('App routes', () => {
   });
 
   it('shows the progress grid for an authenticated visitor', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => session,
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => [
-          {
-            code: 'a',
-            name: 'Plan A',
-            subjects: 1,
-            activeOfferings: 0,
-            lastSuccessAt: null,
-          },
-        ],
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          plan: 'a',
-          subjects: [
-            {
-              subjectId: 'subject-1',
-              clave: 'MAT101',
-              materia: 'Cálculo',
-              creditos: 4,
-              approved: false,
-            },
-          ],
-        }),
+    const plans = [
+      {
+        code: 'a',
+        name: 'Plan A',
+        subjects: 1,
+        activeOfferings: 0,
+        lastSuccessAt: null,
+      },
+    ];
+    const progress = {
+      plan: 'a',
+      subjects: [
+        {
+          subjectId: 'subject-1',
+          clave: 'MAT101',
+          materia: 'Cálculo',
+          creditos: 4,
+          approved: false,
+        },
+      ],
+    };
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      const body = url.endsWith('/auth/me')
+        ? session
+        : url.endsWith('/catalog/plans')
+          ? plans
+          : url.includes('/progress/subjects')
+            ? progress
+            : url.endsWith('/preferences')
+              ? { selectedSubjects: [], exclusions: [], shift: 'ANY' }
+              : url.endsWith('/saved-schedules')
+                ? []
+                : null;
+
+      return Promise.resolve({
+        ok: body !== null,
+        status: body !== null ? 200 : 404,
+        json: async () => body,
       });
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     renderApp(['/progress']);
@@ -231,14 +259,7 @@ describe('App routes', () => {
   });
 
   it('shows the schedules page for an authenticated visitor', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => session,
-      }),
-    );
+    stubAuthenticatedApi();
 
     renderApp(['/schedules']);
 
@@ -299,14 +320,7 @@ describe('App routes', () => {
   });
 
   it('shows the profile for an authenticated visitor', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => session,
-      }),
-    );
+    stubAuthenticatedApi();
 
     renderApp(['/profile']);
 

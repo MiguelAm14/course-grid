@@ -59,13 +59,13 @@ aplicada»). La spec define el comportamiento y el lienzo el aspecto.
 **Purpose**: dependencia, documento HTML y contrato compartido.
 
 - [X] T001 Registrar la aprobación de la spec por el responsable del producto (Principio III): `**Status**: Approved` en `specs/007-refinamiento-ux/spec.md`, estado `Approved` de UX-01 en `specs/README.md` y fecha en la sección Traceability.
-- [ ] T002 Instalar la fuente autoalojada en el frontend: `npm install @fontsource-variable/libre-franklin --workspace=frontend` (actualiza `apps/frontend/package.json` y `package-lock.json`). Confirmar en el `README` del paquete instalado el nombre exacto de la familia CSS (se espera `"Libre Franklin Variable"`) y anotarlo para T005.
-- [ ] T003 [P] Actualizar `apps/frontend/index.html`:
+- [X] T002 Instalar la fuente autoalojada en el frontend: `npm install @fontsource-variable/libre-franklin --workspace=frontend` (actualiza `apps/frontend/package.json` y `package-lock.json`). Confirmar en el `README` del paquete instalado el nombre exacto de la familia CSS (se espera `"Libre Franklin Variable"`) y anotarlo para T005.
+- [X] T003 [P] Actualizar `apps/frontend/index.html`:
   - `lang="es"` y `<title>Course Grid</title>`.
   - `<meta name="color-scheme" content="light dark">`.
   - Un `<script>` en línea en `<head>`, antes del módulo, que lea `localStorage.getItem('cg-theme')`. Si vale `'light'` o `'dark'`, lo usa; si no, usa `matchMedia('(prefers-color-scheme: dark)')`. Con eso fija `document.documentElement.dataset.theme`.
   - El script va dentro de `try/catch`, para que funcione aunque `localStorage` no esté disponible (research R3, FR-004).
-- [ ] T004 [P] Agregar `export interface RenameScheduleRequest { name: string; }` en `packages/shared/src/saved-schedules.ts`, con el comentario `/** Cuerpo de PATCH /api/saved-schedules/:id. */`. Verificar que `packages/shared/src/index.ts` lo re-exporta y ejecutar `npm run build:shared` ([contracts/shared-types.md](./contracts/shared-types.md)).
+- [X] T004 [P] Agregar `export interface RenameScheduleRequest { name: string; }` en `packages/shared/src/saved-schedules.ts`, con el comentario `/** Cuerpo de PATCH /api/saved-schedules/:id. */`. Verificar que `packages/shared/src/index.ts` lo re-exporta y ejecutar `npm run build:shared` ([contracts/shared-types.md](./contracts/shared-types.md)).
 
 ---
 
@@ -78,7 +78,7 @@ varias historias.
 
 ### Sistema visual
 
-- [ ] T005 [P] Crear `apps/frontend/src/styles/tokens.css` con variables CSS bajo `:root[data-theme='light']` y `:root[data-theme='dark']` (research R1):
+- [X] T005 [P] Crear `apps/frontend/src/styles/tokens.css` con variables CSS bajo `:root[data-theme='light']` y `:root[data-theme='dark']` (research R1):
   - **Claro**: `--cg-desk: #E8EDF3`, `--cg-sheet: #FFFFFF`, `--cg-border: #C5D0DC`, `--cg-soft: #EEF2F6`, `--cg-ink: #1D2B4F`, `--cg-muted: #4A5878`, `--cg-warn: #B3261E`.
   - **Oscuro (grafito)**: `--cg-desk: #141618`, `--cg-sheet: #1D2023`, `--cg-border: #363B41`, `--cg-ink: #ECEEF0`, `--cg-muted: #A9B0B8`, y un `--cg-warn` legible sobre la hoja oscura con contraste AA.
   - **Marcatextos `--cg-hl-0`…`--cg-hl-8`**:
@@ -87,7 +87,7 @@ varias historias.
     - En modo oscuro el bloque de materia usa el color con alfa `33` de relleno y alfa `B3` de borde, con el texto en `--cg-ink`.
   - **Guardado**: `--cg-saved` con el amarillo `hl-0`. Por FR-006, el amarillo con marcador significa «guardado» y no se usa para nada más.
   - **Tipografía**: familia de T002 con respaldo `system-ui, sans-serif`, escala de tamaños, espaciado y radios.
-- [ ] T006 [P] Crear `apps/frontend/src/styles/base.css`:
+- [X] T006 [P] Crear `apps/frontend/src/styles/base.css`:
   - Reset mínimo.
   - `body` con fondo `--cg-desk` y texto `--cg-ink`.
   - `:focus-visible` con contorno de 2 px visible en ambos temas.
@@ -95,22 +95,22 @@ varias historias.
   - Clase `.cg-visually-hidden`.
   - Mínimo de 44 px para botones y controles.
   - Sin desplazamiento horizontal de página (SC-008).
-- [ ] T007 Actualizar `apps/frontend/src/main.tsx` para importar `@fontsource-variable/libre-franklin`, `./styles/tokens.css` y `./styles/base.css`. Mantener `./index.css` por ahora; se elimina en T078.
+- [X] T007 Actualizar `apps/frontend/src/main.tsx` para importar `@fontsource-variable/libre-franklin`, `./styles/tokens.css` y `./styles/base.css`. Se eliminó `./index.css` (plantilla de Vite que chocaba con el nuevo diseño) en esta misma tarea; `App.css` se elimina en T078.
 
 ### Funciones de presentación (puras)
 
-- [ ] T008 [P] Escribir los tests (fallando) de `apps/frontend/src/lib/subject-colors.test.ts` para `assignColors(subjectIds, stored)` según [data-model.md](./data-model.md#subjectcolormap):
+- [X] T008 [P] Escribir los tests (fallando) de `apps/frontend/src/lib/subject-colors.test.ts` para `assignColors(subjectIds, stored)` según [data-model.md](./data-model.md#subjectcolormap):
   - «Cada materia conserva su índice guardado si ninguna otra del conjunto lo usa».
   - «Las que no tienen índice, o chocan, toman el primer índice libre en orden de clave».
   - «Con más de 9 materias, los índices se repiten en orden».
   - Quitar o agregar materias no cambia el color de las demás.
   - Con 9 materias o menos no hay choques.
   - Un `localStorage` vacío o corrupto (`cg-subject-colors`) no rompe nada.
-- [ ] T009 Implementar `apps/frontend/src/lib/subject-colors.ts` hasta que T008 pase:
+- [X] T009 Implementar `apps/frontend/src/lib/subject-colors.ts` hasta que T008 pase:
   - `assignColors` (pura).
   - `loadStoredColors()` y `saveStoredColors()` con la clave `cg-subject-colors` y `try/catch`.
   - Un hook `useSubjectColors(subjectIds)` que devuelve `Record<subjectId, number>` y guarda los índices nuevos.
-- [ ] T010 [P] Escribir los tests (fallando) de `apps/frontend/src/lib/schedule-view.test.ts` con combinaciones de ejemplo basadas en `ScheduleCombination` y `SavedScheduleResponse`. Casos de `toBars`, que devuelve `CalendarBar[]`:
+- [X] T010 [P] Escribir los tests (fallando) de `apps/frontend/src/lib/schedule-view.test.ts` con combinaciones de ejemplo basadas en `ScheduleCombination` y `SavedScheduleResponse`. Casos de `toBars`, que devuelve `CalendarBar[]`:
   - Un grupo de lunes a jueves a la misma hora y en el mismo salón produce **1** barra (`startDay 0`, `endDay 3`).
   - Lunes y miércoles a la misma hora producen **2** barras.
   - Lunes a martes de 10 a 11 y miércoles de 12 a 13 producen 2 barras.
@@ -130,14 +130,14 @@ varias historias.
 
   Casos de `combinationSignature(offeringIds)`:
   - Es la misma firma sin importar el orden, para detectar «Guardado».
-- [ ] T011 Implementar `apps/frontend/src/lib/schedule-view.ts` hasta que T010 pase (research R6).
+- [X] T011 Implementar `apps/frontend/src/lib/schedule-view.ts` hasta que T010 pase (research R6).
   - Funciones puras, sin React.
   - No filtrar, ordenar ni descartar combinaciones (FR-041).
   - Aceptar tanto secciones de `ScheduleCombination` como de `SavedScheduleResponse` mediante un tipo de entrada mínimo común.
 
 ### Componentes compartidos
 
-- [ ] T012 [P] Escribir los tests (fallando) de `apps/frontend/src/components/WeekCalendar.test.tsx`:
+- [X] T012 [P] Escribir los tests (fallando) de `apps/frontend/src/components/WeekCalendar.test.tsx`:
   - Hay una columna por día de `days`, con «Sábado» solo si hay clases.
   - Cada barra muestra materia y salón y su `aria-label` incluye materia, grupo, días y horario.
   - Los huecos se rotulan «Hora libre».
@@ -145,32 +145,32 @@ varias historias.
   - `highlightedSubjectId` marca la barra correspondiente.
   - `onSubjectFocus` se llama al pasar el cursor, tocar o enfocar una barra.
   - Con la prop `singleDay`, se muestra un solo día y hay un selector de día accesible.
-- [ ] T013 Implementar `apps/frontend/src/components/WeekCalendar.tsx` y `WeekCalendar.css` hasta que T012 pase:
+- [X] T013 Implementar `apps/frontend/src/components/WeekCalendar.tsx` y `WeekCalendar.css` hasta que T012 pase:
   - Grid CSS con filas por minuto proporcionales.
   - Barras con color `--cg-hl-N` y nombre que se ajusta en varias líneas o se recorta con `title`, sin salirse.
   - Huecos con rayado y el texto «Hora libre».
   - Barras enfocables (`button`).
   - Debajo de 640 px, modo de un día con selector (FR-036, research R12).
   - Usa `toBars` y `toFacts` de T011 y colores de T009.
-- [ ] T014 [P] Escribir los tests (fallando) de `apps/frontend/src/components/ToastProvider.test.tsx`:
+- [X] T014 [P] Escribir los tests (fallando) de `apps/frontend/src/components/ToastProvider.test.tsx`:
   - `showToast({ message, action?, undo?, durationMs = 6000 })` muestra el aviso en una región `role="status"` con `aria-live="polite"`.
   - «Deshacer» llama a `undo` y cierra el aviso.
   - Al expirar se llama a `onExpire`.
   - Un aviso nuevo reemplaza al anterior y confirma (llama a `onExpire` de) el previo.
   - Con temporizadores falsos, el aviso sigue visible a los 5 s (SC-007).
-- [ ] T015 Implementar `apps/frontend/src/components/ToastProvider.tsx` (contexto + hook `useToast`) y `ToastProvider.css` hasta que T014 pase.
+- [X] T015 Implementar `apps/frontend/src/components/ToastProvider.tsx` (contexto + hook `useToast`) y `ToastProvider.css` hasta que T014 pase.
   - El aviso no bloquea la pantalla (FR-008, FR-039).
   - En `pagehide` llama a `onExpire` de los avisos pendientes (research R8).
-- [ ] T016 [P] Escribir los tests y luego implementar `apps/frontend/src/components/SaveStatus.tsx` (+ `.css`, `.test.tsx`):
+- [X] T016 [P] Escribir los tests y luego implementar `apps/frontend/src/components/SaveStatus.tsx` (+ `.css`, `.test.tsx`):
   - Recibe `status: 'idle' | 'saving' | 'saved' | 'error'` y `errorMessage`.
   - Muestra «Guardando…», «Cambios guardados» o el error dentro de `role="status"` (FR-007, FR-039).
-- [ ] T017 [P] Escribir los tests y luego implementar `apps/frontend/src/components/SegmentedControl.tsx` (+ `.css`, `.test.tsx`):
+- [X] T017 [P] Escribir los tests y luego implementar `apps/frontend/src/components/SegmentedControl.tsx` (+ `.css`, `.test.tsx`):
   - Grupo `role="radiogroup"` con opciones `role="radio"` y `aria-checked`.
   - Las flechas mueven la selección; cada opción muestra un `count` opcional.
-- [ ] T018 [P] Escribir los tests y luego implementar `apps/frontend/src/components/BottomActionBar.tsx` (+ `.css`, `.test.tsx`):
+- [X] T018 [P] Escribir los tests y luego implementar `apps/frontend/src/components/BottomActionBar.tsx` (+ `.css`, `.test.tsx`):
   - Contenedor de la acción principal, fijo abajo por debajo de 640 px y en línea por encima.
   - Reserva espacio para no tapar contenido (FR-036).
-- [ ] T019 [P] Escribir los tests y luego implementar `apps/frontend/src/components/Button.tsx` (+ `.css`, `.test.tsx`) con variantes:
+- [X] T019 [P] Escribir los tests y luego implementar `apps/frontend/src/components/Button.tsx` (+ `.css`, `.test.tsx`) con variantes:
   - `primary`: tinta sólida, el siguiente paso.
   - `secondary`: contorno.
   - `saved`: amarillo con icono de marcador y `aria-pressed`.
@@ -180,7 +180,7 @@ varias historias.
 
 ### Datos del alumno
 
-- [ ] T020 [P] Escribir los tests (fallando) de `apps/frontend/src/data/StudentDataProvider.test.tsx` con `fetch` simulado. Al montar, carga:
+- [X] T020 [P] Escribir los tests (fallando) de `apps/frontend/src/data/StudentDataProvider.test.tsx` con `fetch` simulado. Al montar, carga:
   - `/catalog/plans`, eligiendo el plan con `pickDefaultPlan` de `lib/plans.ts`.
   - `/progress/subjects?plan=<code>`.
   - `/preferences`.
@@ -191,19 +191,19 @@ varias historias.
   - `refresh('saved')` vuelve a pedir solo ese recurso.
   - `setSaved`, `setProgress` y `setPreferences` permiten actualizaciones optimistas.
   - Un fallo de un recurso deja `error` para ese recurso sin tumbar los demás.
-- [ ] T021 Implementar `apps/frontend/src/data/StudentDataProvider.tsx` (contexto + `useReducer` + hook `useStudentData`) hasta que T020 pase (research R5).
+- [X] T021 Implementar `apps/frontend/src/data/StudentDataProvider.tsx` (contexto + `useReducer` + hook `useStudentData`) hasta que T020 pase (research R5).
   - Solo se monta para usuarios autenticados.
   - No contiene reglas de negocio, solo estado y llamadas HTTP.
-- [ ] T022 [P] Extender `apps/frontend/src/lib/api.test.ts` y `apps/frontend/src/auth/AuthProvider.test.tsx` (fallando) para la sesión que expira durante el uso (Edge Case):
+- [X] T022 [P] Extender `apps/frontend/src/lib/api.test.ts` y `apps/frontend/src/auth/AuthProvider.test.tsx` (fallando) para la sesión que expira durante el uso (Edge Case):
   - `setUnauthorizedHandler(handler)` registra un manejador; `apiFetch` lo llama con la ruta cuando la respuesta es 401 y después lanza `ApiError` como hoy.
   - Sin manejador registrado, un 401 solo lanza `ApiError`.
   - `AuthProvider` registra un manejador que pasa `status` a `'anonymous'` y borra el usuario; ignora el 401 de `/auth/me`, que ya maneja por su cuenta.
-- [ ] T023 Implementar `setUnauthorizedHandler` en `apps/frontend/src/lib/api.ts` y registrarlo en `apps/frontend/src/auth/AuthProvider.tsx` (con limpieza al desmontar) hasta que T022 pase.
-- [ ] T024 Montar los providers comunes para que cada historia funcione en la app real sin esperar al layout de US2:
+- [X] T023 Implementar `setUnauthorizedHandler` en `apps/frontend/src/lib/api.ts` y registrarlo en `apps/frontend/src/auth/AuthProvider.tsx` (con limpieza al desmontar) hasta que T022 pase.
+- [X] T024 Montar los providers comunes para que cada historia funcione en la app real sin esperar al layout de US2:
   - `ToastProvider` envuelve la app en `apps/frontend/src/main.tsx`.
   - En `apps/frontend/src/App.tsx`, agrupar las rutas protegidas existentes (`/progress`, `/preferences`, `/schedules`, `/saved-schedules`, `/profile`) bajo una ruta de layout sin `path`: `<Route element={<ProtectedRoute><StudentDataProvider><Outlet /></StudentDataProvider></ProtectedRoute>}>`. Las URLs no cambian.
   - Así el provider se monta una sola vez y no vuelve a pedir datos al cambiar de pestaña. T040 reemplaza esta ruta por la definitiva.
-- [ ] T025 Validar la fase en verde: `npm run lint --workspace=frontend`, `npm test --workspace=frontend` y `npm run build --workspace=frontend`.
+- [X] T025 Validar la fase en verde: `npm run lint --workspace=frontend`, `npm test --workspace=frontend` y `npm run build --workspace=frontend`.
 
 **Checkpoint**: tokens, calendario, avisos, controles y datos compartidos listos.
 
@@ -570,7 +570,7 @@ final.
   - `SessionRoot` + `AppLayout` como raíz de rutas (reemplaza a `ProtectedRoute`) y `LoginPage`.
   - `setUnauthorizedHandler` de `lib/api.ts` para la sesión que expira.
   - El endpoint `PATCH /saved-schedules/:id` en la descripción de `saved-schedules/`.
-- [ ] T080 [P] Quitar el comentario HTML «Sync Impact Report» del inicio de `.specify/memory/constitution.md`.
+- [X] T080 [P] Quitar el comentario HTML «Sync Impact Report» del inicio de `.specify/memory/constitution.md`.
 - [ ] T081 [P] Al cerrar, actualizar el estado de UX-01 en `specs/README.md`. En la sección Traceability de `specs/007-refinamiento-ux/spec.md`, registrar el issue y el PR.
 - [ ] T082 Confirmar el límite FR-041:
   - `git diff main --stat -- apps/backend/src/schedules apps/backend/prisma` no muestra cambios.
