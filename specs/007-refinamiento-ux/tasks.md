@@ -402,7 +402,7 @@ paso actual, el resumen y la alerta (quickstart, escenarios 1 y 5).
 
 ### Tests for User Story 4
 
-- [ ] T051 [P] [US4] Escribir los tests (fallando) de `apps/frontend/src/lib/flow-steps.test.ts` para `computeFlowSteps({ approvedCount, selectedCount, savedCount, schedulesViewed })` según [data-model.md](./data-model.md#flowstep-inicio). Reglas de los pasos:
+- [X] T051 [P] [US4] Escribir los tests (fallando) de `apps/frontend/src/lib/flow-steps.test.ts` para `computeFlowSteps({ approvedCount, selectedCount, savedCount, schedulesViewed })` según [data-model.md](./data-model.md#flowstep-inicio). Reglas de los pasos:
   - progress: «al menos una materia aprobada».
   - subjects: «al menos una materia seleccionada».
   - schedules: «el alumno ya vio combinaciones en este dispositivo (`schedulesViewed`) **o** tiene al menos un horario guardado».
@@ -411,7 +411,7 @@ paso actual, el resumen y la alerta (quickstart, escenarios 1 y 5).
   - `markSchedulesViewed()` y `hasViewedSchedules()` usan la clave `cg-schedules-viewed` de `localStorage` con `try/catch`.
   - El primero incompleto es `current`, los anteriores `done` y los posteriores `pending`.
   - Con todos completos, `allDone: true`.
-- [ ] T052 [P] [US4] Reescribir `apps/frontend/src/pages/HomePage.test.tsx`:
+- [X] T052 [P] [US4] Reescribir `apps/frontend/src/pages/HomePage.test.tsx`:
   - Un alumno sin datos ve los 4 pasos («Marca tu avance», «Elige tus materias», «Revisa tus horarios», «Guarda tus favoritos»), cada uno con su estado, un dato y una acción; la del paso actual es el botón principal.
   - Con todo completo ve «Todo listo para tu próximo semestre» y el último horario guardado en un `WeekCalendar` mini.
   - Con un guardado que tiene una sección `isActive: false`, aparece arriba una alerta con enlace a Guardados.
@@ -419,12 +419,12 @@ paso actual, el resumen y la alerta (quickstart, escenarios 1 y 5).
 
 ### Implementation for User Story 4
 
-- [ ] T053 [US4] Implementar `computeFlowSteps` en `apps/frontend/src/lib/flow-steps.ts` hasta que T051 pase. Conservar `markSchedulesViewed()` y `hasViewedSchedules()` si ya existen (T030).
-- [ ] T054 [US4] Reescribir `apps/frontend/src/pages/HomePage.tsx` y crear `HomePage.css` hasta que T052 pase:
+- [X] T053 [US4] Implementar `computeFlowSteps` en `apps/frontend/src/lib/flow-steps.ts` hasta que T051 pase. Conservar `markSchedulesViewed()` y `hasViewedSchedules()` si ya existen (T030).
+- [X] T054 [US4] Reescribir `apps/frontend/src/pages/HomePage.tsx` y crear `HomePage.css` hasta que T052 pase:
   - Pasos como lista ordenada (`<ol>`, porque es una secuencia real) con estado en texto, no solo color.
   - Modo resumen (FR-010) y alerta `role="alert"` de grupos inactivos (FR-011).
   - Fecha de la oferta con `Intl.DateTimeFormat('es-MX')` (FR-012).
-- [ ] T055 [US4] Validar US4 en verde y los escenarios 1 y 5 de [quickstart.md](./quickstart.md).
+- [X] T055 [US4] Validar US4 en verde y los escenarios 1 y 5 de [quickstart.md](./quickstart.md).
 
 **Checkpoint**: el alumno que entra sabe qué hacer después.
 
