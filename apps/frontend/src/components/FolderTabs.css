@@ -1,0 +1,58 @@
+.cg-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cg-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.cg-tabs ul {
+  display: flex;
+  gap: var(--cg-space-1);
+  min-width: max-content;
+}
+
+.cg-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cg-space-2);
+  min-height: var(--cg-touch);
+  padding: 0 var(--cg-space-5);
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--cg-radius-md) var(--cg-radius-md) 0 0;
+  color: var(--cg-muted);
+  font-size: var(--cg-text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cg-tabs__tab:hover {
+  color: var(--cg-ink);
+  background: color-mix(in srgb, var(--cg-sheet) 55%, transparent);
+}
+
+/* The current tab joins the sheet below it. */
+.cg-tabs__tab[aria-current='page'] {
+  position: relative;
+  z-index: 1;
+  margin-bottom: -1px;
+  background: var(--cg-sheet);
+  border-color: var(--cg-border);
+  color: var(--cg-ink);
+}
+
+.cg-tabs__count {
+  position: relative;
+  min-width: 1.35rem;
+  padding: 0 var(--cg-space-2);
+  border-radius: 999px;
+  background: var(--cg-soft);
+  color: var(--cg-ink);
+  font-size: var(--cg-text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35rem;
+  text-align: center;
+}

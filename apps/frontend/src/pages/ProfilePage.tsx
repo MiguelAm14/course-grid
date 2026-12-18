@@ -9,7 +9,7 @@ export function ProfilePage() {
   }
 
   return (
-    <main className="profile">
+    <div className="profile">
       {user.photoUrl && (
         <img className="avatar" src={user.photoUrl} alt="" />
       )}
@@ -22,6 +22,6 @@ export function ProfilePage() {
       >
         Cerrar sesión
       </button>
-    </main>
+    </div>
   );
 }
