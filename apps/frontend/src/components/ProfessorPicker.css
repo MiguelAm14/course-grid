@@ -1,29 +1,51 @@
+/* The toggle sits in the row of the subject; the panel opens under it, full width. */
 .cg-professors {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--cg-space-1) var(--cg-space-3);
+  display: contents;
 }
 
-.cg-professors__summary {
+.cg-professors__none {
   font-size: var(--cg-text-sm);
   color: var(--cg-muted);
 }
 
 .cg-professors__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cg-space-2);
   min-height: var(--cg-touch);
   padding: 0 var(--cg-space-2);
   border: 0;
   background: transparent;
   color: var(--cg-ink);
-  font-size: var(--cg-text-sm);
+  font-size: var(--cg-text-md);
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+}
+
+.cg-professors__toggle svg {
+  transition: transform 0.15s;
+}
+
+.cg-professors__toggle svg.is-open {
+  transform: rotate(180deg);
+}
+
+.cg-professors__panel {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  display: grid;
+  gap: var(--cg-space-3);
+  margin: 0 0 var(--cg-space-3);
+  padding: var(--cg-space-4) var(--cg-space-5);
+  border-radius: var(--cg-radius-md);
+  background: var(--cg-soft);
+}
+
+.cg-professors__panel > p {
+  font-size: var(--cg-text-sm);
+  color: var(--cg-muted);
 }
 
 .cg-professors__list {
-  flex-basis: 100%;
   display: grid;
   gap: var(--cg-space-1);
   margin: 0;
@@ -36,15 +58,19 @@
   align-items: center;
   gap: var(--cg-space-3);
   min-height: var(--cg-touch);
-  padding: 0 var(--cg-space-2);
-  border-radius: var(--cg-radius-sm);
-}
-
-.cg-professors__list label:hover {
-  background: var(--cg-soft);
 }
 
 .cg-professors__list input {
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.cg-professors__list .is-excluded {
+  color: var(--cg-muted);
+  text-decoration: line-through;
+}
+
+.cg-professors__tag {
+  font-size: var(--cg-text-sm);
+  color: var(--cg-muted);
 }

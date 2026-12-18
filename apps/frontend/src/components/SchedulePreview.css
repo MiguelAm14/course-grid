@@ -1,0 +1,15 @@
+.cg-preview {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+}
+
+.cg-preview__cell {
+  height: 7px;
+  border-radius: 2px;
+  background: var(--cg-soft);
+}
+
+.cg-preview__cell.is-filled {
+  background: var(--hl);
+}

@@ -238,7 +238,7 @@ describe('App routes', () => {
     renderApp(['/preferences']);
 
     expect(
-      await screen.findByRole('heading', { name: 'Materias' }),
+      await screen.findByRole('heading', { name: '¿Qué vas a llevar?' }),
     ).toBeTruthy();
     expect(
       await screen.findByRole('button', { name: 'Quitar Cálculo' }),

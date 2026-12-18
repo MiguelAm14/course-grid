@@ -5,7 +5,7 @@ import type {
   ScheduleGenerationResponse,
 } from '@course-grid/shared';
 import { BottomActionBar } from '../components/BottomActionBar';
-import { Button } from '../components/Button';
+import { BookmarkIcon, Button } from '../components/Button';
 import { OptionStrip } from '../components/OptionStrip';
 import { SubjectLegend } from '../components/SubjectLegend';
 import { useToast } from '../components/toast-context';
@@ -17,7 +17,7 @@ import {
   autoName,
   combinationSignature,
   formatFreeTime,
-  formatMinutes,
+  formatHour,
   toFacts,
 } from '../lib/schedule-view';
 import type { ViewSection } from '../lib/schedule-view';
@@ -253,9 +253,22 @@ export function SchedulesPage() {
         <div>
           <h1>{title}</h1>
           <p className="cg-schedules__facts">
-            {facts.entryMin !== null && facts.exitMin !== null
-              ? `Entras a las ${formatMinutes(facts.entryMin)} · Sales a las ${formatMinutes(facts.exitMin)} · ${formatFreeTime(facts.freeMinutesWeekly)} entre clases`
-              : 'Sin clases'}
+            {facts.entryMin !== null && facts.exitMin !== null ? (
+              <>
+                <span>
+                  Entras a las <strong>{formatHour(facts.entryMin)}</strong>
+                </span>
+                <span>
+                  Sales a las <strong>{formatHour(facts.exitMin)}</strong>
+                </span>
+                <span>
+                  <strong>{formatFreeTime(facts.freeMinutesWeekly).replace(/ (libres?)$/, '')}</strong>{' '}
+                  {facts.freeMinutesWeekly === 0 ? '' : 'libres entre clases'}
+                </span>
+              </>
+            ) : (
+              'Sin clases'
+            )}
           </p>
         </div>
 
@@ -264,22 +277,21 @@ export function SchedulesPage() {
             Volver a Guardados
           </Link>
         ) : (
-          <div className="cg-schedules__nav">
-            <Button
-              aria-label="Opción anterior"
-              disabled={index === 0}
-              onClick={() => move(-1)}
-            >
-              ←
-            </Button>
-            <Button
-              aria-label="Opción siguiente"
-              disabled={index >= combinations.length - 1}
-              onClick={() => move(1)}
-            >
-              →
-            </Button>
-          </div>
+          <BottomActionBar>
+            {isSaved ? (
+              <Button variant="saved" aria-pressed="true">
+                Guardado
+              </Button>
+            ) : (
+              <Button
+                icon={<BookmarkIcon />}
+                disabled={saving}
+                onClick={() => void saveCurrent()}
+              >
+                {saving ? 'Guardando…' : 'Guardar'}
+              </Button>
+            )}
+          </BottomActionBar>
         )}
       </header>
 
@@ -317,19 +329,6 @@ export function SchedulesPage() {
         />
       </div>
 
-      {!savedSchedule && (
-        <BottomActionBar>
-          {isSaved ? (
-            <Button variant="saved" aria-pressed="true">
-              Guardado
-            </Button>
-          ) : (
-            <Button variant="primary" disabled={saving} onClick={() => void saveCurrent()}>
-              {saving ? 'Guardando…' : 'Guardar'}
-            </Button>
-          )}
-        </BottomActionBar>
-      )}
     </div>
   );
 }

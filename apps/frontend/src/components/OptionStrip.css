@@ -1,51 +1,87 @@
 .cg-strip {
   display: flex;
+  align-items: center;
   gap: var(--cg-space-3);
-  padding: var(--cg-space-1) var(--cg-space-1) var(--cg-space-3);
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
 }
 
-.cg-strip li {
+.cg-strip__list {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: var(--cg-space-3);
+  margin: 0;
+  padding: var(--cg-space-1);
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.cg-strip__list li {
   flex: none;
   scroll-snap-align: center;
 }
 
+.cg-strip__list::-webkit-scrollbar {
+  display: none;
+}
+
+.cg-strip__arrow {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--cg-touch);
+  height: var(--cg-touch);
+  border: 1px solid var(--cg-border);
+  border-radius: 50%;
+  background: var(--cg-sheet);
+  color: var(--cg-ink);
+}
+
+.cg-strip__arrow:disabled {
+  opacity: 0.4;
+}
+
 .cg-strip__item {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--cg-space-2);
   width: 7.5rem;
   min-height: var(--cg-touch);
-  padding: var(--cg-space-2);
-  border: 1.5px solid var(--cg-border);
+  padding: var(--cg-space-3);
+  border: 1px solid var(--cg-border);
   border-radius: var(--cg-radius-md);
   background: var(--cg-sheet);
   text-align: left;
 }
 
 .cg-strip__item.is-current {
-  border-color: var(--cg-ink);
-  box-shadow: 0 0 0 1px var(--cg-ink);
+  border: 2px solid var(--cg-ink);
+  padding: calc(var(--cg-space-3) - 1px);
+  background: var(--cg-soft);
 }
 
 .cg-strip__label {
-  font-size: var(--cg-text-xs);
+  display: grid;
+  gap: 1px;
+  font-size: var(--cg-text-sm);
   color: var(--cg-muted);
   line-height: 1.3;
 }
 
 .cg-strip__label strong {
   color: var(--cg-ink);
+  font-weight: 700;
 }
 
 .cg-strip__saved {
-  align-self: flex-start;
-  padding: 1px var(--cg-space-2);
-  border-radius: var(--cg-radius-sm);
-  background: var(--cg-saved);
-  color: var(--cg-on-saved);
-  font-size: 0.625rem;
-  font-weight: 700;
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: var(--cg-space-1);
+  color: var(--cg-ink);
+}
+
+.cg-strip__saved svg {
+  width: 12px;
+  height: 12px;
 }

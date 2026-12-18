@@ -13,18 +13,34 @@
 }
 
 .cg-schedules__header h1 {
-  font-size: var(--cg-text-2xl);
+  font-size: 2.5rem;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.025em;
 }
 
-.cg-schedules__facts,
+.cg-schedules__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cg-space-1) var(--cg-space-5);
+  margin-top: var(--cg-space-2);
+  font-size: var(--cg-text-lg);
+  color: var(--cg-muted);
+}
+
+.cg-schedules__facts strong {
+  color: var(--cg-ink);
+}
+
 .cg-schedules__note {
   font-size: var(--cg-text-sm);
   color: var(--cg-muted);
 }
 
-.cg-schedules__nav {
-  display: flex;
-  gap: var(--cg-space-2);
+.cg-schedules__header .cg-button {
+  min-height: 3rem;
+  padding: 0 var(--cg-space-5);
+  font-size: var(--cg-text-lg);
 }
 
 .cg-schedules__back {
@@ -36,8 +52,8 @@
 
 .cg-schedules__body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 16rem;
-  gap: var(--cg-space-5);
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  gap: var(--cg-space-6);
   align-items: start;
 }
 
@@ -56,5 +72,28 @@
 @media (max-width: 899px) {
   .cg-schedules__body {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The fixed bar reserves its space for the whole page, not inside the header. */
+.cg-schedules__header .cg-bottom-bar__spacer {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .cg-schedules {
+    padding-bottom: var(--cg-bottom-bar);
+  }
+
+  .cg-schedules__header h1 {
+    font-size: 1.875rem;
+  }
+
+  .cg-schedules__facts {
+    font-size: var(--cg-text-md);
+  }
+
+  .cg-schedules__header .cg-bottom-bar .cg-button {
+    min-height: var(--cg-touch);
   }
 }

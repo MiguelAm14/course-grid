@@ -91,15 +91,20 @@ export function SubjectCombobox({
   return (
     <div className="cg-combobox">
       <label htmlFor={`${base}-input`} className="cg-combobox__label">
-        Buscar materia
+        Agregar materia
       </label>
+      <div className="cg-combobox__field">
+        <svg className="cg-combobox__icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+          <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.7" />
+          <path d="M13 13l4 4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+        </svg>
       <input
         id={`${base}-input`}
         className="cg-combobox__input"
         type="text"
         role="combobox"
         autoComplete="off"
-        placeholder="Nombre o clave"
+        placeholder="Busca por nombre o clave"
         aria-expanded={expanded}
         aria-controls={expanded ? listId : undefined}
         aria-autocomplete="list"
@@ -114,6 +119,7 @@ export function SubjectCombobox({
         onBlur={() => setOpen(false)}
         onFocus={() => setOpen(true)}
       />
+      </div>
 
       {expanded && results.length > 0 && (
         <ul id={listId} role="listbox" aria-label="Materias" className="cg-combobox__list">

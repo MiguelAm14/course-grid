@@ -268,91 +268,94 @@ export function PreferencesPage() {
     errors.plan ??
     (catalogError ? 'No pudimos cargar las materias del plan. Recarga la página.' : null);
 
+  const credits = selected.reduce((total, subject) => total + (subject.creditos ?? 0), 0);
+
   return (
     <div className="cg-materias">
-      <header className="cg-materias__header">
-        <div>
-          <h1>Materias</h1>
-          {plan && <p className="cg-materias__plan">{plan.name ?? plan.code}</p>}
-        </div>
-        <SaveStatus status={save.state} errorMessage={save.message} />
-      </header>
+      <div className="cg-materias__main">
+        <header className="cg-materias__header">
+          <h1>¿Qué vas a llevar?</h1>
+          <div className="cg-materias__lead">
+            <p>Elige las materias del próximo semestre y, si quieres, los profesores.</p>
+            <SaveStatus status={save.state} errorMessage={save.message} />
+          </div>
+        </header>
 
-      {loadError && (
-        <p role="alert" className="cg-materias__error">
-          {loadError}
-        </p>
-      )}
-
-      {plan === null ? (
-        <p>No hay planes disponibles.</p>
-      ) : (
-        catalog && (
-          <section className="cg-materias__search" aria-label="Agregar materias">
-            <SubjectCombobox
-              catalog={catalog}
-              approvedIds={approvedIds}
-              selectedIds={selectedIds}
-              onAdd={add}
-            />
-
-            {suggestions.length > 0 && (
-              <div className="cg-suggestions">
-                <h2>Pendientes de tu plan</h2>
-                <ul>
-                  {suggestions.map((subject) => (
-                    <li key={subject.subjectId}>
-                      <button
-                        type="button"
-                        className="cg-suggestions__chip"
-                        aria-label={`Agregar ${subject.materia}`}
-                        onClick={() => add(subject)}
-                      >
-                        <span aria-hidden="true">+</span> {subject.materia}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </section>
-        )
-      )}
-
-      <section aria-labelledby="selection-title">
-        <h2 id="selection-title">Tu selección ({selected.length})</h2>
-
-        {selected.length === 0 ? (
-          <p className="cg-materias__empty">
-            Aún no has elegido materias. Búscalas arriba o toca una sugerencia.
+        {loadError && (
+          <p role="alert" className="cg-materias__error">
+            {loadError}
           </p>
-        ) : (
-          <ul className="cg-selection">
-            {selected.map((subject) => {
-              const professors = professorsFor(subject.subjectId);
-              const excludedIds = new Set(
-                exclusions
-                  .find((entry) => entry.subjectId === subject.subjectId)
-                  ?.profesores.map((professor) => professor.professorId) ?? [],
-              );
+        )}
 
-              return (
-                <li
-                  key={subject.subjectId}
-                  className={`cg-selection__item cg-hl-${colors[subject.subjectId] ?? 0}`}
-                >
-                  <span className="cg-swatch cg-selection__swatch" aria-hidden="true" />
-                  <div className="cg-selection__body">
-                    <p className="cg-selection__name">
-                      <span className="cg-selection__clave">{subject.clave}</span>{' '}
-                      {subject.materia}
-                      {subject.creditos !== null && (
-                        <span className="cg-selection__credits">
-                          {' '}
-                          · {subject.creditos} créditos
-                        </span>
-                      )}
-                    </p>
+        {plan === null ? (
+          <p>No hay planes disponibles.</p>
+        ) : (
+          catalog && (
+            <section className="cg-materias__search" aria-label="Agregar materias">
+              <SubjectCombobox
+                catalog={catalog}
+                approvedIds={approvedIds}
+                selectedIds={selectedIds}
+                onAdd={add}
+              />
+
+              {suggestions.length > 0 && (
+                <div className="cg-suggestions">
+                  <h2>Pendientes de tu plan</h2>
+                  <p>Materias que aún no apruebas y no están en tu selección.</p>
+                  <ul>
+                    {suggestions.map((subject) => (
+                      <li key={subject.subjectId}>
+                        <button
+                          type="button"
+                          className="cg-suggestions__chip"
+                          aria-label={`Agregar ${subject.materia}`}
+                          onClick={() => add(subject)}
+                        >
+                          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                            <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                          </svg>
+                          {subject.materia}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          )
+        )}
+
+        <section aria-labelledby="selection-title">
+          <h2 id="selection-title">Tu selección</h2>
+
+          {selected.length === 0 ? (
+            <p className="cg-materias__empty">
+              Aún no has elegido materias. Búscalas arriba o toca una sugerencia.
+            </p>
+          ) : (
+            <ul className="cg-selection">
+              {selected.map((subject) => {
+                const professors = professorsFor(subject.subjectId);
+                const excludedIds = new Set(
+                  exclusions
+                    .find((entry) => entry.subjectId === subject.subjectId)
+                    ?.profesores.map((professor) => professor.professorId) ?? [],
+                );
+
+                return (
+                  <li
+                    key={subject.subjectId}
+                    className={`cg-selection__item cg-hl-${colors[subject.subjectId] ?? 0}`}
+                  >
+                    <span className="cg-selection__swatch" aria-hidden="true" />
+                    <div className="cg-selection__body">
+                      <p className="cg-selection__name">{subject.materia}</p>
+                      <p className="cg-selection__meta">
+                        {subject.clave}
+                        {subject.creditos !== null && `, ${subject.creditos} créditos`}
+                      </p>
+                    </div>
                     <ProfessorPicker
                       professors={professors}
                       excludedIds={excludedIds}
@@ -360,40 +363,60 @@ export function PreferencesPage() {
                         toggleProfessor(subject, professor, excluded)
                       }
                     />
-                  </div>
-                  <Button
-                    variant="ghost"
-                    aria-label={`Quitar ${subject.materia}`}
-                    onClick={() => remove(subject)}
-                  >
-                    Quitar
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+                    <button
+                      type="button"
+                      className="cg-selection__remove"
+                      aria-label={`Quitar ${subject.materia}`}
+                      onClick={() => remove(subject)}
+                    >
+                      <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+                        <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
 
-      <section aria-labelledby="shift-title" className="cg-materias__shift">
-        <h2 id="shift-title">Turno</h2>
-        <SegmentedControl
-          label="Turno"
-          options={SHIFT_OPTIONS}
-          value={shift}
-          onChange={changeShift}
-        />
-      </section>
+      <aside className="cg-materias__aside">
+        <section aria-labelledby="shift-title">
+          <h2 id="shift-title">Turno</h2>
+          <SegmentedControl
+            label="Turno"
+            options={SHIFT_OPTIONS}
+            value={shift}
+            onChange={changeShift}
+          />
+        </section>
 
-      <BottomActionBar>
-        <Button
-          variant="primary"
-          disabled={selected.length === 0}
-          onClick={() => void navigate('/schedules')}
-        >
-          Ver horarios
-        </Button>
-      </BottomActionBar>
+        <div className="cg-materias__summary">
+          <p className="cg-materias__count">
+            <strong>
+              {selected.length} {selected.length === 1 ? 'materia' : 'materias'}
+            </strong>
+            , {credits} créditos
+          </p>
+          <p className="cg-materias__hint">Buscamos todas las combinaciones sin empalmes.</p>
+          <BottomActionBar>
+            <p className="cg-materias__bar-count">
+              <strong>
+                {selected.length} {selected.length === 1 ? 'materia' : 'materias'}
+              </strong>
+              , {credits} créditos
+            </p>
+            <Button
+              variant="primary"
+              disabled={selected.length === 0}
+              onClick={() => void navigate('/schedules')}
+            >
+              Ver horarios
+            </Button>
+          </BottomActionBar>
+        </div>
+      </aside>
     </div>
   );
 }
