@@ -19,7 +19,7 @@ Spec Kit.
 | US-05 | Algoritmo de generación sin empalmes | [#9](https://github.com/MiguelAm14/course-grid/issues/9) | 2 | Done | [005-algoritmo-sin-empalmes](./005-algoritmo-sin-empalmes/spec.md) |
 | US-06 | Guardado de horarios favoritos | [#11](https://github.com/MiguelAm14/course-grid/issues/11) | 3 | Done | [006-horarios-favoritos](./006-horarios-favoritos/spec.md) |
 | UX-01 | Refinamiento de la experiencia de usuario (post-MVP) | [#52](https://github.com/MiguelAm14/course-grid/issues/52) | 4 | Done | [007-refinamiento-ux](./007-refinamiento-ux/spec.md) |
-| FO-01 | Filtros de opciones de horario (post-MVP) | — | — | Approved | [008-filtros-horarios](./008-filtros-horarios/spec.md) |
+| FO-01 | Filtros de opciones de horario (post-MVP) | — | — | Done | [008-filtros-horarios](./008-filtros-horarios/spec.md) |
 
 ## Épicas
 

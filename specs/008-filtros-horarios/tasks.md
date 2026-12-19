@@ -229,7 +229,7 @@ tests se escriben antes de la implementación y deben fallar primero.
 
 - [X] T036 Agregar un test de rendimiento en `apps/backend/src/schedules/schedule-engine.bench.spec.ts`, con un catálogo sintético de 8 materias de 5 grupos cada una (el peor caso real, R3). La generación con todos los filtros activos más los conteos de `blockingFilters` debe terminar en menos de 1 s (SC-001).
 - [X] T037 Verificar el backend: `lint:check`, `npm test`, `test:e2e`, `tsc` o `build`, más `db:validate` y `db:status`. Verificar el frontend con `lint`, `test` y `build`: Materias sigue funcionando con el adaptador del turno. Comprobar a mano los escenarios 1 a 10 de [quickstart.md](./quickstart.md) contra la base con datos reales.
-- [ ] T038 Abrir el PR A desde una rama `feat/schedule-filters-engine`:
+- [X] T038 Abrir el PR A desde una rama `feat/schedule-filters-engine` (se dividió en dos a pedido del responsable del producto: #76 A1 y #77 A2):
   - commits por área: `feat(shared): …`, `feat(db): …`, `feat(schedules): …` y `feat(preferences): …`;
   - cuerpo en inglés con la plantilla: Summary, Changes, Verification y Notes;
   - agregarlo al tablero en «In review».
@@ -360,8 +360,9 @@ Guía visual: las pantallas «FO3-*» del mockup aprobado (ver Clarifications de
 
 ## Phase 12: Polish & Cross-Cutting Concerns
 
-- [ ] T056 [P] Actualizar `CLAUDE.md`, en Architecture, con la preferencia de rango en lugar del turno, el motor con filtros, orden, conteos y empalme opcional, y el panel de Horarios. Actualizar `docs/auth.md` si menciona `preferredShift`.
-- [ ] T057 [P] Marcar FO-01 como terminada en `specs/README.md` y ejecutar todos los escenarios de [quickstart.md](./quickstart.md) con datos reales.
+- [X] T056 [P] Actualizar `CLAUDE.md`, en Architecture, con la preferencia de rango en lugar del turno, el motor con filtros, orden, conteos y empalme opcional, y el panel de Horarios. Actualizar `docs/auth.md` si menciona `preferredShift`.
+- [X] T057 [P] Marcar FO-01 como terminada en `specs/README.md` y ejecutar todos los escenarios de [quickstart.md](./quickstart.md) con datos reales.
+- [X] T058 Dibujar en el calendario de Horarios los horarios apartados del panel, como en el mockup (decisión del 2026-12-19): una banda «Apartado, 9:00 a 10:00» por tramo de días seguidos, recortada a las horas del calendario, y sin «Hora libre» debajo. Helpers `toBlockedBands` y `withoutBlocked` en `apps/frontend/src/lib/schedule-view.ts`, prop `blockedTimes` en `WeekCalendar` con los horarios que se enviaron en la respuesta mostrada, y sus tests.
 
 ---
 
@@ -376,7 +377,7 @@ Guía visual: las pantallas «FO3-*» del mockup aprobado (ver Clarifications de
 - **US6 (T039–T046)**: depende del merge del PR A.
 - **Mockup (T047–T048)**: se puede preparar mientras se hace el backend, pero la aprobación es obligatoria antes de la fase 11.
 - **Interfaz (T049–T055)**: depende de T048 y del merge del PR B. UI-2 depende de UI-1 (usa `HourRangeControl`) y UI-3 de UI-2.
-- **Polish (T056–T057)**: al final.
+- **Polish (T056–T058)**: al final.
 
 ## Parallel Example: Foundational
 

@@ -150,6 +150,21 @@ describe('WeekCalendar', () => {
     expect(screen.getAllByRole('button', { name: /salón/ })).toHaveLength(1);
     expect(screen.getByRole('button', { name: /^Cálculo/ })).toBeTruthy();
   });
+  it('draws the blocked times instead of the free time they take', () => {
+    const { container } = render(
+      <WeekCalendar
+        sections={sections}
+        colors={colors}
+        blockedTimes={[{ desde: '08:00', hasta: '09:00', dias: ['Lunes'] }]}
+      />,
+    );
+
+    const blocked = container.querySelectorAll('.cg-calendar__blocked');
+    expect(blocked).toHaveLength(1);
+    expect(blocked[0].textContent).toBe('Apartado, 8:00 a 9:00');
+    expect(screen.queryByText('Hora libre')).toBeNull();
+  });
+
   describe('with an overlap', () => {
     const fridays: ViewSection[] = [
       {

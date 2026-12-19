@@ -1,6 +1,6 @@
 # Course Grid — Schedule Generator
 
-Web app that generates valid student schedules. Pick your courses, apply filters (professors and shifts), and the algorithm returns every valid combination with **no time conflicts**. 
+Web app that generates valid student schedules. Pick your courses, set the hours you want classes in and the professors to skip, and the algorithm returns every valid combination with **no time conflicts**. In Horarios you can then refine the options: sort them, limit the free hours, set times aside, drop or pin a group, and allow an overlap in the extra hour of a long class.
 
 [![CI](https://github.com/MiguelAm14/course-grid/actions/workflows/ci.yml/badge.svg)](https://github.com/MiguelAm14/course-grid/actions/workflows/ci.yml)
 

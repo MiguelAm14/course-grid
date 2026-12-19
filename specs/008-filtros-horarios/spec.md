@@ -89,6 +89,11 @@ aprobado.
 - Q: ¿Qué pasa con el turno en Materias? → A: Lo reemplaza «Horas de clase», con
   dos selectores («Entro después de», «Salgo antes de») y los atajos Mañana, Tarde
   y Todo el día, que solo llenan los selectores.
+- Q: ¿El calendario dibuja los horarios apartados como en el mockup? → A: Sí
+  (decisión del responsable del producto del 2026-12-19, cierre de FO-01). Cada
+  horario apartado que se envió se dibuja como una banda «Apartado, 9:00 a 10:00»
+  en los días que aplica, y ese tiempo deja de mostrarse como «Hora libre». Es solo
+  presentación de los ajustes del alumno: no filtra nada.
 
 ## User Scenarios & Testing *(mandatory)*
 

@@ -87,6 +87,25 @@
   overflow: hidden;
 }
 
+/* A time the student set aside: like a free gap, but outlined so it reads as a choice. */
+.cg-calendar__blocked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 2px 0;
+  border: 1.5px dashed var(--cg-muted);
+  border-radius: 12px;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--cg-gap-stripe) 0 6px,
+    transparent 6px 12px
+  );
+  color: var(--cg-ink);
+  font-size: var(--cg-text-sm);
+  text-align: center;
+  overflow: hidden;
+}
+
 .cg-calendar__bar {
   display: flex;
   flex-direction: column;

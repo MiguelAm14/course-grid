@@ -3,7 +3,7 @@
  * server already returns: they never filter, reorder or discard combinations
  * (FR-041).
  */
-import type { CourseSession, ScheduleOverlap } from '@course-grid/shared';
+import type { BlockedTime, CourseSession, ScheduleOverlap } from '@course-grid/shared';
 
 /** The fields of a section that the views need (combination or saved). */
 export interface ViewSection {
@@ -537,4 +537,94 @@ export function subjectOverlapNote(subjectId: string, overlaps: ScheduleOverlap[
         `Pierde ${formatDuration(overlap.minutos)} el ${overlap.dia.toLowerCase()}, de ${formatHour(toMinutes(overlap.horaInicio))} a ${formatHour(toMinutes(overlap.horaFin))}`,
     )
     .join('; ');
+}
+
+/** A time the student set aside, drawn across a run of consecutive days. */
+export interface BlockedBand {
+  key: string;
+  startDay: number;
+  endDay: number;
+  start: number;
+  end: number;
+  /** «Apartado, 9:00 a 10:00», with the times the student chose. */
+  label: string;
+}
+
+function appliesOn(blocked: BlockedTime, day: number): boolean {
+  return blocked.dias.length === 0 || (blocked.dias as readonly string[]).includes(DAY_NAMES[day]);
+}
+
+/**
+ * The blocked times sent with the request, on the days shown and clipped to the
+ * hours the calendar covers. Pure presentation of the student's own settings.
+ */
+export function toBlockedBands(
+  blockedTimes: BlockedTime[],
+  days: number[],
+  axis: { start: number; end: number },
+): BlockedBand[] {
+  const bands: BlockedBand[] = [];
+
+  blockedTimes.forEach((blocked, index) => {
+    const start = Math.max(toMinutes(blocked.desde), axis.start);
+    const end = Math.min(toMinutes(blocked.hasta), axis.end);
+
+    if (end <= start) {
+      return;
+    }
+
+    const label = `Apartado, ${formatHour(toMinutes(blocked.desde))} a ${formatHour(toMinutes(blocked.hasta))}`;
+    let run: BlockedBand | null = null;
+
+    for (const day of [...days].sort((a, b) => a - b)) {
+      if (!appliesOn(blocked, day)) {
+        run = null;
+        continue;
+      }
+
+      if (run && run.endDay === day - 1) {
+        run.endDay = day;
+        continue;
+      }
+
+      run = { key: `${index}-${day}`, startDay: day, endDay: day, start, end, label };
+      bands.push(run);
+    }
+  });
+
+  return bands;
+}
+
+/** Free gaps without the blocked time, so «Hora libre» and «Apartado» never cover each other. */
+export function withoutBlocked(
+  gapsByDay: Record<number, Array<[number, number]>>,
+  blockedTimes: BlockedTime[],
+): Record<number, Array<[number, number]>> {
+  if (blockedTimes.length === 0) {
+    return gapsByDay;
+  }
+
+  const result: Record<number, Array<[number, number]>> = {};
+
+  for (const [key, gaps] of Object.entries(gapsByDay)) {
+    const day = Number(key);
+    let pieces = gaps;
+
+    for (const blocked of blockedTimes.filter((item) => appliesOn(item, day))) {
+      const from = toMinutes(blocked.desde);
+      const to = toMinutes(blocked.hasta);
+      pieces = pieces.flatMap(([start, end]): Array<[number, number]> =>
+        to <= start || from >= end
+          ? [[start, end]]
+          : ([
+              [start, Math.min(from, end)],
+              [Math.max(to, start), end],
+            ] as Array<[number, number]>).filter(([a, b]) => b > a),
+      );
+    }
+
+    result[day] = pieces;
+  }
+
+  return result;
 }
