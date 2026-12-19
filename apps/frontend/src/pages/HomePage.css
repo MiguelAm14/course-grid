@@ -115,6 +115,8 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--cg-touch);
+  min-width: var(--cg-touch);
+  justify-content: center;
   font-size: var(--cg-text-sm);
   font-weight: 700;
 }
