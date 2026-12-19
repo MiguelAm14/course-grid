@@ -42,6 +42,9 @@ export interface ScheduleOverlap {
   minutos: number;
 }
 
+// ScheduleSection keeps its fields and adds `professorId: string`, so the
+// legend menu can exclude the professor of the option being viewed (FR-031).
+
 export interface ScheduleCombination {
   id: string;
   sections: ScheduleSection[];

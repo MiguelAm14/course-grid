@@ -44,25 +44,37 @@
   background: var(--cg-soft);
 }
 
-.cg-legend__key {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-.cg-legend__key .cg-swatch {
-  margin-right: var(--cg-space-2);
-  vertical-align: -1px;
-}
-
 .cg-legend__table .cg-legend__name {
   min-width: 12rem;
   font-weight: 700;
   color: var(--cg-ink);
 }
 
+.cg-legend__subject {
+  display: flex;
+  align-items: baseline;
+  gap: var(--cg-space-2);
+}
+
+.cg-legend__subject .cg-swatch {
+  flex: none;
+  transform: translateY(1px);
+}
+
+.cg-legend__subject-text {
+  display: grid;
+}
+
+/* The clave sits under the name, so the table fits next to the panel. */
+.cg-legend__key {
+  color: var(--cg-muted);
+  font-size: var(--cg-text-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
 .cg-legend__prof {
-  min-width: 10rem;
+  min-width: 8rem;
 }
 
 .cg-legend__time,
@@ -73,6 +85,27 @@
 
 .cg-legend__line {
   display: block;
+}
+
+.cg-legend__table .cg-legend__actions {
+  padding-top: var(--cg-space-1);
+  padding-bottom: var(--cg-space-1);
+  white-space: nowrap;
+  text-align: right;
+}
+
+.cg-legend__actions .cg-subject-menu__trigger {
+  display: inline-grid;
+  vertical-align: middle;
+}
+
+.cg-legend__pinned {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: var(--cg-space-2);
+  color: var(--cg-ink);
+  font-weight: 700;
 }
 
 /* Phones: each subject becomes a small card instead of a table row. */
@@ -91,6 +124,7 @@
   }
 
   .cg-legend__table tbody tr {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--cg-space-2) var(--cg-space-3);
@@ -104,7 +138,6 @@
     border: 0;
   }
 
-  .cg-legend__key,
   .cg-legend__table .cg-legend__name {
     grid-column: 1 / -1;
     min-width: 0;
@@ -125,5 +158,16 @@
     color: var(--cg-muted);
     font-size: var(--cg-text-xs);
     font-weight: 600;
+  }
+
+  /* The menu sits in the card's top corner, next to the subject name. */
+  .cg-legend__table tbody .cg-legend__actions {
+    position: absolute;
+    top: var(--cg-space-2);
+    right: var(--cg-space-2);
+  }
+
+  .cg-legend__table tbody tr:has(.cg-legend__actions) .cg-legend__name {
+    padding-right: 3.5rem;
   }
 }

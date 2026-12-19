@@ -4,7 +4,6 @@ import type {
   HourRange,
   ProfessorRef,
   SelectedSubject,
-  SubjectExclusions,
   SubjectSearchResponse,
   SubjectSearchResult,
 } from '@course-grid/shared';
@@ -15,6 +14,7 @@ import { ProfessorPicker } from '../components/ProfessorPicker';
 import { SaveStatus } from '../components/SaveStatus';
 import type { SaveState } from '../components/SaveStatus';
 import { SubjectCombobox } from '../components/SubjectCombobox';
+import { updateExclusions } from '../data/exclusions';
 import { useStudentData } from '../data/student-data-context';
 import { apiFetch } from '../lib/api';
 import { pendingSuggestions } from '../lib/subject-search';
@@ -27,32 +27,6 @@ const SUGGESTION_LIMIT = 8;
 
 function byClave(a: { clave: string }, b: { clave: string }): number {
   return a.clave.localeCompare(b.clave);
-}
-
-function updateExclusions(
-  current: SubjectExclusions[],
-  subjectId: string,
-  professor: ProfessorRef,
-  excluded: boolean,
-): SubjectExclusions[] {
-  const group = current.find((entry) => entry.subjectId === subjectId);
-  const others = current.filter((entry) => entry.subjectId !== subjectId);
-  const kept = (group?.profesores ?? []).filter(
-    (entry) => entry.professorId !== professor.professorId,
-  );
-  const profesores = excluded ? [...kept, professor] : kept;
-
-  if (profesores.length === 0) {
-    return others;
-  }
-
-  return [
-    ...others,
-    {
-      subjectId,
-      profesores: profesores.sort((a, b) => a.nombre.localeCompare(b.nombre)),
-    },
-  ];
 }
 
 /** Materias: pick subjects, allowed professors and class hours; saved as you go. */

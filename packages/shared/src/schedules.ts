@@ -7,6 +7,8 @@ export interface ScheduleSection {
   clave: string;
   materia: string;
   seccion: string;
+  /** Para excluir al profesor desde la opción que se está viendo. */
+  professorId: string;
   profesor: string;
   horarios: CourseSession[];
 }

@@ -1,0 +1,64 @@
+.cg-sheet-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+}
+
+.cg-sheet-dialog__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 22, 24, 0.45);
+}
+
+.cg-sheet-dialog__panel {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: 100%;
+  max-height: 88vh;
+  max-height: 88dvh;
+  border-radius: var(--cg-radius-lg) var(--cg-radius-lg) 0 0;
+  background: var(--cg-sheet);
+  box-shadow: var(--cg-shadow);
+}
+
+.cg-sheet-dialog__grip {
+  justify-self: center;
+  width: 44px;
+  height: 4px;
+  margin: var(--cg-space-2) 0 var(--cg-space-1);
+  border-radius: 2px;
+  background: var(--cg-border);
+}
+
+.cg-sheet-dialog__content {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--cg-space-2) var(--cg-space-4) var(--cg-space-4);
+}
+
+.cg-sheet-dialog__footer {
+  padding: var(--cg-space-3) var(--cg-space-4);
+  border-top: 1px solid var(--cg-border);
+}
+
+.cg-sheet-dialog__footer .cg-button {
+  width: 100%;
+  min-height: 3rem;
+  font-size: var(--cg-text-md);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cg-sheet-dialog__panel {
+    animation: cg-sheet-rise 180ms ease-out;
+  }
+}
+
+@keyframes cg-sheet-rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}

@@ -311,7 +311,7 @@ Guía visual: las pantallas «FO3-*» del mockup aprobado (ver Clarifications de
 
 ### PR UI-2: panel de ajustes
 
-- [ ] T051 [US2] [US3] [US4] [US6] Crear `apps/frontend/src/components/OptionsPanel.tsx` (+ `.css` y `.test.tsx`) según el mockup:
+- [X] T051 [US2] [US3] [US4] [US6] Crear `apps/frontend/src/components/OptionsPanel.tsx` (+ `.css` y `.test.tsx`) según el mockup:
   - el título «Ajustes», el estado «N de M opciones los cumplen» y el enlace «Ocultar»;
   - una fila por ajuste (Ordenar, Horas de clase, Horas libres, Horas apartadas, Materias, Profesores excluidos, Empalme), con su valor y una sola fila abierta a la vez (`aria-expanded`);
   - los valores cambiados con la etiqueta de marcatexto (amarillo con texto oscuro en los dos temas) y los demás en gris;
@@ -326,19 +326,24 @@ Guía visual: las pantallas «FO3-*» del mockup aprobado (ver Clarifications de
   - «Quitar mis ajustes», que borra solo los ajustes temporales.
 
   El estado vive solo en la página (FR-025). El componente no filtra ni ordena combinaciones (FR-024). Las etiquetas de valor salen de funciones puras en `apps/frontend/src/lib/schedule-settings-view.ts`, con sus tests.
-- [ ] T052 [US5] En `apps/frontend/src/pages/SchedulesPage.tsx`:
+- [X] T052 [US5] En `apps/frontend/src/pages/SchedulesPage.tsx`:
   - enviar los ajustes en cada generación, esperando un momento después del último cambio y descartando respuestas viejas;
   - en escritorio, mostrar el panel abierto a la derecha. Al ocultarlo, y siempre en celular, mostrar la fila de resumen «N de M opciones, con K ajustes»;
   - en celular, abrir el panel como hoja inferior (`role="dialog"`, foco atrapado, Escape la cierra) con «Ver las N opciones»;
   - con cero opciones por los ajustes, mostrar «Ninguna opción cumple todo» y cada causa de `blockingFilters` con «Quitar este ajuste» y cuántas opciones vuelven (FR-029). Sin `blockingFilters`, conservar el mensaje de siempre (FR-017);
   - mostrar en el panel el aviso de los grupos fijados ignorados (FR-014).
-- [ ] T053 [US4] En `apps/frontend/src/components/SubjectLegend.tsx`, un menú «···» por materia (FR-031) con:
+- [X] T053 [US4] En `apps/frontend/src/components/SubjectLegend.tsx`, un menú «···» por materia (FR-031) con:
   - «Fijar el grupo N» o «Soltar el grupo»;
   - «Excluir a <profesor>», que usa los endpoints de exclusión de siempre;
   - «Quitar por ahora»;
   - «Permitir empalme en la hora extra», una casilla sin marcar.
 
   Las materias con grupo fijado muestran «Fijo».
+
+  Nota: para excluir desde el menú, `ScheduleSection` agrega `professorId` en el
+  contrato compartido y en `schedules.service.ts` (único cambio de backend de UI-2).
+  La clave pasa debajo del nombre de la materia para que la tabla quepa junto al
+  panel, como en el mockup.
 
 ### PR UI-3: empalme visible y revisión final
 
