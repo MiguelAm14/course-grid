@@ -165,16 +165,16 @@ describe('hoursAxis', () => {
 describe('autoName', () => {
   it('describes the exit time and free hours', () => {
     expect(autoName({ exitMin: 840, freeMinutesWeekly: 60 })).toBe(
-      'Sales a las 14:00, 1 h libre',
+      'Sales a las 14:00, 1 h libre a la semana',
     );
     expect(autoName({ exitMin: 780, freeMinutesWeekly: 0 })).toBe(
       'Sales a las 13:00, sin huecos',
     );
     expect(autoName({ exitMin: 900, freeMinutesWeekly: 150 })).toBe(
-      'Sales a las 15:00, 2 h 30 min libres',
+      'Sales a las 15:00, 2 h 30 min libres a la semana',
     );
     expect(autoName({ exitMin: 900, freeMinutesWeekly: 30 })).toBe(
-      'Sales a las 15:00, 30 min libres',
+      'Sales a las 15:00, 30 min libres a la semana',
     );
   });
 

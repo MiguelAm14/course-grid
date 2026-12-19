@@ -16,7 +16,8 @@ import { markSchedulesViewed } from '../lib/flow-steps';
 import {
   autoName,
   combinationSignature,
-  formatFreeTime,
+  formatDuration,
+  freeTimeWords,
   formatHour,
   toFacts,
 } from '../lib/schedule-view';
@@ -282,8 +283,14 @@ export function SchedulesPage() {
                   Sales a las <strong>{formatHour(facts.exitMin)}</strong>
                 </span>
                 <span>
-                  <strong>{formatFreeTime(facts.freeMinutesWeekly).replace(/ (libres?)$/, '')}</strong>{' '}
-                  {facts.freeMinutesWeekly === 0 ? '' : 'libres entre clases'}
+                  {facts.freeMinutesWeekly === 0 ? (
+                    <strong>Sin huecos</strong>
+                  ) : (
+                    <>
+                      <strong>{formatDuration(facts.freeMinutesWeekly)}</strong>{' '}
+                      {freeTimeWords(facts.freeMinutesWeekly)}
+                    </>
+                  )}
                 </span>
               </>
             ) : (

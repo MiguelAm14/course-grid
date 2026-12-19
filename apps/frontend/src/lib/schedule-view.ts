@@ -84,8 +84,21 @@ export function formatDuration(total: number): string {
   return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`;
 }
 
-/** "1 h libre", "2 h 30 min libres", "sin huecos". */
+/** «libre a la semana» or «libres a la semana»: the free time is the weekly sum. */
+export function freeTimeWords(total: number): string {
+  return `${total === 60 ? 'libre' : 'libres'} a la semana`;
+}
+
+/**
+ * «1 h libre a la semana», «2 h 30 min libres a la semana», «sin huecos». The
+ * total adds up every gap of the week, so it says so: it is not per day.
+ */
 export function formatFreeTime(total: number): string {
+  return total === 0 ? 'sin huecos' : `${formatFreeAmount(total)} a la semana`;
+}
+
+/** «7 h libres», «1 h libre», «sin huecos»: the amount without «a la semana». */
+export function formatFreeAmount(total: number): string {
   if (total === 0) {
     return 'sin huecos';
   }

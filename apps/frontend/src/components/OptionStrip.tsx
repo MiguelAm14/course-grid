@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import type { ScheduleCombination } from '@course-grid/shared';
 import {
   combinationSignature,
+  formatFreeAmount,
   formatFreeTime,
   formatMinutes,
   toFacts,
@@ -151,7 +152,13 @@ export function OptionStrip({
                 <span className="cg-strip__label" aria-hidden="true">
                   <strong>Sales {exit}</strong>
                   <span>
-                    {free}
+                    {formatFreeAmount(facts.freeMinutesWeekly)}
+                    {facts.freeMinutesWeekly > 0 && (
+                      <>
+                        {' '}
+                        <span className="cg-strip__week">a la semana</span>
+                      </>
+                    )}
                     {saved && (
                       <span className="cg-strip__saved">
                         <BookmarkIcon filled />

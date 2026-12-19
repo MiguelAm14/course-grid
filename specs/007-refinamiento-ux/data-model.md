@@ -84,7 +84,7 @@ Datos clave de una combinación u horario guardado (FR-025, FR-026, FR-031).
 | `freeMinutesWeekly` | `number` | Suma, por día con clases, de los huecos entre la primera y la última clase. |
 | `freeGapsByDay` | `Record<day, Array<[start, end]>>` | Huecos por día, para marcarlos en el calendario (FR-024). |
 | `days` | `number[]` | Días con clases; incluye sábado solo si hay clases en sábado. |
-| `autoName` | `string` | «Sales a las HH:MM» más «, N h libres» o «, sin huecos». |
+| `autoName` | `string` | «Sales a las HH:MM» más «, N h libres a la semana» o «, sin huecos». `freeMinutesWeekly` suma los huecos de toda la semana, así que el texto lo dice: no es por día. |
 
 ### FlowStep (Inicio)
 

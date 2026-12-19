@@ -74,7 +74,7 @@ function stubApi(options: Options = {}) {
       status = options.postStatus ?? 201;
       body = {
         id: 'new-1',
-        name: 'Sales a las 10:00, 1 h libre',
+        name: 'Sales a las 10:00, 1 h libre a la semana',
         createdAt: '2026-12-18T10:00:00.000Z',
         sections: generation.combinations[0].sections.map((s) => ({ ...s, isActive: true })),
       };
@@ -119,7 +119,7 @@ describe('SchedulesPage', () => {
     const facts = document.querySelector('.cg-schedules__facts')?.textContent ?? '';
     expect(facts).toContain('Entras a las 7:00');
     expect(facts).toContain('Sales a las 10:00');
-    expect(facts).toContain('1 h libre');
+    expect(facts).toContain('1 h libre a la semana');
     expect(screen.getByText('Hora libre')).toBeTruthy();
     expect(screen.getByText('Mostramos las primeras 2 de 3 combinaciones.')).toBeTruthy();
   });
@@ -176,7 +176,7 @@ describe('SchedulesPage', () => {
     expect(await screen.findByRole('button', { name: 'Guardado' })).toBeTruthy();
     const post = calls.find((c) => c.method === 'POST' && c.path === '/saved-schedules');
     expect(JSON.parse(post!.body!)).toEqual({
-      name: 'Sales a las 10:00, 1 h libre',
+      name: 'Sales a las 10:00, 1 h libre a la semana',
       offeringIds: ['o-fis-a', 'o-mat-a'],
     });
     expect(screen.getByRole('button', { name: 'Ver en Guardados' })).toBeTruthy();
