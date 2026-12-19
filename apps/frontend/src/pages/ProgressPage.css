@@ -37,6 +37,10 @@
   color: var(--cg-muted);
 }
 
+.cg-progress__credits-row > .cg-save-status {
+  margin-left: auto;
+}
+
 .cg-progress__credits-row strong {
   color: var(--cg-ink);
 }

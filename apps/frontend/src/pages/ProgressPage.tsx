@@ -123,17 +123,20 @@ export function ProgressPage() {
           </p>
         </div>
 
-        {totalCredits > 0 && (
-          <div className="cg-progress__credits">
-            <div className="cg-progress__credits-row">
+        {/* The save status shows even when the plan has no credit data. */}
+        <div className="cg-progress__credits">
+          <div className="cg-progress__credits-row">
+            {totalCredits > 0 && (
               <p>
                 <strong>{approvedCredits}</strong> de {totalCredits} créditos
               </p>
-              <SaveStatus
-                status={saveState}
-                errorMessage={`No se guardó: ${failedNames.join(', ')}. Inténtalo de nuevo.`}
-              />
-            </div>
+            )}
+            <SaveStatus
+              status={saveState}
+              errorMessage={`No se guardó: ${failedNames.join(', ')}. Inténtalo de nuevo.`}
+            />
+          </div>
+          {totalCredits > 0 && (
             <div
               className="cg-progress__bar"
               role="progressbar"
@@ -144,8 +147,8 @@ export function ProgressPage() {
             >
               <span style={{ width: `${percent}%` }} />
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </header>
 
       {subjects.length === 0 ? (
@@ -184,7 +187,9 @@ export function ProgressPage() {
                 className="cg-progress__bulk"
                 onClick={() => void save(visiblePending, true)}
               >
-                {`Marcar las ${visiblePending.length} como aprobadas`}
+                {visiblePending.length === 1
+                  ? 'Marcar 1 como aprobada'
+                  : `Marcar las ${visiblePending.length} como aprobadas`}
               </button>
             )}
           </div>

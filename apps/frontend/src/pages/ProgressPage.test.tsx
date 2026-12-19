@@ -152,6 +152,27 @@ describe('ProgressPage', () => {
     expect(screen.getByRole('heading', { name: '4 de 5 materias aprobadas' })).toBeTruthy();
   });
 
+  it('says «Cambios guardados» even when the plan has no credit data', async () => {
+    stubApi({ subjects: subjects.map((subject) => ({ ...subject, creditos: null })) });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Cálculo Integral' }));
+
+    expect(await screen.findByText('Cambios guardados')).toBeTruthy();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('words the batch action in singular for one subject', async () => {
+    stubApi();
+    renderPage();
+
+    fireEvent.change(await screen.findByRole('searchbox', { name: 'Filtrar por nombre o clave' }), {
+      target: { value: 'vectorial' },
+    });
+
+    expect(screen.getByRole('button', { name: 'Marcar 1 como aprobada' })).toBeTruthy();
+  });
+
   it('offers the batch action only while filtering by text', async () => {
     stubApi();
     renderPage();
