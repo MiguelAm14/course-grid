@@ -40,6 +40,7 @@ function toScheduleCombination(
     clave: offering.clave,
     materia: offering.materia,
     seccion: offering.seccion,
+    professorId: offering.professorId,
     profesor: offering.profesor,
     horarios: [...offering.sessions]
       .sort(

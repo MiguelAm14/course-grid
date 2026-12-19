@@ -316,6 +316,21 @@ describeDb('Schedules API (e2e)', () => {
     assertNoOverlaps(response.body.combinations);
   });
 
+  it('names the professor of each section by id', async () => {
+    const response = await generate().expect(200);
+    const section = response.body.combinations
+      .flatMap(
+        (combination: {
+          sections: Array<{ profesor: string; professorId: string }>;
+        }) => combination.sections,
+      )
+      .find(
+        (item: { profesor: string }) => item.profesor === professorAna.name,
+      );
+
+    expect(section?.professorId).toBe(professorAna.id);
+  });
+
   it('returns the same combinations for the same input', async () => {
     const first = await generate().expect(200);
     const second = await generate().expect(200);

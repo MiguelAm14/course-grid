@@ -79,6 +79,7 @@ describe('SchedulesService', () => {
               clave: 'FIS201',
               materia: 'Física',
               seccion: 'A',
+              professorId: 'professor-2',
               profesor: 'Beto',
               horarios: [
                 {
@@ -95,6 +96,7 @@ describe('SchedulesService', () => {
               clave: 'MAT101',
               materia: 'Cálculo',
               seccion: 'A',
+              professorId: 'professor-1',
               profesor: 'Ana',
               horarios: [
                 {
