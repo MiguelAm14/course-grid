@@ -1,10 +1,15 @@
 import { dayIndex, toMinutes } from '../lib/schedule-view';
-import type { ViewSection } from '../lib/schedule-view';
+import type { PreviewRange, ViewSection } from '../lib/schedule-view';
 import './SchedulePreview.css';
 
 export interface SchedulePreviewProps {
   sections: ViewSection[];
   colors: Record<string, number>;
+  /**
+   * Hours and days to draw. Thumbnails shown side by side share one range (see
+   * `toPreviewRange`) so they measure the same and a later exit shows lower.
+   */
+  range?: PreviewRange | null;
 }
 
 /**
@@ -12,7 +17,7 @@ export interface SchedulePreviewProps {
  * subject. Empty cells are free hours. Decorative; the button around it carries
  * the accessible name.
  */
-export function SchedulePreview({ sections, colors }: SchedulePreviewProps) {
+export function SchedulePreview({ sections, colors, range = null }: SchedulePreviewProps) {
   const entries = sections.flatMap((section) =>
     section.horarios.map((slot) => ({
       subjectId: section.subjectId,
@@ -26,9 +31,11 @@ export function SchedulePreview({ sections, colors }: SchedulePreviewProps) {
     return null;
   }
 
-  const firstHour = Math.floor(Math.min(...entries.map((entry) => entry.start)) / 60);
-  const lastHour = Math.ceil(Math.max(...entries.map((entry) => entry.end)) / 60);
-  const days = Math.max(5, Math.max(...entries.map((entry) => entry.day)) + 1);
+  const firstHour =
+    range?.firstHour ?? Math.floor(Math.min(...entries.map((entry) => entry.start)) / 60);
+  const lastHour =
+    range?.lastHour ?? Math.ceil(Math.max(...entries.map((entry) => entry.end)) / 60);
+  const days = range?.days ?? Math.max(5, Math.max(...entries.map((entry) => entry.day)) + 1);
   const rows = Array.from({ length: lastHour - firstHour }, (_, index) => firstHour + index);
 
   return (

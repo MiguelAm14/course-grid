@@ -64,6 +64,20 @@ describe('WeekCalendar', () => {
     expect(screen.getAllByText('Hora libre')).toHaveLength(1);
   });
 
+  it('draws the same free hour on consecutive days as one band', () => {
+    const week = ['Lunes', 'Martes', 'Miércoles', 'Jueves'];
+    const twoBlocks: ViewSection[] = [
+      { ...sections[0], horarios: week.map((dia) => session(dia, '07:00', '08:00', 'A-12')) },
+      { ...sections[1], horarios: week.map((dia) => session(dia, '09:00', '10:00', 'L-3')) },
+    ];
+
+    render(<WeekCalendar sections={twoBlocks} colors={colors} />);
+
+    const [band] = screen.getAllByText('Hora libre');
+    expect(screen.getAllByText('Hora libre')).toHaveLength(1);
+    expect((band.parentElement as HTMLElement).style.gridColumn).toBe('2 / 6');
+  });
+
   it('includes the exit time on the hour axis', () => {
     render(<WeekCalendar sections={sections} colors={colors} />);
 

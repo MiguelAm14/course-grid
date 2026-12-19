@@ -9,6 +9,7 @@ import {
   hoursAxis,
   toBars,
   toFacts,
+  toFreeBands,
 } from '../lib/schedule-view';
 import type { ViewSection } from '../lib/schedule-view';
 import './WeekCalendar.css';
@@ -75,11 +76,8 @@ export function WeekCalendar({
       return { bar, start, end };
     });
 
-  const gaps = mini
-    ? []
-    : visibleDays.flatMap((day) =>
-        (facts.freeGapsByDay[day] ?? []).map(([start, end]) => ({ day, start, end })),
-      );
+  // Free time at the same hour on consecutive days is one band, like the bars.
+  const gaps = mini ? [] : toFreeBands(facts.freeGapsByDay, visibleDays);
 
   return (
     <figure
@@ -135,10 +133,10 @@ export function WeekCalendar({
 
           {gaps.map((gap) => (
             <div
-              key={`${gap.day}-${gap.start}`}
+              key={gap.key}
               className="cg-calendar__gap"
               style={{
-                gridColumn: column(gap.day),
+                gridColumn: `${column(gap.startDay)} / ${column(gap.endDay) + 1}`,
                 gridRow: `${row(gap.start)} / ${row(gap.end)}`,
               }}
             >

@@ -4,11 +4,17 @@ import {
   autoName,
   combinationSignature,
   formatDuration,
+  formatDayList,
   formatMinutes,
+  formatPersonName,
   hoursAxis,
+  sectionRooms,
+  sectionTimes,
   toBars,
   toFacts,
+  toFreeBands,
   toMinutes,
+  toPreviewRange,
 } from './schedule-view';
 import type { ViewSection } from './schedule-view';
 
@@ -159,16 +165,16 @@ describe('hoursAxis', () => {
 describe('autoName', () => {
   it('describes the exit time and free hours', () => {
     expect(autoName({ exitMin: 840, freeMinutesWeekly: 60 })).toBe(
-      'Sales a las 14:00, 1 h libre',
+      'Sales a las 14:00, 1 h libre a la semana',
     );
     expect(autoName({ exitMin: 780, freeMinutesWeekly: 0 })).toBe(
       'Sales a las 13:00, sin huecos',
     );
     expect(autoName({ exitMin: 900, freeMinutesWeekly: 150 })).toBe(
-      'Sales a las 15:00, 2 h 30 min libres',
+      'Sales a las 15:00, 2 h 30 min libres a la semana',
     );
     expect(autoName({ exitMin: 900, freeMinutesWeekly: 30 })).toBe(
-      'Sales a las 15:00, 30 min libres',
+      'Sales a las 15:00, 30 min libres a la semana',
     );
   });
 
@@ -185,5 +191,93 @@ describe('combinationSignature', () => {
       combinationSignature(['a', 'b']),
     );
     expect(combinationSignature(['a'])).not.toBe(combinationSignature(['a', 'b']));
+  });
+});
+
+describe('toFreeBands', () => {
+  it('joins the same free time on consecutive days into one band', () => {
+    const gaps: Record<number, Array<[number, number]>> = {
+      0: [[1080, 1140]],
+      1: [[1080, 1140]],
+      2: [[1080, 1140]],
+      3: [[1080, 1140]],
+      4: [],
+    };
+
+    expect(toFreeBands(gaps, [0, 1, 2, 3, 4])).toEqual([
+      { key: '0-1080-1140', startDay: 0, endDay: 3, start: 1080, end: 1140 },
+    ]);
+  });
+
+  it('keeps separate bands when the time changes or a day breaks the run', () => {
+    const gaps: Record<number, Array<[number, number]>> = {
+      0: [[600, 660]],
+      1: [[660, 720]],
+      2: [],
+      3: [[600, 660]],
+    };
+
+    expect(
+      toFreeBands(gaps, [0, 1, 2, 3, 4]).map((band) => [band.startDay, band.endDay, band.start]),
+    ).toEqual([
+      [0, 0, 600],
+      [1, 1, 660],
+      [3, 3, 600],
+    ]);
+  });
+});
+
+describe('toPreviewRange', () => {
+  it('spans from the earliest entry to the latest exit of every option', () => {
+    const early = [section('a', [session('Lunes', '07:00', '08:00')])];
+    const late = [
+      section('b', [session('Martes', '13:00', '14:30'), session('Sábado', '09:00', '10:00')]),
+    ];
+
+    expect(toPreviewRange([early, late])).toEqual({ firstHour: 7, lastHour: 15, days: 6 });
+  });
+
+  it('has no range without sessions', () => {
+    expect(toPreviewRange([[section('a', [])]])).toBeNull();
+  });
+});
+
+describe('legend formatting', () => {
+  it('collapses runs of three or more days and keeps short runs as a list', () => {
+    expect(formatDayList([0, 1, 2, 3, 4])).toBe('L–V');
+    expect(formatDayList([0, 2])).toBe('L, Mi');
+    expect(formatDayList([0, 1])).toBe('L, M');
+    expect(formatDayList([4, 0, 1, 2])).toBe('L–Mi, V');
+  });
+
+  it('writes one line per meeting time', () => {
+    const subject = section('a', [
+      session('Lunes', '10:00', '11:00'),
+      session('Martes', '10:00', '11:00'),
+      session('Miércoles', '10:00', '11:00'),
+      session('Viernes', '09:00', '11:00'),
+    ]);
+
+    expect(sectionTimes(subject)).toEqual(['L–Mi 10:00–11:00', 'V 9:00–11:00']);
+  });
+
+  it('gives one room, or each room with its days when it changes', () => {
+    expect(
+      sectionRooms(section('a', [session('Lunes', '10:00', '11:00', '19L')])),
+    ).toEqual(['19L']);
+
+    const split = section('b', [
+      session('Lunes', '10:00', '11:00', '19L'),
+      session('Martes', '10:00', '11:00', '19L'),
+      session('Miércoles', '10:00', '11:00', '19J'),
+      session('Jueves', '10:00', '11:00', '19J'),
+      session('Viernes', '10:00', '11:00', '19L'),
+    ]);
+    expect(sectionRooms(split)).toEqual(['19L (L, M, V)', '19J (Mi, J)']);
+  });
+
+  it('writes the portal names with an initial capital', () => {
+    expect(formatPersonName('DE AVILA SANCHEZ RICARDO')).toBe('De Avila Sanchez Ricardo');
+    expect(formatPersonName('GARCIA DE LA CRUZ ANA')).toBe('Garcia de la Cruz Ana');
   });
 });

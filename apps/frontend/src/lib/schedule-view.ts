@@ -84,8 +84,21 @@ export function formatDuration(total: number): string {
   return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`;
 }
 
-/** "1 h libre", "2 h 30 min libres", "sin huecos". */
+/** «libre a la semana» or «libres a la semana»: the free time is the weekly sum. */
+export function freeTimeWords(total: number): string {
+  return `${total === 60 ? 'libre' : 'libres'} a la semana`;
+}
+
+/**
+ * «1 h libre a la semana», «2 h 30 min libres a la semana», «sin huecos». The
+ * total adds up every gap of the week, so it says so: it is not per day.
+ */
 export function formatFreeTime(total: number): string {
+  return total === 0 ? 'sin huecos' : `${formatFreeAmount(total)} a la semana`;
+}
+
+/** «7 h libres», «1 h libre», «sin huecos»: the amount without «a la semana». */
+export function formatFreeAmount(total: number): string {
   if (total === 0) {
     return 'sin huecos';
   }
@@ -250,4 +263,160 @@ export function barDetail(bar: CalendarBar): string {
 /** Accessible description of a calendar bar. */
 export function barLabel(bar: CalendarBar): string {
   return `${bar.materia}, grupo ${bar.seccion}, ${barDetail(bar)}`;
+}
+
+/** Free time drawn as one band over a run of consecutive days. */
+export interface FreeBand {
+  key: string;
+  startDay: number;
+  endDay: number;
+  start: number;
+  end: number;
+}
+
+/**
+ * Joins the free gaps that fall at the same time on consecutive days, the same
+ * way `toBars` joins a subject's days, so the calendar draws one band.
+ */
+export function toFreeBands(
+  gapsByDay: Record<number, Array<[number, number]>>,
+  days: number[],
+): FreeBand[] {
+  const bands: FreeBand[] = [];
+  const open = new Map<string, FreeBand>();
+
+  for (const day of [...days].sort((a, b) => a - b)) {
+    for (const [start, end] of gapsByDay[day] ?? []) {
+      const time = `${start}-${end}`;
+      const band = open.get(time);
+
+      if (band && band.endDay === day - 1) {
+        band.endDay = day;
+        continue;
+      }
+
+      const next = { key: `${day}-${time}`, startDay: day, endDay: day, start, end };
+      bands.push(next);
+      open.set(time, next);
+    }
+  }
+
+  return bands;
+}
+
+/** Hours and days that a set of thumbnails share, so they all measure the same. */
+export interface PreviewRange {
+  firstHour: number;
+  lastHour: number;
+  days: number;
+}
+
+/** The smallest range that fits every combination: earliest entry to latest exit. */
+export function toPreviewRange(sectionLists: ViewSection[][]): PreviewRange | null {
+  let first = Infinity;
+  let last = -Infinity;
+  let lastDay = 4;
+
+  for (const sections of sectionLists) {
+    for (const section of sections) {
+      for (const session of section.horarios) {
+        const day = dayIndex(session.dia);
+
+        if (day < 0) {
+          continue;
+        }
+
+        first = Math.min(first, toMinutes(session.horaInicio));
+        last = Math.max(last, toMinutes(session.horaFin));
+        lastDay = Math.max(lastDay, day);
+      }
+    }
+  }
+
+  if (first === Infinity) {
+    return null;
+  }
+
+  return {
+    firstHour: Math.floor(first / 60),
+    lastHour: Math.ceil(last / 60),
+    days: lastDay + 1,
+  };
+}
+
+/** Day abbreviations for lists: miércoles is «Mi» so it is not read as martes. */
+export const DAY_ABBR = ['L', 'M', 'Mi', 'J', 'V', 'S'] as const;
+
+/** «L–V», «L, Mi», «L–Mi, V»: runs of three or more days collapse to a range. */
+export function formatDayList(days: number[]): string {
+  const sorted = [...new Set(days)].sort((a, b) => a - b);
+  const parts: string[] = [];
+  let runStart = 0;
+
+  for (let i = 0; i < sorted.length; i += 1) {
+    if (sorted[i + 1] === sorted[i] + 1) {
+      continue;
+    }
+
+    const run = sorted.slice(runStart, i + 1).map((day) => DAY_ABBR[day]);
+    parts.push(run.length >= 3 ? `${run[0]}–${run[run.length - 1]}` : run.join(', '));
+    runStart = i + 1;
+  }
+
+  return parts.join(', ');
+}
+
+function daysBy(section: ViewSection, key: (session: CourseSession) => string): Map<string, number[]> {
+  const groups = new Map<string, number[]>();
+
+  for (const session of section.horarios) {
+    const day = dayIndex(session.dia);
+
+    if (day >= 0) {
+      groups.set(key(session), [...(groups.get(key(session)) ?? []), day]);
+    }
+  }
+
+  return groups;
+}
+
+/** When a group meets, one line per time: «L–V 10:00–11:00». */
+export function sectionTimes(section: ViewSection): string[] {
+  return [...daysBy(section, (session) => `${session.horaInicio}|${session.horaFin}`)]
+    .sort((a, b) => Math.min(...a[1]) - Math.min(...b[1]))
+    .map(([time, days]) => {
+      const [start, end] = time.split('|');
+      return `${formatDayList(days)} ${formatHour(toMinutes(start))}–${formatHour(toMinutes(end))}`;
+    });
+}
+
+/** Where a group meets: «19L», or one line per room with its days when it changes. */
+export function sectionRooms(section: ViewSection): string[] {
+  const rooms = [...daysBy(section, (session) => session.salon.trim())].filter(
+    ([salon]) => salon !== '',
+  );
+
+  if (rooms.length <= 1) {
+    return rooms.map(([salon]) => salon);
+  }
+
+  return rooms
+    .sort((a, b) => b[1].length - a[1].length || Math.min(...a[1]) - Math.min(...b[1]))
+    .map(([salon, days]) => `${salon} (${formatDayList(days)})`);
+}
+
+const NAME_PARTICLES = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'e']);
+
+/** «DE AVILA SANCHEZ RICARDO» → «De Avila Sanchez Ricardo»; particles stay lower case. */
+export function formatPersonName(name: string): string {
+  return name
+    .trim()
+    .toLocaleLowerCase('es')
+    .split(/\s+/)
+    .map((word, index) =>
+      index > 0 && NAME_PARTICLES.has(word)
+        ? word
+        : word.charAt(0).toLocaleUpperCase('es') + word.slice(1),
+    )
+    .join(' ');
 }

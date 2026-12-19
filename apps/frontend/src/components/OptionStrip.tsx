@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { ScheduleCombination } from '@course-grid/shared';
 import {
   combinationSignature,
+  formatFreeAmount,
   formatFreeTime,
   formatMinutes,
   toFacts,
+  toPreviewRange,
 } from '../lib/schedule-view';
 import { BookmarkIcon } from './Button';
 import { SchedulePreview } from './SchedulePreview';
@@ -39,6 +41,11 @@ export function OptionStrip({
   // Where the student scrolled to; only valid while the current option is the
   // one it was recorded for, so choosing an option recentres the window.
   const [scrolled, setScrolled] = useState<{ anchor: number; centre: number } | null>(null);
+  // One range for every thumbnail, so they all measure the same.
+  const range = useMemo(
+    () => toPreviewRange(combinations.map((combination) => combination.sections)),
+    [combinations],
+  );
 
   useEffect(() => {
     refs.current[currentIndex]?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
@@ -141,11 +148,17 @@ export function OptionStrip({
                 aria-label={`Opción ${index + 1}, sales a las ${exit}, ${free}${saved ? ', guardado' : ''}`}
                 onClick={() => onSelect(index)}
               >
-                <SchedulePreview sections={combination.sections} colors={colors} />
+                <SchedulePreview sections={combination.sections} colors={colors} range={range} />
                 <span className="cg-strip__label" aria-hidden="true">
                   <strong>Sales {exit}</strong>
                   <span>
-                    {free}
+                    {formatFreeAmount(facts.freeMinutesWeekly)}
+                    {facts.freeMinutesWeekly > 0 && (
+                      <>
+                        {' '}
+                        <span className="cg-strip__week">a la semana</span>
+                      </>
+                    )}
                     {saved && (
                       <span className="cg-strip__saved">
                         <BookmarkIcon filled />

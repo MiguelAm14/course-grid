@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { CourseSession } from '@course-grid/shared';
-import { formatFreeTime, formatHour, toFacts } from '../lib/schedule-view';
+import { formatFreeTime, formatHour, toFacts, toPreviewRange } from '../lib/schedule-view';
 import type { ViewSection } from '../lib/schedule-view';
 import { SchedulePreview } from './SchedulePreview';
 import './OptionsTeaser.css';
@@ -37,6 +37,9 @@ const OPTIONS: ViewSection[][] = [
 const COLORS = { a: 1, b: 2, c: 3, d: 4, e: 5 };
 /** The total the label pretends there are, like «Opción 1 de 12» in Horarios. */
 const TOTAL = 12;
+/** The options share one range so the card keeps its size as they change. */
+const RANGE = toPreviewRange(OPTIONS);
+
 export const TEASER_INTERVAL_MS = 3200;
 
 function prefersReducedMotion(): boolean {
@@ -71,7 +74,7 @@ export function OptionsTeaser() {
   return (
     <div className="cg-teaser" aria-hidden="true">
       <div key={index} className="cg-teaser__option">
-        <SchedulePreview sections={sections} colors={COLORS} />
+        <SchedulePreview sections={sections} colors={COLORS} range={RANGE} />
         <p className="cg-teaser__label">
           <strong>
             Opción {index + 1} de {TOTAL}

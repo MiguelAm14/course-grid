@@ -74,7 +74,7 @@ function stubApi(options: Options = {}) {
       status = options.postStatus ?? 201;
       body = {
         id: 'new-1',
-        name: 'Sales a las 10:00, 1 h libre',
+        name: 'Sales a las 10:00, 1 h libre a la semana',
         createdAt: '2026-12-18T10:00:00.000Z',
         sections: generation.combinations[0].sections.map((s) => ({ ...s, isActive: true })),
       };
@@ -119,7 +119,7 @@ describe('SchedulesPage', () => {
     const facts = document.querySelector('.cg-schedules__facts')?.textContent ?? '';
     expect(facts).toContain('Entras a las 7:00');
     expect(facts).toContain('Sales a las 10:00');
-    expect(facts).toContain('1 h libre');
+    expect(facts).toContain('1 h libre a la semana');
     expect(screen.getByText('Hora libre')).toBeTruthy();
     expect(screen.getByText('Mostramos las primeras 2 de 3 combinaciones.')).toBeTruthy();
   });
@@ -142,7 +142,19 @@ describe('SchedulesPage', () => {
     expect(screen.getByRole('heading', { name: 'Opción 1 de 3' })).toBeTruthy();
   });
 
-  it('shows the details of a subject when its bar is focused', async () => {
+  it('lists each subject with its clave, professor, group, time and room', async () => {
+    stubApi();
+    renderPage();
+    await screen.findByRole('heading', { name: 'Opción 1 de 3' });
+
+    const legend = screen.getByRole('region', { name: 'Materias de esta opción' });
+    const row = within(legend).getByRole('rowheader', { name: 'Cálculo' }).closest('tr') as HTMLElement;
+    const cells = within(row).getAllByRole('cell').map((cell) => cell.textContent);
+
+    expect(cells).toEqual(['S-MAT', 'Ana', 'A', 'L 9:00–10:00', 'A-1']);
+  });
+
+  it('highlights the subject row when its bar is focused', async () => {
     stubApi();
     renderPage();
     await screen.findByRole('heading', { name: 'Opción 1 de 3' });
@@ -150,11 +162,8 @@ describe('SchedulesPage', () => {
     const legend = screen.getByRole('region', { name: 'Materias de esta opción' });
     fireEvent.focus(screen.getByRole('button', { name: /^Cálculo, grupo A, Lunes/ }));
 
-    expect(within(legend).getByText(/Lunes, 09:00 a 10:00, salón A-1/)).toBeTruthy();
-    // The panel adds only when and where; subject and group are already listed above it.
-    expect(within(legend).getByText(/Lunes, 09:00 a 10:00, salón A-1/).textContent).toBe(
-      'Lunes, 09:00 a 10:00, salón A-1',
-    );
+    const row = within(legend).getByRole('rowheader', { name: 'Cálculo' }).closest('tr') as HTMLElement;
+    expect(row.className).toContain('is-active');
   });
 
   it('saves with an automatic name, shows the saved state and can undo', async () => {
@@ -167,7 +176,7 @@ describe('SchedulesPage', () => {
     expect(await screen.findByRole('button', { name: 'Guardado' })).toBeTruthy();
     const post = calls.find((c) => c.method === 'POST' && c.path === '/saved-schedules');
     expect(JSON.parse(post!.body!)).toEqual({
-      name: 'Sales a las 10:00, 1 h libre',
+      name: 'Sales a las 10:00, 1 h libre a la semana',
       offeringIds: ['o-fis-a', 'o-mat-a'],
     });
     expect(screen.getByRole('button', { name: 'Ver en Guardados' })).toBeTruthy();

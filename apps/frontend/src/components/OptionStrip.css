@@ -76,6 +76,11 @@
   line-height: 1.3;
 }
 
+/* «7 h libres / a la semana»: the phrase wraps as one piece. */
+.cg-strip__week {
+  white-space: nowrap;
+}
+
 .cg-strip__label strong {
   color: var(--cg-ink);
   font-weight: 700;
