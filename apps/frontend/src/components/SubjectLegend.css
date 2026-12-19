@@ -102,7 +102,7 @@
 .cg-legend__overlap {
   display: inline-flex;
   align-items: baseline;
-  gap: 5px;
+  gap: var(--cg-space-1);
   margin-top: 2px;
   color: var(--cg-warn);
   font-size: var(--cg-text-xs);
@@ -117,7 +117,7 @@
 .cg-legend__pinned {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--cg-space-1);
   margin-left: var(--cg-space-2);
   color: var(--cg-ink);
   font-weight: 700;

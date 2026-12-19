@@ -41,10 +41,6 @@ export function ProgressPage() {
   );
 
   const approvedCount = subjects.filter((subject) => subject.approved).length;
-  const totalCredits = subjects.reduce((sum, subject) => sum + (subject.creditos ?? 0), 0);
-  const approvedCredits = subjects
-    .filter((subject) => subject.approved)
-    .reduce((sum, subject) => sum + (subject.creditos ?? 0), 0);
 
   const needle = normalizeText(query);
   const visible = subjects.filter((subject) => {
@@ -109,8 +105,6 @@ export function ProgressPage() {
     );
   }
 
-  const percent = totalCredits > 0 ? (approvedCredits / totalCredits) * 100 : 0;
-
   return (
     <div className="cg-progress">
       <header className="cg-progress__header">
@@ -123,31 +117,14 @@ export function ProgressPage() {
           </p>
         </div>
 
-        {/* The save status shows even when the plan has no credit data. */}
+        {/* Credits stay hidden until the portal data includes them. */}
         <div className="cg-progress__credits">
           <div className="cg-progress__credits-row">
-            {totalCredits > 0 && (
-              <p>
-                <strong>{approvedCredits}</strong> de {totalCredits} créditos
-              </p>
-            )}
             <SaveStatus
               status={saveState}
               errorMessage={`No se guardó: ${failedNames.join(', ')}. Inténtalo de nuevo.`}
             />
           </div>
-          {totalCredits > 0 && (
-            <div
-              className="cg-progress__bar"
-              role="progressbar"
-              aria-label="Créditos aprobados"
-              aria-valuemin={0}
-              aria-valuemax={totalCredits}
-              aria-valuenow={approvedCredits}
-            >
-              <span style={{ width: `${percent}%` }} />
-            </div>
-          )}
         </div>
       </header>
 
@@ -213,7 +190,6 @@ export function ProgressPage() {
                       <span className="cg-progress__name">{subject.materia}</span>
                       <span className="cg-progress__meta">
                         {subject.clave}
-                        {subject.creditos !== null && `, ${subject.creditos} créditos`}
                       </span>
                     </span>
                     {subject.approved && (

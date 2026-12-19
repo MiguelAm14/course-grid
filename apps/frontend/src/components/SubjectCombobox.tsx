@@ -140,7 +140,6 @@ export function SubjectCombobox({
               <span className="cg-combobox__clave">{subject.clave}</span>
               <span className="cg-combobox__name">{subject.materia}</span>
               <span className="cg-combobox__meta">
-                {subject.creditos !== null && `${subject.creditos} créditos · `}
                 {plural(subject.profesores.length, 'profesor', 'profesores')}
               </span>
               {subject.inSelection && (

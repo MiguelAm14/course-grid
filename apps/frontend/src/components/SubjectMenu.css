@@ -35,7 +35,7 @@
   color: var(--cg-ink);
   text-align: left;
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: var(--cg-text-sm);
   font-weight: 600;
 }
 
@@ -70,7 +70,7 @@
   display: block;
   margin-top: 2px;
   color: var(--cg-muted);
-  font-size: 0.8125rem;
+  font-size: var(--cg-text-xs);
   font-weight: 500;
 }
 

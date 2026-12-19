@@ -234,8 +234,6 @@ export function PreferencesPage() {
     errors.plan ??
     (catalogError ? 'No pudimos cargar las materias del plan. Recarga la página.' : null);
 
-  const credits = selected.reduce((total, subject) => total + (subject.creditos ?? 0), 0);
-
   return (
     <div className="cg-materias">
       <div className="cg-materias__main">
@@ -319,7 +317,6 @@ export function PreferencesPage() {
                       <p className="cg-selection__name">{subject.materia}</p>
                       <p className="cg-selection__meta">
                         {subject.clave}
-                        {subject.creditos !== null && `, ${subject.creditos} créditos`}
                       </p>
                     </div>
                     <ProfessorPicker
@@ -351,10 +348,6 @@ export function PreferencesPage() {
         <section className="cg-materias__hours" aria-labelledby="hours-title">
           <h2 id="hours-title">Horas de clase</h2>
           <HourRangeControl value={hours} onChange={changeHours} presets />
-          <p className="cg-materias__hint">
-            Mañana es salir antes de las 15:00 y tarde es entrar después de las 12:00. También
-            eliges cualquier hora o media hora.
-          </p>
         </section>
 
         <div className="cg-materias__summary">
@@ -362,7 +355,6 @@ export function PreferencesPage() {
             <strong>
               {selected.length} {selected.length === 1 ? 'materia' : 'materias'}
             </strong>
-            , {credits} créditos
           </p>
           <p className="cg-materias__hint">Buscamos todas las combinaciones sin empalmes.</p>
           <BottomActionBar>
@@ -370,7 +362,6 @@ export function PreferencesPage() {
               <strong>
                 {selected.length} {selected.length === 1 ? 'materia' : 'materias'}
               </strong>
-              , {credits} créditos
             </p>
             <Button
               variant="primary"

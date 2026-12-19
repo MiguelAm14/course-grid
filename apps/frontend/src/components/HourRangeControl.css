@@ -10,10 +10,10 @@
 }
 
 .cg-hours__preset {
-  min-height: 40px;
+  min-height: var(--cg-touch);
   padding: 0 var(--cg-space-3);
   border: 1px solid var(--cg-border);
-  border-radius: 999px;
+  border-radius: var(--cg-radius-pill);
   background: transparent;
   color: var(--cg-ink);
   font-size: var(--cg-text-sm);
@@ -34,13 +34,13 @@
 
 .cg-hours__field {
   display: grid;
-  gap: 6px;
+  gap: var(--cg-space-2);
   min-width: 0;
 }
 
 .cg-hours__field label {
   color: var(--cg-muted);
-  font-size: 0.8125rem;
+  font-size: var(--cg-text-xs);
   font-weight: 600;
 }
 
@@ -57,7 +57,7 @@
   background: var(--cg-sheet);
   color: var(--cg-ink);
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: var(--cg-text-sm);
   font-weight: 600;
   appearance: none;
 }
@@ -76,6 +76,6 @@
 
 .cg-hours__error {
   color: var(--cg-warn);
-  font-size: 0.8125rem;
+  font-size: var(--cg-text-sm);
   font-weight: 600;
 }

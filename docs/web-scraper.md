@@ -84,7 +84,9 @@ Fields are extracted by CSS class (`.c-clave`, `.c-grupo`, `.c-materia`,
 possible time exception for each weekday come from the columns
 `td:nth-child(5)` through `td:nth-child(9)`. `ultimaActualizacion` is the
 scrape timestamp. **`creditos` is always `null`**: the source grid does not
-expose credits; the field is reserved for the persistence layer.
+expose credits; the field is reserved for the persistence layer. Until another
+source provides them, the frontend shows no credits anywhere (product-owner
+decision of 2026-12-19).
 
 ## API
 

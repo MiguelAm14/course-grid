@@ -30,6 +30,14 @@ comportamiento.
 
 ## Clarifications
 
+### Session 2026-12-19 (créditos)
+
+- Q: ¿Se muestran los créditos si el portal no los publica? → A: No (decisión del
+  responsable del producto del 2026-12-19). La tabla de horarios del portal no trae
+  créditos, así que la parte de créditos de FR-013, el resumen de Materias y los
+  créditos por materia quedan ocultos. Mostrar créditos reales queda pendiente: requiere
+  otra fuente de datos del portal y su propia spec.
+
 ### Session 2026-12-17
 
 - Q: El servidor no permite cambiar el nombre de un horario guardado. ¿Se deja

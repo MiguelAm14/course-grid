@@ -1,4 +1,5 @@
-import { NavLink } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import './FolderTabs.css';
 
 export interface FolderTab {
@@ -10,8 +11,40 @@ export interface FolderTab {
 
 /** Folder-style tabs in the order of the flow (FR-001, FR-002). */
 export function FolderTabs({ tabs }: { tabs: FolderTab[] }) {
+  const navRef = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  /** The counters arrive after the tabs and make them wider. */
+  const counts = tabs.map((tab) => tab.count ?? 0).join(',');
+
+  // On a narrow screen the tabs scroll sideways: keep the current one in view.
+  useEffect(() => {
+    const reveal = () => {
+      const nav = navRef.current;
+      const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+
+      if (!nav || !current) {
+        return;
+      }
+
+      const start = current.offsetLeft;
+      const end = start + current.offsetWidth;
+
+      if (start < nav.scrollLeft || end > nav.scrollLeft + nav.clientWidth) {
+        nav.scrollLeft = Math.max(0, end - nav.clientWidth + 16);
+      }
+    };
+
+    reveal();
+    // The web font can also widen the tabs once it loads.
+    let active = true;
+    void document.fonts?.ready.then(() => active && reveal());
+    return () => {
+      active = false;
+    };
+  }, [pathname, counts]);
+
   return (
-    <nav className="cg-tabs" aria-label="Principal">
+    <nav ref={navRef} className="cg-tabs" aria-label="Principal">
       <ul>
         {tabs.map((tab) => (
           <li key={tab.to}>

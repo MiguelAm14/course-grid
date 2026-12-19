@@ -175,13 +175,11 @@ function BlockedTimeEditor({
   onChange: (next: BlockedTimeDraft) => void;
   onRemove: () => void;
 }) {
-  const errorId = useId();
+  const noteId = useId();
+  // A new blocked time starts with no days: picking them is the next step, not a mistake.
   const error =
-    blocked.desde >= blocked.hasta
-      ? 'La hora de inicio tiene que ser antes que la de fin.'
-      : blocked.dias.length === 0
-        ? 'Elige al menos un día.'
-        : null;
+    blocked.desde >= blocked.hasta ? 'La hora de inicio tiene que ser antes que la de fin.' : null;
+  const pickDays = !error && blocked.dias.length === 0;
 
   function toggleDay(day: DiaSemana): void {
     const dias = blocked.dias.includes(day)
@@ -192,7 +190,7 @@ function BlockedTimeEditor({
 
   return (
     <li className="cg-panel__blocked">
-      <fieldset aria-describedby={error ? errorId : undefined}>
+      <fieldset aria-describedby={error || pickDays ? noteId : undefined}>
         <legend className="cg-visually-hidden">Horario apartado {position}</legend>
         <div className="cg-panel__fields">
           <HourSelect
@@ -229,12 +227,33 @@ function BlockedTimeEditor({
           </button>
         </div>
         {error && (
-          <p id={errorId} className="cg-panel__error">
+          <p id={noteId} className="cg-panel__error">
             {error} No lo tomamos en cuenta hasta que lo corrijas.
+          </p>
+        )}
+        {pickDays && (
+          <p id={noteId} className="cg-panel__hint">
+            Elige los días.
           </p>
         )}
       </fieldset>
     </li>
+  );
+}
+
+function CrossIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function PlusIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -281,7 +300,7 @@ export function OptionsPanel({
     const id = settings.blockedTimes.reduce((max, item) => Math.max(max, item.id), 0) + 1;
     setBlocked([
       ...settings.blockedTimes,
-      { id, desde: '14:00', hasta: '15:00', dias: [...WEEKDAYS] },
+      { id, desde: '14:00', hasta: '15:00', dias: [] },
     ]);
   }
 
@@ -492,44 +511,52 @@ export function OptionsPanel({
           <p className="cg-panel__hint">
             Quitar una materia por ahora no la borra de tu lista de Materias.
           </p>
-          <ul className="cg-panel__list">
+          <ul className="cg-panel__chips">
             {subjects.map((subject) => {
               const dropped = settings.droppedSubjectIds.includes(subject.subjectId);
-              const pin = settings.pinned.find((item) => item.subjectId === subject.subjectId);
 
               return (
-                <li key={subject.subjectId} className="cg-panel__item">
-                  <span className={`cg-panel__item-name${dropped ? ' is-dropped' : ''}`}>
+                <li key={subject.subjectId} className={`cg-chip${dropped ? ' is-dropped' : ''}`}>
+                  <span className="cg-chip__label">
                     {subject.materia}
-                    {dropped && <span className="cg-panel__item-hint">Quitada por ahora</span>}
-                    {pin && <span className="cg-panel__item-hint">Grupo {pin.seccion} fijo</span>}
+                    {dropped && <span className="cg-visually-hidden">Quitada por ahora</span>}
                   </span>
-                  <span className="cg-panel__item-actions">
-                    {pin && (
-                      <button
-                        type="button"
-                        className="cg-panel__link"
-                        aria-label={`Soltar el grupo ${pin.seccion} de ${subject.materia}`}
-                        onClick={() =>
-                          change({ pinned: settings.pinned.filter((item) => item !== pin) })
-                        }
-                      >
-                        Soltar
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="cg-panel__link"
-                      aria-label={`${dropped ? 'Incluir' : 'Quitar por ahora'} ${subject.materia}`}
-                      onClick={() => dropSubject(subject.subjectId, !dropped)}
-                    >
-                      {dropped ? 'Incluir' : 'Quitar por ahora'}
-                    </button>
-                  </span>
+                  <button
+                    type="button"
+                    className="cg-chip__action"
+                    aria-label={`${dropped ? 'Incluir' : 'Quitar por ahora'} ${subject.materia}`}
+                    onClick={() => dropSubject(subject.subjectId, !dropped)}
+                  >
+                    {dropped ? <PlusIcon /> : <CrossIcon />}
+                  </button>
                 </li>
               );
             })}
           </ul>
+          {settings.pinned.length > 0 && (
+            <>
+              <p className="cg-panel__subhead">Grupos fijos</p>
+              <ul className="cg-panel__chips">
+                {settings.pinned.map((pin) => (
+                  <li key={pin.offeringId} className="cg-chip">
+                    <span className="cg-chip__label">
+                      Grupo {pin.seccion} · {pin.materia}
+                    </span>
+                    <button
+                      type="button"
+                      className="cg-chip__action"
+                      aria-label={`Soltar el grupo ${pin.seccion} de ${pin.materia}`}
+                      onClick={() =>
+                        change({ pinned: settings.pinned.filter((item) => item !== pin) })
+                      }
+                    >
+                      <CrossIcon />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </Row>
 
         <Row

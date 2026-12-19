@@ -62,15 +62,13 @@ describe('ProgressPage', () => {
     expect(await screen.findByRole('heading', { name: '2 de 5 materias aprobadas' })).toBeTruthy();
   });
 
-  it('shows approved credits over the total, counting null credits as 0', async () => {
+  it('does not show credits while the portal data lacks them', async () => {
     stubApi();
     renderPage();
 
-    expect(await screen.findByText('9')).toBeTruthy();
-    expect(screen.getByText(/de 18 créditos/)).toBeTruthy();
-    const bar = screen.getByRole('progressbar', { name: 'Créditos aprobados' });
-    expect(bar.getAttribute('aria-valuenow')).toBe('9');
-    expect(bar.getAttribute('aria-valuemax')).toBe('18');
+    expect(await screen.findByRole('radio', { name: 'Todas 5' })).toBeTruthy();
+    expect(screen.queryByText(/créditos/)).toBeNull();
+    expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
   it('filters with the segmented control and shows the counts', async () => {
