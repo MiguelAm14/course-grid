@@ -52,7 +52,10 @@ describe('SchedulesController', () => {
     await expect(controller.generate({ limit: 5 }, user)).resolves.toBe(
       response,
     );
-    expect(schedules.generate).toHaveBeenCalledWith('user-1', 5);
+    expect(schedules.generate).toHaveBeenCalledWith('user-1', {
+      limit: 5,
+      sort: null,
+    });
   });
 
   it('accepts a missing body', async () => {
@@ -61,7 +64,28 @@ describe('SchedulesController', () => {
     await expect(
       controller.generate(undefined as unknown as GenerateSchedulesDto, user),
     ).resolves.toBe(response);
-    expect(schedules.generate).toHaveBeenCalledWith('user-1', undefined);
+    expect(schedules.generate).toHaveBeenCalledWith('user-1', {
+      limit: undefined,
+      sort: null,
+    });
+  });
+
+  it('passes the sort to the service', async () => {
+    schedules.generate.mockResolvedValue(response);
+
+    await controller.generate({ sort: 'LEAST_FREE' }, user);
+
+    expect(schedules.generate).toHaveBeenCalledWith('user-1', {
+      limit: undefined,
+      sort: 'LEAST_FREE',
+    });
+  });
+
+  it('rejects an unknown sort', async () => {
+    await expect(
+      controller.generate({ sort: 'X' as never }, user),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(schedules.generate).not.toHaveBeenCalled();
   });
 
   it.each([0, -1, 1.5, Number.NaN])(

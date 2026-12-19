@@ -205,7 +205,7 @@ describeDb('Preferences API (e2e)', () => {
     });
     await prisma.user.updateMany({
       where: { id: { in: [userA.id, userB.id] } },
-      data: { preferredShift: 'ANY' },
+      data: { earliestStartMin: null, latestEndMin: null },
     });
   });
 
@@ -241,6 +241,11 @@ describeDb('Preferences API (e2e)', () => {
       .put('/api/preferences/shift')
       .send({ shift: 'MORNING' })
       .expect(401);
+
+    await request(app.getHttpServer())
+      .put('/api/preferences/hours')
+      .send({ desde: '07:00', hasta: null })
+      .expect(401);
   });
 
   it('returns an empty configuration for a new user', async () => {
@@ -249,6 +254,7 @@ describeDb('Preferences API (e2e)', () => {
     expect(response.body).toEqual({
       selectedSubjects: [],
       exclusions: [],
+      hours: { desde: null, hasta: null },
       shift: 'ANY',
     });
   });
@@ -454,9 +460,9 @@ describeDb('Preferences API (e2e)', () => {
 
     const stored = await prisma.user.findUniqueOrThrow({
       where: { id: userA.id },
-      select: { preferredShift: true },
+      select: { earliestStartMin: true, latestEndMin: true },
     });
-    expect(stored.preferredShift).toBe('MORNING');
+    expect(stored).toEqual({ earliestStartMin: null, latestEndMin: 900 });
 
     await updateShift(userA, 'AFTERNOON').expect(200);
 
@@ -464,14 +470,61 @@ describeDb('Preferences API (e2e)', () => {
     expect(updated.body.shift).toBe('AFTERNOON');
   });
 
+  function updateHours(user: User, body: unknown) {
+    return request(app.getHttpServer())
+      .put('/api/preferences/hours')
+      .set('Cookie', sessionCookie(user))
+      .send(body as object);
+  }
+
+  it('stores the hour range and returns it in the preferences', async () => {
+    const saved = await updateHours(userA, {
+      desde: '07:00',
+      hasta: '14:30',
+    }).expect(200);
+    expect(saved.body).toEqual({ desde: '07:00', hasta: '14:30' });
+
+    const stored = await prisma.user.findUniqueOrThrow({
+      where: { id: userA.id },
+      select: { earliestStartMin: true, latestEndMin: true },
+    });
+    expect(stored).toEqual({ earliestStartMin: 420, latestEndMin: 870 });
+
+    const view = await getPreferences(userA).expect(200);
+    expect(view.body.hours).toEqual({ desde: '07:00', hasta: '14:30' });
+    expect(view.body.shift).toBe('ANY');
+
+    await updateHours(userA, { desde: null, hasta: null }).expect(200);
+    const cleared = await getPreferences(userA).expect(200);
+    expect(cleared.body.hours).toEqual({ desde: null, hasta: null });
+  });
+
+  it('rejects an invalid hour range without changing it', async () => {
+    await updateHours(userA, { desde: '15:00', hasta: '14:00' }).expect(400);
+    await updateHours(userA, { desde: '07:15', hasta: null }).expect(400);
+
+    const stored = await prisma.user.findUniqueOrThrow({
+      where: { id: userA.id },
+      select: { earliestStartMin: true, latestEndMin: true },
+    });
+    expect(stored).toEqual({ earliestStartMin: null, latestEndMin: null });
+  });
+
+  it('isolates the hour range between users', async () => {
+    await updateHours(userA, { desde: '08:00', hasta: null }).expect(200);
+
+    const userBView = await getPreferences(userB).expect(200);
+    expect(userBView.body.hours).toEqual({ desde: null, hasta: null });
+  });
+
   it('rejects an invalid shift', async () => {
     await updateShift(userA, 'NIGHT').expect(400);
 
     const stored = await prisma.user.findUniqueOrThrow({
       where: { id: userA.id },
-      select: { preferredShift: true },
+      select: { earliestStartMin: true, latestEndMin: true },
     });
-    expect(stored.preferredShift).toBe('ANY');
+    expect(stored).toEqual({ earliestStartMin: null, latestEndMin: null });
   });
 
   it('isolates the shift between users', async () => {

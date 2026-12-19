@@ -14,7 +14,9 @@ tests se escriben antes de la implementación y deben fallar primero.
 
 **Organización**: el orden de entrega lo pidió el responsable del producto:
 
-1. **PR A**, backend de las historias 1 a 5: fases 1 a 8.
+1. **PR A**, backend de las historias 1 a 5, dividido en dos por tamaño:
+   - **PR A1** (`feat/schedule-filters-range-sort`): contratos, migración del rango, rango y orden. Cubre T001–T025.
+   - **PR A2**: tiempo libre, horarios apartados, materias quitadas, grupos fijados, contador y causas, y el cierre. Cubre T026–T038.
 2. **PR B**, backend de la historia 6: fase 9.
 3. **Puerta del mockup**: fase 10. Nada de la interfaz empieza sin la aprobación.
 4. **PR de la interfaz**: fase 11.
@@ -40,13 +42,15 @@ tests se escriben antes de la implementación y deben fallar primero.
 
 **Purpose**: los tipos nuevos existen en `packages/shared` antes de tocar los consumidores (Principio I).
 
-- [ ] T001 En `packages/shared/src/schedules.ts`, extender `GenerateSchedulesRequest` con los campos opcionales `sort?: ScheduleSort | null`, `maxFreeMinutes?: number | null`, `blockedTimes?: BlockedTime[]`, `droppedSubjectIds?: string[]`, `pinnedOfferingIds?: string[]` y `overlapSubjectIds?: string[]`. Agregar:
+- [X] T001 En `packages/shared/src/schedules.ts`, extender `GenerateSchedulesRequest` con los campos opcionales `sort?: ScheduleSort | null`, `maxFreeMinutes?: number | null`, `blockedTimes?: BlockedTime[]`, `droppedSubjectIds?: string[]`, `pinnedOfferingIds?: string[]` y `overlapSubjectIds?: string[]`. Agregar:
   - los tipos `ScheduleSort = 'EARLIEST_EXIT' | 'LATEST_ENTRY' | 'LEAST_FREE'`, `BlockedTime { desde; hasta; dias }`, `BlockingFilterKind` y `BlockingFilter { kind; index; offeringId; totalWithout }`;
   - en `ScheduleGenerationResponse`, los campos `totalWithoutFilters: number`, `blockingFilters: BlockingFilter[]` e `ignoredPinnedOfferingIds: string[]`.
 
   Todo tal como está en [contracts/generate-schedules.md](./contracts/generate-schedules.md). `ScheduleCombination.overlaps` se agrega en T040, en el PR B.
-- [ ] T002 [P] En `packages/shared/src/preferences.ts`, agregar `HourRange { desde: string | null; hasta: string | null }` y `HourRangePayload = HourRange`, y el campo `hours: HourRange` en `PreferencesResponse`. `shift` se queda: es el adaptador temporal (R8). Ver [contracts/preferences-hours.md](./contracts/preferences-hours.md).
-- [ ] T003 Re-exportar los tipos nuevos en `packages/shared/src/index.ts` y ejecutar `npm run build:shared`. Después, actualizar los datos de prueba del frontend que construyen `ScheduleGenerationResponse` o `PreferencesResponse` para agregar los valores vacíos:
+
+  **División A1/A2**: en A1 solo se agregó `sort` a la petición, porque los demás campos de la petición todavía no hacen nada y no deben aceptarse en silencio. Los campos de respuesta (`totalWithoutFilters`, `blockingFilters`, `ignoredPinnedOfferingIds`) y los tipos de `BlockingFilter` sí están en A1, con valores vacíos hasta A2. `maxFreeMinutes`, `blockedTimes`, `droppedSubjectIds`, `pinnedOfferingIds` y `overlapSubjectIds` entran en A2 y B junto con su lógica.
+- [X] T002 [P] En `packages/shared/src/preferences.ts`, agregar `HourRange { desde: string | null; hasta: string | null }` y `HourRangePayload = HourRange`, y el campo `hours: HourRange` en `PreferencesResponse`. `shift` se queda: es el adaptador temporal (R8). Ver [contracts/preferences-hours.md](./contracts/preferences-hours.md).
+- [X] T003 Re-exportar los tipos nuevos en `packages/shared/src/index.ts` y ejecutar `npm run build:shared`. Después, actualizar los datos de prueba del frontend que construyen `ScheduleGenerationResponse` o `PreferencesResponse` para agregar los valores vacíos:
   - `totalWithoutFilters` igual a `total`, `blockingFilters: []` e `ignoredPinnedOfferingIds: []`;
   - `hours: { desde: null, hasta: null }`.
 
@@ -58,15 +62,15 @@ tests se escriben antes de la implementación y deben fallar primero.
 
 **Purpose**: tiempo en medias horas, columnas del rango, un motor que cuenta y una línea base que demuestra SC-005.
 
-- [ ] T004 [P] Escribir los tests (fallando) en `apps/backend/src/common/time.spec.ts` para `parseHalfHour(value: string): number | null`:
+- [X] T004 [P] Escribir los tests (fallando) en `apps/backend/src/common/time.spec.ts` para `parseHalfHour(value: string): number | null`:
   - `'07:00'` da 420, `'13:30'` da 810, `'24:00'` da 1440;
   - `'07:15'`, `'7:00'`, `'25:00'` y `''` dan `null`.
-- [ ] T005 Implementar `parseHalfHour` en `apps/backend/src/common/time.ts` hasta que T004 pase. Acepta solo `HH:MM` de 00:00 a 24:00, en múltiplos de 30 minutos.
-- [ ] T006 Cambiar `apps/backend/prisma/schema.prisma`:
+- [X] T005 Implementar `parseHalfHour` en `apps/backend/src/common/time.ts` hasta que T004 pase. Acepta solo `HH:MM` de 00:00 a 24:00, en múltiplos de 30 minutos.
+- [X] T006 Cambiar `apps/backend/prisma/schema.prisma`:
   - agregar en `User` los campos `earliestStartMin Int?` y `latestEndMin Int?`, con comentarios `///` («entro después de» y «salgo antes de», en minutos desde medianoche, null = sin límite);
   - quitar `preferredShift` y el `enum Shift`.
 
-  Crear la migración con `npm run db:migrate --workspace=backend -- --create-only --name hour_range`. Editar el SQL de la migración, documentando el motivo, para que en este orden:
+  Crear la migración `20261219120000_hour_range`. Prisma no puede crearla en modo no interactivo porque el cambio borra una columna con datos, así que el SQL se escribió a mano. El SQL de la migración, documentando el motivo, para que en este orden:
   1. agregue las columnas;
   2. ejecute `UPDATE "User" SET "latestEndMin" = 900 WHERE "preferredShift" = 'MORNING'`;
   3. ejecute `UPDATE "User" SET "earliestStartMin" = 720 WHERE "preferredShift" = 'AFTERNOON'`;
@@ -74,20 +78,20 @@ tests se escriben antes de la implementación y deben fallar primero.
   5. quite la columna y ejecute `DROP TYPE "Shift"`.
 
   Aplicarla con `npm run db:migrate --workspace=backend`. Antes de aplicarla, dejar un usuario de prueba en `MORNING` y otro en `AFTERNOON` para comprobar la conversión (escenario 2 de [quickstart.md](./quickstart.md)).
-- [ ] T007 Actualizar `docs/database.md`: las columnas nuevas, la conversión desde el turno, los `CHECK` y la eliminación del enum `Shift`. Ejecutar `db:format`, `db:validate` y `db:status`; el estado debe quedar limpio.
-- [ ] T008 Agregar en `apps/backend/src/schedules/schedules.service.spec.ts` un test de línea base (SC-005) **antes de cambiar el motor**. Con un catálogo fijo de 3 materias, `generate(userId)` sin ajustes devuelve los ids de las combinaciones en un orden exacto y su `total`, ambos escritos de forma literal en el test. Debe pasar ahora y seguir pasando hasta el final.
-- [ ] T009 [P] Escribir los tests (fallando) en `apps/backend/src/schedules/schedule-engine.spec.ts`:
+- [X] T007 Actualizar `docs/database.md`: las columnas nuevas, la conversión desde el turno, los `CHECK` y la eliminación del enum `Shift`. Ejecutar `db:format`, `db:validate` y `db:status`; el estado debe quedar limpio.
+- [X] T008 Agregar en `apps/backend/src/schedules/schedules.service.spec.ts` un test de línea base (SC-005) **antes de cambiar el motor**. Con un catálogo fijo de 3 materias, `generate(userId)` sin ajustes devuelve los ids de las combinaciones en un orden exacto y su `total`, ambos escritos de forma literal en el test. Debe pasar ahora y seguir pasando hasta el final.
+- [X] T009 [P] Escribir los tests (fallando) en `apps/backend/src/schedules/schedule-engine.spec.ts`:
   - `countCombinations(subjects)` devuelve lo mismo que `generateCombinations(subjects).length`, también para cero materias o una materia sin grupos;
   - `weeklyFreeMinutes(offerings)` suma, por día, los huecos entre los intervalos ya unidos, igual que `freeGapsByDay` del frontend. Dos clases encimadas no crean tiempo libre;
   - `weekBounds(offerings)` devuelve `{ firstStart, lastEnd }` de la semana.
-- [ ] T010 Implementar en `apps/backend/src/schedules/schedule-engine.ts`, hasta que T009 pase:
+- [X] T010 Implementar en `apps/backend/src/schedules/schedule-engine.ts`, hasta que T009 pase:
   - una búsqueda común `searchCombinations(subjects, onLeaf)` con el mismo orden de hoy (materias por clave; grupos por sección, profesor e id);
   - `generateCombinations` y `countCombinations` sobre esa búsqueda;
   - `weeklyFreeMinutes` y `weekBounds`.
 
   Los tests de T008 y los de `generateCombinations` deben seguir en verde.
-- [ ] T011 Crear `apps/backend/src/schedules/schedule-settings.ts` con el tipo interno `ScheduleSettings` y una función `parseScheduleSettings(body: unknown): ScheduleSettings`. Por ahora solo valida `limit`, igual que hoy. Usarla desde `apps/backend/src/schedules/schedules.controller.ts`. Las historias siguientes agregan un campo cada una (R9). El test va en `apps/backend/src/schedules/schedule-settings.spec.ts`.
-- [ ] T012 Reorganizar `apps/backend/src/schedules/schedules.service.ts`:
+- [X] T011 Crear `apps/backend/src/schedules/schedule-settings.ts` con el tipo interno `ScheduleSettings` y una función `parseScheduleSettings(body: unknown): ScheduleSettings`. Por ahora solo valida `limit`, igual que hoy. Usarla desde `apps/backend/src/schedules/schedules.controller.ts`. Las historias siguientes agregan un campo cada una (R9). El test va en `apps/backend/src/schedules/schedule-settings.spec.ts`.
+- [X] T012 Reorganizar `apps/backend/src/schedules/schedules.service.ts`:
   - separar la **base**: materias seleccionadas con sus grupos activos válidos, menos los profesores excluidos;
   - los **filtros**, que por ahora son solo el turno;
   - la búsqueda.
@@ -106,19 +110,19 @@ tests se escriben antes de la implementación y deben fallar primero.
 
 ### Tests (US1)
 
-- [ ] T013 [P] [US1] Tests (fallando) en `schedule-engine.spec.ts` para `applyHourRange(offerings, { startMin, endMin })`, con cualquiera de los dos límites en `null`:
+- [X] T013 [P] [US1] Tests (fallando) en `schedule-engine.spec.ts` para `applyHourRange(offerings, { startMin, endMin })`, con cualquiera de los dos límites en `null`:
   - un grupo pasa solo si **todas** sus sesiones empiezan a la hora `startMin` o después y terminan a la hora `endMin` o antes (FR-002);
   - con ambos en `null`, devuelve todo.
 
   Quitar los tests de `applyShift`.
-- [ ] T014 [P] [US1] Tests (fallando) en `apps/backend/src/preferences/preferences.service.spec.ts`:
+- [X] T014 [P] [US1] Tests (fallando) en `apps/backend/src/preferences/preferences.service.spec.ts`:
   - `getPreferences` devuelve `hours` en formato `HH:MM` o `null`, y `shift` derivado: (null, 15:00) da `MORNING`, (12:00, null) da `AFTERNOON` y cualquier otro rango da `ANY` (R8);
   - `setHours` guarda minutos;
   - `setShift('MORNING')` guarda (null, 900), `setShift('AFTERNOON')` guarda (720, null) y `setShift('ANY')` guarda (null, null).
-- [ ] T015 [P] [US1] Tests (fallando) en `apps/backend/src/preferences/preferences.controller.spec.ts` para `PUT /preferences/hours`:
+- [X] T015 [P] [US1] Tests (fallando) en `apps/backend/src/preferences/preferences.controller.spec.ts` para `PUT /preferences/hours`:
   - con un cuerpo válido, llama a `setHours`;
   - da 400 con un mensaje en español para `'07:15'`, `'25:00'`, `desde >= hasta` o un campo que no sea `string` ni `null` (FR-005).
-- [ ] T016 [P] [US1] Tests (fallando) e2e en `apps/backend/test/preferences.e2e-spec.ts`:
+- [X] T016 [P] [US1] Tests (fallando) e2e en `apps/backend/test/preferences.e2e-spec.ts`:
   - `PUT /api/preferences/hours`, después `GET /api/preferences`, devuelve el rango guardado;
   - el turno sigue funcionando como adaptador.
 
@@ -126,16 +130,16 @@ tests se escriben antes de la implementación y deben fallar primero.
 
 ### Implementation (US1)
 
-- [ ] T017 [US1] En `schedule-engine.ts`, reemplazar `applyShift` y `SHIFT_CUTOFF_MINUTES` por `applyHourRange` hasta que T013 pase.
-- [ ] T018 [US1] En `apps/backend/src/preferences/preferences.service.ts`:
+- [X] T017 [US1] En `schedule-engine.ts`, reemplazar `applyShift` y `SHIFT_CUTOFF_MINUTES` por `applyHourRange` hasta que T013 pase.
+- [X] T018 [US1] En `apps/backend/src/preferences/preferences.service.ts`:
   - `getPreferences` lee `earliestStartMin` y `latestEndMin` y devuelve `hours` y `shift` derivado;
   - agregar `setHours(userId, range)`, que devuelve el rango guardado en `HH:MM`;
   - `setShift` escribe el rango con la conversión de R2.
 
   El código queda hasta que T014 pase.
-- [ ] T019 [US1] En `apps/backend/src/preferences/preferences.controller.ts`, agregar `PUT /preferences/hours` con `parseHourRange` (valida con `parseHalfHour` y `desde < hasta`). Crear `apps/backend/src/preferences/dto/update-hours.dto.ts`. El código queda hasta que T015 pase.
-- [ ] T020 [US1] En `apps/backend/src/auth/auth.service.ts`, derivar `preferredShift` del rango con la misma regla que T014 para el usuario de la sesión. Actualizar `auth.service.spec.ts` y los fixtures de usuario que usaban `preferredShift` en `apps/backend/src/**/*.spec.ts` y `apps/backend/test/*.e2e-spec.ts`.
-- [ ] T021 [US1] En `schedules.service.ts`, aplicar `applyHourRange` con el rango guardado en lugar de `applyShift`. El rango ya no corta la búsqueda antes de tiempo con «cumple las exclusiones o el turno configurado»: es un filtro, y su causa la reporta US5 (R5). Debe pasar T016.
+- [X] T019 [US1] En `apps/backend/src/preferences/preferences.controller.ts`, agregar `PUT /preferences/hours` con `parseHourRange` (valida con `parseHalfHour` y `desde < hasta`). Crear `apps/backend/src/preferences/dto/update-hours.dto.ts`. El código queda hasta que T015 pase.
+- [X] T020 [US1] En `apps/backend/src/auth/auth.service.ts`, derivar `preferredShift` del rango con la misma regla que T014 para el usuario de la sesión. Actualizar `auth.service.spec.ts` y los fixtures de usuario que usaban `preferredShift` en `apps/backend/src/**/*.spec.ts` y `apps/backend/test/*.e2e-spec.ts`.
+- [X] T021 [US1] En `schedules.service.ts`, aplicar `applyHourRange` con el rango guardado en lugar de `applyShift`. El rango ya no corta la búsqueda antes de tiempo con «cumple las exclusiones o el turno configurado»: es un filtro, y su causa la reporta US5 (R5). Debe pasar T016.
 
 **Checkpoint**: Materias sigue funcionando con el turno, y el backend ya guarda y aplica el rango.
 
@@ -147,15 +151,15 @@ tests se escriben antes de la implementación y deben fallar primero.
 
 **Independent Test**: `{ sort: 'EARLIEST_EXIT', limit: 5 }` devuelve las 5 combinaciones con la salida semanal más temprana de todas (escenario 4).
 
-- [ ] T022 [P] [US2] Tests (fallando) en `schedule-engine.spec.ts` para `sortCombinations(list, sort)`:
+- [X] T022 [P] [US2] Tests (fallando) en `schedule-engine.spec.ts` para `sortCombinations(list, sort)`:
   - `EARLIEST_EXIT` ordena por `lastEnd` ascendente;
   - `LATEST_ENTRY` ordena por `firstStart` descendente;
   - `LEAST_FREE` ordena por `weeklyFreeMinutes` ascendente;
   - en un empate se conserva el orden de entrada (FR-007);
   - con `null`, devuelve la misma lista.
-- [ ] T023 [P] [US2] Tests (fallando) en `schedule-settings.spec.ts`: `sort` acepta `null`, la ausencia del campo y los tres valores. Cualquier otro valor da 400.
-- [ ] T024 [P] [US2] Tests (fallando) en `schedules.service.spec.ts`: con `sort` y `limit: 2`, el resultado son las 2 primeras **después** de ordenar todas (FR-008), y `total` no cambia.
-- [ ] T025 [US2] Implementar `sortCombinations` en el motor, `sort` en `parseScheduleSettings`, y ordenar en el servicio antes de `slice(0, max)`. Deben pasar T022, T023, T024 y T008.
+- [X] T023 [P] [US2] Tests (fallando) en `schedule-settings.spec.ts`: `sort` acepta `null`, la ausencia del campo y los tres valores. Cualquier otro valor da 400.
+- [X] T024 [P] [US2] Tests (fallando) en `schedules.service.spec.ts`: con `sort` y `limit: 2`, el resultado son las 2 primeras **después** de ordenar todas (FR-008), y `total` no cambia.
+- [X] T025 [US2] Implementar `sortCombinations` en el motor, `sort` en `parseScheduleSettings`, y ordenar en el servicio antes de `slice(0, max)`. Deben pasar T022, T023, T024 y T008.
 
 ---
 

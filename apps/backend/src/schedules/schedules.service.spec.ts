@@ -21,6 +21,7 @@ const basePreferences: PreferencesResponse = {
     },
   ],
   exclusions: [],
+  hours: { desde: null, hasta: null },
   shift: 'ANY',
 };
 
@@ -112,6 +113,9 @@ describe('SchedulesService', () => {
       returned: 1,
       truncated: false,
       emptyReason: null,
+      totalWithoutFilters: 1,
+      blockingFilters: [],
+      ignoredPinnedOfferingIds: [],
     });
 
     expect(preferences.getPreferences).toHaveBeenCalledWith('user-1');
@@ -150,16 +154,6 @@ describe('SchedulesService', () => {
     expect(prisma.courseOffering.findMany).not.toHaveBeenCalled();
   });
 
-  it.each([0, -1, 1.5, Number.NaN])(
-    'rejects an invalid limit (%s)',
-    async (limit) => {
-      await expect(service.generate('user-1', limit)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-      expect(preferences.getPreferences).not.toHaveBeenCalled();
-    },
-  );
-
   it('explains when a selected subject has no active offerings', async () => {
     preferences.getPreferences.mockResolvedValue({
       ...basePreferences,
@@ -173,14 +167,17 @@ describe('SchedulesService', () => {
       returned: 0,
       truncated: false,
       emptyReason: 'No hay ofertas activas para: MAT101.',
+      totalWithoutFilters: 0,
+      blockingFilters: [],
+      ignoredPinnedOfferingIds: [],
     });
   });
 
-  it('explains when filters leave a subject without sections', async () => {
+  it('explains when the hour range leaves a subject without sections', async () => {
     preferences.getPreferences.mockResolvedValue({
       ...basePreferences,
       selectedSubjects: [basePreferences.selectedSubjects[0]],
-      shift: 'AFTERNOON',
+      hours: { desde: '12:00', hasta: null },
     });
     prisma.courseOffering.findMany.mockResolvedValue([monCalculo]);
 
@@ -188,7 +185,27 @@ describe('SchedulesService', () => {
 
     expect(response.combinations).toEqual([]);
     expect(response.emptyReason).toContain('MAT101');
-    expect(response.emptyReason).toContain('turno');
+    expect(response.emptyReason).toContain('rango de horas');
+    expect(response.totalWithoutFilters).toBe(1);
+  });
+
+  it('explains when professor exclusions leave a subject without sections', async () => {
+    preferences.getPreferences.mockResolvedValue({
+      ...basePreferences,
+      selectedSubjects: [basePreferences.selectedSubjects[0]],
+      exclusions: [
+        {
+          subjectId: 'subject-1',
+          profesores: [{ professorId: 'professor-1', nombre: 'Ana' }],
+        },
+      ],
+    });
+    prisma.courseOffering.findMany.mockResolvedValue([monCalculo]);
+
+    const response = await service.generate('user-1');
+
+    expect(response.emptyReason).toContain('exclusiones');
+    expect(response.totalWithoutFilters).toBe(0);
   });
 
   it('explains when no combination is free of overlaps', async () => {
@@ -224,7 +241,7 @@ describe('SchedulesService', () => {
       { ...tueFisica, id: 'offering-4', section: 'B' },
     ]);
 
-    const response = await service.generate('user-1', 2);
+    const response = await service.generate('user-1', { limit: 2 });
 
     expect(response.total).toBe(4);
     expect(response.returned).toBe(2);
@@ -253,6 +270,128 @@ describe('SchedulesService', () => {
       returned: 0,
       truncated: false,
       emptyReason: 'No hay ofertas activas para: MAT101.',
+      totalWithoutFilters: 0,
+      blockingFilters: [],
+      ignoredPinnedOfferingIds: [],
+    });
+  });
+
+  describe('hour range', () => {
+    const lateFisica = {
+      ...tueFisica,
+      id: 'offering-5',
+      section: 'B',
+      sessions: [
+        { weekday: 'TUESDAY', startMin: 780, endMin: 840, classroom: 'B-2' },
+      ],
+    };
+
+    it('keeps only sections inside the stored range', async () => {
+      preferences.getPreferences.mockResolvedValue({
+        ...basePreferences,
+        hours: { desde: null, hasta: '12:00' },
+      });
+      prisma.courseOffering.findMany.mockResolvedValue([
+        monCalculo,
+        tueFisica,
+        lateFisica,
+      ]);
+
+      const response = await service.generate('user-1');
+
+      expect(response.total).toBe(1);
+      expect(
+        response.combinations[0].sections.map((item) => item.offeringId),
+      ).toEqual(['offering-2', 'offering-1']);
+      expect(response.totalWithoutFilters).toBe(2);
+    });
+
+    it('reports the same total with and without filters when there is no range', async () => {
+      preferences.getPreferences.mockResolvedValue(basePreferences);
+      prisma.courseOffering.findMany.mockResolvedValue([
+        monCalculo,
+        tueFisica,
+        lateFisica,
+      ]);
+
+      const response = await service.generate('user-1');
+
+      expect(response.total).toBe(2);
+      expect(response.totalWithoutFilters).toBe(2);
+    });
+  });
+
+  describe('sort', () => {
+    // Section A of Física is the late one, so the engine order puts it first.
+    const fisicaLate = {
+      ...tueFisica,
+      id: 'offering-5',
+      section: 'A',
+      sessions: [
+        { weekday: 'TUESDAY', startMin: 780, endMin: 840, classroom: 'B-2' },
+      ],
+    };
+    const fisicaEarly = { ...tueFisica, section: 'B' };
+
+    beforeEach(() => {
+      preferences.getPreferences.mockResolvedValue(basePreferences);
+      prisma.courseOffering.findMany.mockResolvedValue([
+        monCalculo,
+        fisicaEarly,
+        fisicaLate,
+      ]);
+    });
+
+    const ids = (response: { combinations: Array<{ id: string }> }) =>
+      response.combinations.map((combination) => combination.id);
+
+    it('keeps the engine order with no sort (SC-005)', async () => {
+      const response = await service.generate('user-1');
+
+      expect(ids(response)).toEqual([
+        'offering-5|offering-1',
+        'offering-2|offering-1',
+      ]);
+    });
+
+    it('orders every combination before applying the limit (FR-008)', async () => {
+      const response = await service.generate('user-1', {
+        sort: 'EARLIEST_EXIT',
+        limit: 1,
+      });
+
+      expect(response.total).toBe(2);
+      expect(response.returned).toBe(1);
+      expect(response.truncated).toBe(true);
+      expect(ids(response)).toEqual(['offering-2|offering-1']);
+    });
+
+    it('treats a null sort as no sort', async () => {
+      const response = await service.generate('user-1', { sort: null });
+
+      expect(ids(response)).toEqual([
+        'offering-5|offering-1',
+        'offering-2|offering-1',
+      ]);
+    });
+
+    it('keeps the engine order on ties', async () => {
+      const response = await service.generate('user-1', {
+        sort: 'LEAST_FREE',
+      });
+
+      expect(ids(response)).toEqual([
+        'offering-5|offering-1',
+        'offering-2|offering-1',
+      ]);
+    });
+
+    it('does not change the total', async () => {
+      const response = await service.generate('user-1', {
+        sort: 'EARLIEST_EXIT',
+      });
+
+      expect(response.total).toBe(2);
     });
   });
 });

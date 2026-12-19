@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyExclusions,
-  applyShift,
+  applyHourRange,
+  countCombinations,
   generateCombinations,
   hasConflict,
   overlaps,
-  SHIFT_CUTOFF_MINUTES,
+  sortCombinations,
+  weekBounds,
+  weeklyFreeMinutes,
 } from './schedule-engine.js';
 import type {
   EngineOffering,
@@ -113,41 +116,54 @@ describe('hasConflict', () => {
   });
 });
 
-describe('applyShift', () => {
-  const morning = offering('o-m', 's1', 'MAT101', 'A', 'p1', 'Ana', [
-    session('MONDAY', 480, 540),
+describe('applyHourRange', () => {
+  const early = offering('o-e', 's1', 'MAT101', 'A', 'p1', 'Ana', [
+    session('MONDAY', 420, 480),
   ]);
   const mixed = offering('o-x', 's1', 'MAT101', 'B', 'p1', 'Ana', [
     session('MONDAY', 540, 600),
     session('WEDNESDAY', 840, 900),
   ]);
-  const afternoon = offering('o-a', 's1', 'MAT101', 'C', 'p1', 'Ana', [
+  const late = offering('o-l', 's1', 'MAT101', 'C', 'p1', 'Ana', [
     session('TUESDAY', 780, 840),
   ]);
-  const offerings = [morning, mixed, afternoon];
+  const offerings = [early, mixed, late];
+  const ids = (list: EngineOffering[]) => list.map((item) => item.id);
 
-  it('defines the noon cutoff', () => {
-    expect(SHIFT_CUTOFF_MINUTES).toBe(720);
+  it('keeps every section when both limits are null', () => {
+    expect(
+      ids(applyHourRange(offerings, { startMin: null, endMin: null })),
+    ).toEqual(['o-e', 'o-x', 'o-l']);
   });
 
-  it('keeps only sections whose sessions start before noon for MORNING', () => {
-    expect(applyShift(offerings, 'MORNING').map((item) => item.id)).toEqual([
-      'o-m',
-    ]);
+  it('keeps sections that end by the exit limit (the old morning shift)', () => {
+    expect(
+      ids(applyHourRange(offerings, { startMin: null, endMin: 900 })),
+    ).toEqual(['o-e', 'o-x', 'o-l']);
+    expect(
+      ids(applyHourRange(offerings, { startMin: null, endMin: 840 })),
+    ).toEqual(['o-e', 'o-l']);
   });
 
-  it('keeps only sections whose sessions start at noon or later for AFTERNOON', () => {
-    expect(applyShift(offerings, 'AFTERNOON').map((item) => item.id)).toEqual([
-      'o-a',
-    ]);
+  it('keeps sections that start from the entry limit (the old afternoon shift)', () => {
+    expect(
+      ids(applyHourRange(offerings, { startMin: 720, endMin: null })),
+    ).toEqual(['o-l']);
   });
 
-  it('keeps every section for ANY', () => {
-    expect(applyShift(offerings, 'ANY').map((item) => item.id)).toEqual([
-      'o-m',
-      'o-x',
-      'o-a',
-    ]);
+  it('checks every session of the section against both limits', () => {
+    expect(
+      ids(applyHourRange(offerings, { startMin: 480, endMin: 900 })),
+    ).toEqual(['o-x', 'o-l']);
+    expect(
+      ids(applyHourRange(offerings, { startMin: 480, endMin: 870 })),
+    ).toEqual(['o-l']);
+  });
+
+  it('accepts sessions that touch the limits exactly', () => {
+    expect(
+      ids(applyHourRange([early], { startMin: 420, endMin: 480 })),
+    ).toEqual(['o-e']);
   });
 });
 
@@ -284,5 +300,135 @@ describe('generateCombinations', () => {
     expect(
       generateCombinations([subject('MAT101', [matA]), subject('FIS201', [])]),
     ).toEqual([]);
+  });
+});
+
+describe('countCombinations', () => {
+  const a1 = offering('a1', 's-A', 'AAA', '1', 'p1', 'Ana', [
+    session('MONDAY', 540, 600),
+  ]);
+  const a2 = offering('a2', 's-A', 'AAA', '2', 'p1', 'Ana', [
+    session('MONDAY', 600, 660),
+  ]);
+  const b1 = offering('b1', 's-B', 'BBB', '1', 'p2', 'Beto', [
+    session('MONDAY', 540, 600),
+  ]);
+  const b2 = offering('b2', 's-B', 'BBB', '2', 'p2', 'Beto', [
+    session('TUESDAY', 540, 600),
+  ]);
+
+  it('matches the number of generated combinations', () => {
+    const subjects = [subject('AAA', [a1, a2]), subject('BBB', [b1, b2])];
+
+    expect(countCombinations(subjects)).toBe(
+      generateCombinations(subjects).length,
+    );
+    expect(countCombinations(subjects)).toBe(3);
+  });
+
+  it('is zero when a subject has no sections', () => {
+    expect(countCombinations([subject('AAA', [a1]), subject('BBB', [])])).toBe(
+      0,
+    );
+  });
+
+  it('is zero when there are no subjects, like the generator', () => {
+    expect(countCombinations([])).toBe(generateCombinations([]).length);
+  });
+});
+
+describe('weeklyFreeMinutes and weekBounds', () => {
+  const one = offering('o1', 's1', 'AAA', '1', 'p1', 'Ana', [
+    session('MONDAY', 420, 480),
+    session('MONDAY', 540, 600),
+    session('TUESDAY', 600, 660),
+  ]);
+  const two = offering('o2', 's2', 'BBB', '1', 'p2', 'Beto', [
+    session('MONDAY', 570, 630),
+    session('FRIDAY', 780, 840),
+  ]);
+
+  it('sums the gaps between merged intervals of each day', () => {
+    // Monday: 07:00-08:00, 09:00-10:30 (merged) -> one 60 min gap.
+    expect(weeklyFreeMinutes([one, two])).toBe(60);
+  });
+
+  it('counts nothing for a single block per day', () => {
+    expect(weeklyFreeMinutes([two])).toBe(0);
+  });
+
+  it('does not create free time out of overlapping classes', () => {
+    const left = offering('l', 's1', 'AAA', '1', 'p1', 'Ana', [
+      session('MONDAY', 540, 660),
+    ]);
+    const right = offering('r', 's2', 'BBB', '1', 'p2', 'Beto', [
+      session('MONDAY', 600, 720),
+    ]);
+
+    expect(weeklyFreeMinutes([left, right])).toBe(0);
+  });
+
+  it('finds the earliest start and the latest end of the week', () => {
+    expect(weekBounds([one, two])).toEqual({ firstStart: 420, lastEnd: 840 });
+  });
+});
+
+describe('sortCombinations', () => {
+  const early = offering('early', 's1', 'AAA', '1', 'p1', 'Ana', [
+    session('MONDAY', 420, 480),
+    session('MONDAY', 540, 600),
+  ]);
+  const late = offering('late', 's1', 'AAA', '2', 'p1', 'Ana', [
+    session('MONDAY', 660, 720),
+  ]);
+  const tight = offering('tight', 's1', 'AAA', '3', 'p1', 'Ana', [
+    session('MONDAY', 480, 540),
+  ]);
+  const tied = offering('tied', 's1', 'AAA', '4', 'p1', 'Ana', [
+    session('MONDAY', 480, 540),
+  ]);
+  const list = [[early], [late], [tight], [tied]];
+  const ids = (combos: EngineOffering[][]) => combos.map(([o]) => o.id);
+
+  it('keeps the input order without a criterion', () => {
+    expect(ids(sortCombinations(list, null))).toEqual([
+      'early',
+      'late',
+      'tight',
+      'tied',
+    ]);
+  });
+
+  it('orders by the earliest weekly exit', () => {
+    expect(ids(sortCombinations(list, 'EARLIEST_EXIT'))).toEqual([
+      'tight',
+      'tied',
+      'early',
+      'late',
+    ]);
+  });
+
+  it('orders by the latest weekly entry, latest first', () => {
+    expect(ids(sortCombinations(list, 'LATEST_ENTRY'))).toEqual([
+      'late',
+      'tight',
+      'tied',
+      'early',
+    ]);
+  });
+
+  it('orders by the least weekly free time and keeps ties stable', () => {
+    expect(ids(sortCombinations(list, 'LEAST_FREE'))).toEqual([
+      'late',
+      'tight',
+      'tied',
+      'early',
+    ]);
+  });
+
+  it('does not change the input list', () => {
+    const copy = [...list];
+    sortCombinations(list, 'EARLIEST_EXIT');
+    expect(list).toEqual(copy);
   });
 });

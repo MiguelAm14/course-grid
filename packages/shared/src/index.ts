@@ -33,6 +33,8 @@ export type {
 
 export type {
   ExclusionResponse,
+  HourRange,
+  HourRangePayload,
   PreferencesResponse,
   ProfessorRef,
   SelectedSubject,
@@ -44,10 +46,13 @@ export type {
 } from './preferences.js';
 
 export type {
+  BlockingFilter,
+  BlockingFilterKind,
   GenerateSchedulesRequest,
   ScheduleCombination,
   ScheduleGenerationResponse,
   ScheduleSection,
+  ScheduleSort,
 } from './schedules.js';
 
 export type {

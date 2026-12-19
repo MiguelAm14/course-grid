@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type {
   ExclusionResponse,
+  HourRange,
   PreferencesResponse,
   ProfessorRef,
   SelectedSubject,
@@ -9,6 +10,12 @@ import type {
   ShiftPayload,
   SubjectExclusions,
 } from '@course-grid/shared';
+import {
+  rangeFromShift,
+  shiftFromRange,
+  toHourRange,
+} from '../common/hour-range.js';
+import type { StoredHourRange } from '../common/hour-range.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 /** Reads and updates the student's schedule preferences. */
@@ -16,12 +23,12 @@ import { PrismaService } from '../prisma/prisma.service.js';
 export class PreferencesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Returns the cart, professor exclusions and shift of the user. */
+  /** Returns the cart, professor exclusions and hour range of the user. */
   async getPreferences(userId: string): Promise<PreferencesResponse> {
     const [user, selections, exclusions] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
-        select: { preferredShift: true },
+        select: { earliestStartMin: true, latestEndMin: true },
       }),
       this.prisma.subjectSelection.findMany({
         where: { userId },
@@ -77,10 +84,16 @@ export class PreferencesService {
         ),
       }));
 
+    const range: StoredHourRange = user ?? {
+      earliestStartMin: null,
+      latestEndMin: null,
+    };
+
     return {
       selectedSubjects,
       exclusions: groupedExclusions,
-      shift: user?.preferredShift ?? 'ANY',
+      hours: toHourRange(range),
+      shift: shiftFromRange(range),
     };
   }
 
@@ -161,14 +174,27 @@ export class PreferencesService {
     });
   }
 
-  /** Updates the global shift preference of the user. */
-  async setShift(userId: string, shift: Shift): Promise<ShiftPayload> {
+  /** Stores the hour range of the user and returns it as the API shows it. */
+  async setHours(userId: string, range: StoredHourRange): Promise<HourRange> {
     const user = await this.prisma.user.update({
       where: { id: userId },
-      data: { preferredShift: shift },
-      select: { preferredShift: true },
+      data: {
+        earliestStartMin: range.earliestStartMin,
+        latestEndMin: range.latestEndMin,
+      },
+      select: { earliestStartMin: true, latestEndMin: true },
     });
 
-    return { shift: user.preferredShift };
+    return toHourRange(user);
+  }
+
+  /**
+   * Temporary adapter: the old shift is stored as the range that replaced it.
+   * It goes away with the shift control in the UI phase.
+   */
+  async setShift(userId: string, shift: Shift): Promise<ShiftPayload> {
+    await this.setHours(userId, rangeFromShift(shift));
+
+    return { shift };
   }
 }

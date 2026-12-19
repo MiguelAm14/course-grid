@@ -36,10 +36,23 @@ export interface SubjectExclusions {
   profesores: ProfessorRef[];
 }
 
+/** Rango de horas del alumno. `null` significa sin límite. */
+export interface HourRange {
+  /** «Entro después de»: `HH:MM` en media hora. */
+  desde: string | null;
+  /** «Salgo antes de»: `HH:MM` en media hora. */
+  hasta: string | null;
+}
+
+/** Cuerpo y respuesta de `PUT /api/preferences/hours`. */
+export type HourRangePayload = HourRange;
+
 /** Respuesta de `GET /api/preferences` (también la consume US-05). */
 export interface PreferencesResponse {
   selectedSubjects: SelectedSubject[];
   exclusions: SubjectExclusions[];
+  hours: HourRange;
+  /** Derivado del rango; se elimina junto con el turno. */
   shift: Shift;
 }
 
