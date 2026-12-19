@@ -247,6 +247,7 @@ describe('CatalogService', () => {
       expect(prisma.subject.findMany).toHaveBeenCalledWith({
         where: {
           plan: { code: 'a' },
+          offerings: { some: { isActive: true } },
           OR: [
             { code: { contains: 'cal', mode: 'insensitive' } },
             { name: { contains: 'cal', mode: 'insensitive' } },
@@ -276,7 +277,7 @@ describe('CatalogService', () => {
       });
 
       expect(prisma.subject.findMany).toHaveBeenCalledWith({
-        where: { plan: { code: 'a' } },
+        where: { plan: { code: 'a' }, offerings: { some: { isActive: true } } },
         select: expect.objectContaining({
           id: true,
           code: true,

@@ -28,6 +28,7 @@ const hasDatabase = Boolean(process.env.DATABASE_URL);
 const describeDb = hasDatabase ? describe : describe.skip;
 const planCode = `e2e-prg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const emptyPlanCode = `${planCode}-empty`;
+const professorName = `Profesor ${planCode}`;
 
 describeDb('Progress API (e2e)', () => {
   let app: INestApplication<App>;
@@ -35,6 +36,7 @@ describeDb('Progress API (e2e)', () => {
   let plan: AcademicPlan;
   let subjectA: Subject;
   let subjectB: Subject;
+  let notOffered: Subject;
   let userA: User;
   let userB: User;
   const emails: string[] = [];
@@ -46,6 +48,9 @@ describeDb('Progress API (e2e)', () => {
     });
 
     if (existing) {
+      await prisma.courseOffering.deleteMany({
+        where: { subject: { planId: existing.id } },
+      });
       await prisma.subject.deleteMany({ where: { planId: existing.id } });
       await prisma.academicPlan.delete({ where: { id: existing.id } });
     }
@@ -54,6 +59,7 @@ describeDb('Progress API (e2e)', () => {
   async function cleanup(): Promise<void> {
     await deletePlan(emptyPlanCode);
     await deletePlan(planCode);
+    await prisma.professor.deleteMany({ where: { name: professorName } });
     await deleteTestUsers(prisma, emails);
   }
 
@@ -115,6 +121,31 @@ describeDb('Progress API (e2e)', () => {
         name: 'Física',
         credits: null,
       },
+    });
+    notOffered = await prisma.subject.create({
+      data: {
+        planId: plan.id,
+        code: 'PRG-301',
+        name: 'Química',
+        credits: 5,
+      },
+    });
+
+    // Only subjects with an active group are listed: Química's group is gone.
+    const professor = await prisma.professor.create({
+      data: { name: professorName },
+    });
+    await prisma.courseOffering.createMany({
+      data: [
+        { subjectId: subjectA.id, professorId: professor.id, section: 'A' },
+        { subjectId: subjectB.id, professorId: professor.id, section: 'A' },
+        {
+          subjectId: notOffered.id,
+          professorId: professor.id,
+          section: 'A',
+          isActive: false,
+        },
+      ],
     });
 
     const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -183,7 +214,7 @@ describeDb('Progress API (e2e)', () => {
     expect(count).toBe(0);
   });
 
-  it('lists every subject with the approval state of the requesting user', async () => {
+  it('lists the offered subjects with the approval state of the requesting user', async () => {
     await putApproval(userA, subjectA.id, true).expect(200);
 
     const first = await listProgress(userA).expect(200);
@@ -213,6 +244,20 @@ describeDb('Progress API (e2e)', () => {
         (subject: { approved: boolean }) => subject.approved,
       ),
     ).toEqual([false, false]);
+  });
+
+  it('hides subjects without an active group but keeps their approval', async () => {
+    await putApproval(userA, notOffered.id, true).expect(200);
+
+    const response = await listProgress(userA).expect(200);
+    expect(
+      response.body.subjects.map((subject: { clave: string }) => subject.clave),
+    ).toEqual(['PRG-102', 'PRG-201']);
+
+    const stored = await prisma.approvedSubject.count({
+      where: { userId: userA.id, subjectId: notOffered.id },
+    });
+    expect(stored).toBe(1);
   });
 
   it('returns an empty grid for a plan without subjects', async () => {
