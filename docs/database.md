@@ -181,6 +181,11 @@ The `userId` always comes from the verified JWT (`JwtAuthGuard` +
 key prevents duplicates at the database level, and rows for subjects that
 disappear from the catalog are preserved.
 
+`GET /api/progress/subjects` lists only the plan's subjects with at least one
+active `CourseOffering`, the same offering the portal shows now. A subject whose
+groups were all deactivated drops out of the list, but its `ApprovedSubject` rows
+stay, so it reappears with the student's mark if the portal offers it again.
+
 ### Schedule preferences (US-04)
 
 `SubjectSelection`, `ProfessorExclusion` and `User.preferredShift` are created only

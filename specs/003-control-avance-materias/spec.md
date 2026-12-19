@@ -113,6 +113,10 @@ las materias del plan con su estado (aprobada o pendiente).
 
 - El plan académico y sus materias provienen del catálogo generado por el
   scraper.
+- «Las materias del plan» (FR-001) son las que el portal oferta ahora: las que
+  tienen al menos un grupo activo. Una materia sin grupos activos no se lista,
+  pero su marca de aprobada se conserva y vuelve a mostrarse si la materia se
+  oferta de nuevo. Decisión del responsable del producto, 2026-12-18.
 - El control es informativo: no se valida contra el historial académico oficial
   ni se impide seleccionar materias no aprobadas.
 - Un alumno tiene un solo plan académico activo en el MVP.
