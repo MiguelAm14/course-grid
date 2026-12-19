@@ -351,10 +351,6 @@ export function PreferencesPage() {
         <section className="cg-materias__hours" aria-labelledby="hours-title">
           <h2 id="hours-title">Horas de clase</h2>
           <HourRangeControl value={hours} onChange={changeHours} presets />
-          <p className="cg-materias__hint">
-            Mañana es salir antes de las 15:00 y tarde es entrar después de las 12:00. También
-            eliges cualquier hora o media hora.
-          </p>
         </section>
 
         <div className="cg-materias__summary">
