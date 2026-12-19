@@ -32,5 +32,5 @@
 ## Notes
 
 - The spec says the rules run on the server and the interface never filters or reorders. That is a product constraint from the constitution (business rules live in the backend), not an implementation detail: it names no framework, endpoint or data structure.
-- One assumption needs the product owner's eye: the conversion of the old Mañana shift to «salgo antes de 13:00».
+- The product owner set the shift conversion (Mañana → «salgo antes de 15:00», Tarde → «entro después de 12:00») and approved the spec on 2026-12-18.
 - FR-027 and SC-006 make the approved mockup a gate for the panel UI.

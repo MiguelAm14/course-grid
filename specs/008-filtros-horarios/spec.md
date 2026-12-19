@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-18
 
-**Status**: Draft
+**Status**: Approved
 
 **Input**: User description: "Filtros de opciones de horario (fase post-MVP, decisión del responsable del producto del 2026-12-18). Objetivo: que el alumno afine las combinaciones generadas sin salir de Horarios. Materias sigue siendo el filtro inicial y el turno se reemplaza por un rango de horas que se guarda en la cuenta. En Horarios, un panel «Ajustar opciones» con orden, rango de horas, máximo de horas libres, apartar un horario libre, quitar una materia por ahora, excluir profesores, fijar un grupo, empalme en la hora extra y contador de opciones. Los filtros del panel duran solo mientras el alumno está en la pantalla, salvo el rango de horas. Todo se aplica en el servidor. Primero el servidor; la interfaz del panel requiere un mockup aprobado. Fuera de alcance: días libres, guardar los filtros del panel, límites de créditos y prerrequisitos."
 
@@ -50,6 +50,14 @@ aprobado.
   de horas libres, apartar un horario, quitar una materia por ahora, excluir
   profesores, fijar un grupo, empalme en la hora extra y contador. Días libres
   queda fuera porque casi no aplica en el Tec.
+- Q: ¿A qué rango equivale el turno que el alumno ya tenía? → A: El alumno puede
+  cambiar el rango cuando quiera; como punto de partida, Mañana es «salgo antes de
+  15:00» y Tarde es «entro después de 12:00».
+- Q: ¿El empalme en la hora extra se activa o se sugiere solo? → A: No. Es siempre
+  una decisión del alumno: ninguna materia viene marcada y la aplicación no lo
+  sugiere.
+- Q: ¿Se aprueba la spec? → A: Sí, el responsable del producto la aprobó el
+  2026-12-18.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -307,6 +315,8 @@ la indicación «pierdes 1 h de Gestión de proyectos de software el viernes».
 
 - **FR-018**: El sistema MUST permitir marcar una o más materias para «empalme en
   la hora extra». Sin marcar, la regla de siempre se mantiene: ningún empalme.
+  Ninguna materia viene marcada por defecto y la aplicación MUST NOT sugerir ni
+  activar el empalme por su cuenta: es siempre una decisión del alumno.
 - **FR-019**: Para una materia marcada, una clase de otra materia MAY empalmarse
   con una sesión suya solo si esa sesión dura más de una hora y, sumando todos sus
   empalmes, conserva al menos una hora sin empalmar.
@@ -384,11 +394,10 @@ la indicación «pierdes 1 h de Gestión de proyectos de software el viernes».
 
 ## Assumptions
 
-- **Conversión del turno**: «Tarde» (clases que empiezan a las 12:00 o después) se
-  convierte en «entro después de 12:00». «Mañana» (clases que empiezan antes de las
-  12:00) se convierte en «salgo antes de 13:00», que cubre las clases de una hora
-  que empiezan a las 11:00. «Cualquiera» se convierte en sin rango. El responsable
-  del producto puede ajustar esta equivalencia al revisar la spec.
+- **Conversión del turno** (decidida por el responsable del producto): «Mañana» se
+  convierte en «salgo antes de 15:00», «Tarde» en «entro después de 12:00» y
+  «Cualquiera» en sin rango. Es solo el punto de partida; el alumno cambia el rango
+  cuando quiera.
 - El rango se mide contra cada sesión del grupo: un grupo con una sola sesión fuera
   del rango queda fuera.
 - Las horas del rango y de los horarios apartados se eligen en pasos de media hora;
