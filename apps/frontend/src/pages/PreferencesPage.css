@@ -12,7 +12,7 @@
 }
 
 .cg-materias h1 {
-  font-size: 2.5rem;
+  font-size: var(--cg-title);
   line-height: 1.1;
   font-weight: 800;
   letter-spacing: -0.025em;
@@ -81,12 +81,16 @@
   min-height: var(--cg-touch);
   padding: 0 var(--cg-space-4);
   border: 1px solid var(--cg-border);
-  border-radius: 999px;
+  border-radius: var(--cg-radius-pill);
   background: var(--cg-sheet);
   color: var(--cg-ink);
-  font-size: var(--cg-text-md);
+  font-size: var(--cg-text-sm);
   font-weight: 600;
   text-align: left;
+}
+
+.cg-suggestions__chip svg {
+  flex: none;
 }
 
 .cg-suggestions__chip:hover {
@@ -118,7 +122,7 @@
 }
 
 .cg-selection__name {
-  font-size: var(--cg-text-lg);
+  font-size: var(--cg-text-md);
   font-weight: 700;
 }
 
@@ -182,8 +186,8 @@
 
 .cg-materias__summary .cg-button {
   width: 100%;
-  min-height: 3.25rem;
-  font-size: var(--cg-text-lg);
+  min-height: var(--cg-control-lg);
+  font-size: var(--cg-text-md);
 }
 
 .cg-materias__bar-count {
@@ -197,10 +201,6 @@
 }
 
 @media (max-width: 639px) {
-  .cg-materias h1 {
-    font-size: 1.875rem;
-  }
-
   .cg-materias__count,
   .cg-materias__hint {
     display: none;
@@ -235,5 +235,10 @@
   .cg-selection__remove {
     grid-column: 3;
     grid-row: 1;
+  }
+
+  /* The toggle takes row 2 here, so the open list goes under it. */
+  .cg-selection__item .cg-professors__panel {
+    grid-row: 3;
   }
 }
