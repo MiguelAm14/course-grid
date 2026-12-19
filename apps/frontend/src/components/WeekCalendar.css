@@ -94,7 +94,7 @@
   justify-content: center;
   margin: 2px 0;
   border: 1.5px dashed var(--cg-muted);
-  border-radius: 12px;
+  border-radius: var(--cg-radius-lg);
   background: repeating-linear-gradient(
     135deg,
     var(--cg-gap-stripe) 0 6px,
@@ -115,7 +115,7 @@
   min-height: 0;
   margin: 2px 0;
   padding: 6px var(--cg-space-4);
-  border-radius: 12px;
+  border-radius: var(--cg-radius-lg);
   /* Narrow bars (one day, small screens) adjust their text below. */
   container-type: inline-size;
   text-align: left;
@@ -146,7 +146,6 @@ button.cg-calendar__bar {
 .cg-calendar__bar--left .cg-calendar__name,
 .cg-calendar__bar--right .cg-calendar__name {
   font-size: var(--cg-text-xs);
-  overflow-wrap: anywhere;
 }
 
 .cg-calendar__bar--left {
@@ -173,7 +172,7 @@ button.cg-calendar__bar {
   width: calc(50% - 2px);
   margin: 2px 0;
   border: 1.5px solid var(--cg-warn);
-  border-radius: 0 0 12px 12px;
+  border-radius: 0 0 var(--cg-radius-lg) var(--cg-radius-lg);
   background: repeating-linear-gradient(
     135deg,
     color-mix(in srgb, var(--cg-warn) 55%, transparent) 0 3px,
@@ -219,9 +218,11 @@ button.cg-calendar__bar {
   -webkit-box-orient: vertical;
   flex: none;
   overflow: hidden;
-  font-size: var(--cg-text-md);
+  font-size: var(--cg-text-sm);
   font-weight: 700;
   line-height: 1.15;
+  /* Split long words by syllable («ADMINIS-TRACIÓN»), not at any letter. */
+  hyphens: auto;
   overflow-wrap: break-word;
 }
 
@@ -237,7 +238,7 @@ button.cg-calendar__bar {
 
 @container (max-width: 14rem) {
   .cg-calendar__bar > .cg-calendar__name {
-    font-size: var(--cg-text-sm);
+    font-size: var(--cg-text-xs);
   }
 
   .cg-calendar__bar > .cg-calendar__room {
@@ -257,7 +258,7 @@ button.cg-calendar__bar {
   min-height: var(--cg-touch);
   padding: 0 var(--cg-space-3);
   border: 1px solid var(--cg-border);
-  border-radius: 999px;
+  border-radius: var(--cg-radius-pill);
   background: var(--cg-sheet);
   font-size: var(--cg-text-sm);
   font-weight: 600;

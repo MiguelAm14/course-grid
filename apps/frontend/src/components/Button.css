@@ -21,6 +21,11 @@
   opacity: 0.55;
 }
 
+/* Pressed: the button gives a little under the finger. */
+.cg-button:not(:disabled):active {
+  transform: translateY(1px);
+}
+
 .cg-button--primary {
   background: var(--cg-ink);
   border-color: var(--cg-ink);
