@@ -109,6 +109,34 @@ describe('SavedSchedulesPage', () => {
     expect(within(clean).queryByRole('button', { name: 'Buscar otra opción' })).toBeNull();
   });
 
+  it('marks a schedule with an overlap and says who loses time', async () => {
+    const overlapping = [
+      {
+        ...schedules[0],
+        sections: [section('1'), section('2')],
+        overlaps: [
+          {
+            subjectId: 's-1',
+            materia: 'Cálculo',
+            otherSubjectId: 's-2',
+            dia: 'Lunes',
+            horaInicio: '08:00',
+            horaFin: '09:00',
+            minutos: 60,
+          },
+        ],
+      },
+    ] as unknown as typeof schedules;
+    stubApi({ saved: overlapping });
+    renderPage();
+
+    const card = (await screen.findByRole('heading', { name: 'Mañanas' })).closest('article') as HTMLElement;
+    expect(within(card).getByText('Con empalme')).toBeTruthy();
+    expect(within(card).getByRole('listitem').textContent).toBe(
+      'Lunes de 8:00 a 9:00: Cálculo pierde 1 h por Probabilidad y Estadística.',
+    );
+  });
+
   it('opens the schedule in Horarios', async () => {
     stubApi();
     renderPage();
