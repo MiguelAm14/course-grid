@@ -10,6 +10,7 @@ import {
   toPreviewRange,
 } from '../lib/schedule-view';
 import { BookmarkIcon } from './Button';
+import { OverlapChip } from './OverlapMark';
 import { SchedulePreview } from './SchedulePreview';
 import './OptionStrip.css';
 
@@ -130,6 +131,7 @@ export function OptionStrip({
           );
           const exit = facts.exitMin === null ? '—' : formatMinutes(facts.exitMin);
           const free = formatFreeTime(facts.freeMinutesWeekly);
+          const overlap = (combination.overlaps ?? []).length > 0;
 
           return (
             <li
@@ -145,7 +147,7 @@ export function OptionStrip({
                 type="button"
                 className={`cg-strip__item${index === currentIndex ? ' is-current' : ''}`}
                 aria-current={index === currentIndex ? 'true' : undefined}
-                aria-label={`Opción ${index + 1}, sales a las ${exit}, ${free}${saved ? ', guardado' : ''}`}
+                aria-label={`Opción ${index + 1}, sales a las ${exit}, ${free}${overlap ? ', con empalme' : ''}${saved ? ', guardado' : ''}`}
                 onClick={() => onSelect(index)}
               >
                 <SchedulePreview sections={combination.sections} colors={colors} range={range} />
@@ -165,6 +167,7 @@ export function OptionStrip({
                       </span>
                     )}
                   </span>
+                  {overlap && <OverlapChip compact />}
                 </span>
                 {saved && <span className="cg-visually-hidden">Guardado</span>}
               </button>

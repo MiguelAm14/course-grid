@@ -192,6 +192,50 @@ describe('SchedulesPage', () => {
     expect(screen.getByRole('heading', { name: 'Opción 1 de 3' })).toBeTruthy();
   });
 
+  it('marks an option with an overlap in the header, the calendar and the legend', async () => {
+    const overlapping = {
+      ...generation,
+      combinations: [
+        {
+          id: 'c1',
+          sections: [
+            section('o-fis-a', 's-fis', 'Física', 'Lunes', '07:00', '09:00'),
+            section('o-mat-a', 's-mat', 'Cálculo', 'Lunes', '08:00', '09:00'),
+          ],
+          overlaps: [
+            {
+              subjectId: 's-fis',
+              materia: 'Física',
+              otherSubjectId: 's-mat',
+              dia: 'Lunes',
+              horaInicio: '08:00',
+              horaFin: '09:00',
+              minutos: 60,
+            },
+          ],
+        },
+        generation.combinations[1],
+      ],
+    };
+    stubApi({ generation: overlapping });
+    renderPage();
+    await screen.findByRole('heading', { name: 'Opción 1 de 3' });
+
+    const header = document.querySelector('.cg-schedules__header') as HTMLElement;
+    expect(within(header).getByText('Con empalme')).toBeTruthy();
+    expect(within(header).getByRole('listitem').textContent).toBe(
+      'Lunes de 8:00 a 9:00: Física pierde 1 h por Cálculo.',
+    );
+    expect(document.querySelectorAll('.cg-calendar__lost')).toHaveLength(1);
+
+    const legend = screen.getByRole('region', { name: 'Materias de esta opción' });
+    expect(within(legend).getByText('Pierde 1 h el lunes, de 8:00 a 9:00')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Opción 1,.*con empalme/ })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Opción siguiente' }));
+    expect(screen.queryByText('Con empalme')).toBeNull();
+  });
+
   it('lists each subject with its clave, professor, group, time and room', async () => {
     stubApi();
     renderPage();

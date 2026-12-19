@@ -72,6 +72,36 @@ describe('OptionStrip', () => {
     fireEvent.click(screen.getByRole('button', { name: /Opción 2/ }));
     expect(onSelect).toHaveBeenCalledWith(1);
   });
+  it('marks the options with an overlap', () => {
+    const overlapping = {
+      ...combo('c', '09:00'),
+      overlaps: [
+        {
+          subjectId: 's1',
+          materia: 'Materia',
+          otherSubjectId: 's2',
+          dia: 'Lunes',
+          horaInicio: '08:00',
+          horaFin: '09:00',
+          minutos: 60,
+        },
+      ],
+    } as ScheduleCombination;
+    render(
+      <OptionStrip
+        combinations={[combinations[0], overlapping]}
+        currentIndex={0}
+        savedSignatures={new Set()}
+        colors={{ s1: 0 }}
+        onSelect={() => {}}
+      />,
+    );
+
+    const marked = screen.getByRole('button', { name: /Opción 2.*con empalme/ });
+    expect(marked.textContent).toContain('Empalme');
+    expect(screen.getByRole('button', { name: /Opción 1/ }).textContent).not.toContain('Empalme');
+  });
+
   describe('with a very long list', () => {
     const many = Array.from({ length: 600 }, (_, index) => combo(`m${index}`, '14:00'));
     const renderMany = (currentIndex: number) =>

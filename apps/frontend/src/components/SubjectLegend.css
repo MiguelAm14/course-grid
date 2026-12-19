@@ -99,6 +99,21 @@
   vertical-align: middle;
 }
 
+.cg-legend__overlap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-top: 2px;
+  color: var(--cg-warn);
+  font-size: var(--cg-text-xs);
+  font-weight: 700;
+}
+
+.cg-legend__overlap svg {
+  flex: none;
+  transform: translateY(2px);
+}
+
 .cg-legend__pinned {
   display: inline-flex;
   align-items: center;
