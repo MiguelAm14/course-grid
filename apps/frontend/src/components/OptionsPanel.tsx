@@ -175,13 +175,11 @@ function BlockedTimeEditor({
   onChange: (next: BlockedTimeDraft) => void;
   onRemove: () => void;
 }) {
-  const errorId = useId();
+  const noteId = useId();
+  // A new blocked time starts with no days: picking them is the next step, not a mistake.
   const error =
-    blocked.desde >= blocked.hasta
-      ? 'La hora de inicio tiene que ser antes que la de fin.'
-      : blocked.dias.length === 0
-        ? 'Elige al menos un día.'
-        : null;
+    blocked.desde >= blocked.hasta ? 'La hora de inicio tiene que ser antes que la de fin.' : null;
+  const pickDays = !error && blocked.dias.length === 0;
 
   function toggleDay(day: DiaSemana): void {
     const dias = blocked.dias.includes(day)
@@ -192,7 +190,7 @@ function BlockedTimeEditor({
 
   return (
     <li className="cg-panel__blocked">
-      <fieldset aria-describedby={error ? errorId : undefined}>
+      <fieldset aria-describedby={error || pickDays ? noteId : undefined}>
         <legend className="cg-visually-hidden">Horario apartado {position}</legend>
         <div className="cg-panel__fields">
           <HourSelect
@@ -229,8 +227,13 @@ function BlockedTimeEditor({
           </button>
         </div>
         {error && (
-          <p id={errorId} className="cg-panel__error">
+          <p id={noteId} className="cg-panel__error">
             {error} No lo tomamos en cuenta hasta que lo corrijas.
+          </p>
+        )}
+        {pickDays && (
+          <p id={noteId} className="cg-panel__hint">
+            Elige los días.
           </p>
         )}
       </fieldset>
@@ -297,7 +300,7 @@ export function OptionsPanel({
     const id = settings.blockedTimes.reduce((max, item) => Math.max(max, item.id), 0) + 1;
     setBlocked([
       ...settings.blockedTimes,
-      { id, desde: '14:00', hasta: '15:00', dias: [...WEEKDAYS] },
+      { id, desde: '14:00', hasta: '15:00', dias: [] },
     ]);
   }
 
