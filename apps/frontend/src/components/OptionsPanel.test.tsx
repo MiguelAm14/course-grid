@@ -165,6 +165,8 @@ describe('OptionsPanel', () => {
     );
     expect(onSettings).toHaveBeenLastCalledWith({ ...NO_SETTINGS, droppedSubjectIds: ['s2'] });
     expect(screen.getByText('Quitada por ahora')).toBeTruthy();
+    const back = screen.getByRole('button', { name: 'Incluir Gestión de Proyectos de Software' });
+    expect(back.closest('.cg-chip')?.className).toContain('is-dropped');
 
     await user.click(row(/^Empalme/));
     const box = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Estructura de Datos' });

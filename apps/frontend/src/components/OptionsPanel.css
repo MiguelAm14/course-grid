@@ -216,6 +216,71 @@
   list-style: none;
 }
 
+/* Subjects and pinned groups as chips: the button on the right is the action. */
+.cg-panel__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cg-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cg-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: var(--cg-touch);
+  padding-left: var(--cg-space-3);
+  border: 1px solid var(--cg-border);
+  /* A pill on one line; a rounded box, not an oval, when the name wraps. */
+  border-radius: calc(var(--cg-touch) / 2);
+  background: var(--cg-sheet);
+  font-size: var(--cg-text-sm);
+  font-weight: 600;
+}
+
+.cg-chip__label {
+  min-width: 0;
+  padding: var(--cg-space-1) 0;
+  line-height: 1.25;
+}
+
+.cg-chip__action {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--cg-touch);
+  height: var(--cg-touch);
+  margin: -1px -1px -1px 0;
+  border: 0;
+  border-radius: var(--cg-radius-pill);
+  background: transparent;
+  color: var(--cg-ink);
+}
+
+.cg-chip__action:hover {
+  background: var(--cg-soft);
+}
+
+/* Dropped for now: it stays in place, dashed and struck through, with a + to bring it back. */
+.cg-chip.is-dropped {
+  border-style: dashed;
+  border-color: var(--cg-muted);
+  background: transparent;
+  color: var(--cg-muted);
+}
+
+.cg-chip.is-dropped .cg-chip__label {
+  text-decoration: line-through;
+}
+
+.cg-panel__subhead {
+  margin-top: var(--cg-space-2);
+  font-size: var(--cg-text-sm);
+  font-weight: 700;
+}
+
 .cg-panel__item {
   display: flex;
   flex-wrap: wrap;
