@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
@@ -323,6 +324,56 @@ describe('App routes', () => {
     expect(
       await screen.findByText('Aún no tienes horarios guardados.'),
     ).toBeTruthy();
+  });
+
+  it('reaches every tab and activates it using only the keyboard', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((url: string) => {
+        const body = url.endsWith('/auth/me')
+          ? session
+          : url.endsWith('/catalog/plans')
+            ? []
+            : url.includes('/progress/subjects')
+              ? { plan: '1', subjects: [] }
+              : url.endsWith('/preferences')
+                ? { selectedSubjects: [], exclusions: [], shift: 'ANY' }
+                : url.endsWith('/saved-schedules')
+                  ? []
+                  : null;
+
+        return Promise.resolve({
+          ok: body !== null,
+          status: body !== null ? 200 : 404,
+          json: async () => body,
+        });
+      }),
+    );
+    const user = userEvent.setup();
+
+    renderApp(['/']);
+    await screen.findByRole('heading', { name: 'Tu próximo semestre' });
+
+    const focusedName = () => {
+      const element = document.activeElement as HTMLElement | null;
+      return element?.getAttribute('aria-label') ?? element?.textContent ?? '';
+    };
+
+    // Skip link first, so the student can jump past the navigation.
+    await user.tab();
+    expect(focusedName()).toBe('Saltar al contenido');
+
+    for (const tab of [/^Mi avance/, /^Materias/, /^Horarios/, /^Guardados/]) {
+      for (let presses = 0; presses < 12 && !tab.test(focusedName().trim()); presses += 1) {
+        await user.tab();
+      }
+
+      expect(focusedName().trim()).toMatch(tab);
+      await user.keyboard('{Enter}');
+
+      const active = screen.getAllByRole('link', { current: 'page' });
+      expect(active.map((link) => link.textContent?.trim())).toEqual([focusedName().trim()]);
+    }
   });
 
   it('shows the profile for an authenticated visitor', async () => {
