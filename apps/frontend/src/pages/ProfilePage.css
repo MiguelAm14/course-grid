@@ -1,0 +1,31 @@
+.cg-profile {
+  display: grid;
+  justify-items: center;
+  gap: var(--cg-space-3);
+  max-width: 28rem;
+  margin: var(--cg-space-6) auto 0;
+  padding: var(--cg-space-6) var(--cg-space-5);
+  border: 1px solid var(--cg-border);
+  border-radius: var(--cg-radius-lg, 12px);
+  background: var(--cg-sheet);
+  text-align: center;
+}
+
+.cg-profile h1 {
+  font-size: var(--cg-text-2xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.cg-profile__avatar {
+  width: 6rem;
+  height: 6rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.cg-profile__email {
+  margin-bottom: var(--cg-space-3);
+  color: var(--cg-muted);
+  overflow-wrap: anywhere;
+}

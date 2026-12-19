@@ -1,4 +1,6 @@
 import { useAuth } from '../auth/auth-context';
+import { Button } from '../components/Button';
+import './ProfilePage.css';
 
 /** Authenticated user profile with a logout action. */
 export function ProfilePage() {
@@ -9,19 +11,15 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="profile">
+    <div className="cg-profile">
       {user.photoUrl && (
-        <img className="avatar" src={user.photoUrl} alt="" />
+        <img className="cg-profile__avatar" src={user.photoUrl} alt="" />
       )}
       <h1>{user.name}</h1>
-      <p className="email">{user.email}</p>
-      <button
-        type="button"
-        className="logout-button"
-        onClick={() => void logout()}
-      >
+      <p className="cg-profile__email">{user.email}</p>
+      <Button variant="secondary" onClick={() => void logout()}>
         Cerrar sesión
-      </button>
+      </Button>
     </div>
   );
 }

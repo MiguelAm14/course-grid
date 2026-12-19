@@ -6,7 +6,6 @@ import { ProfilePage } from './pages/ProfilePage';
 import { ProgressPage } from './pages/ProgressPage';
 import { SavedSchedulesPage } from './pages/SavedSchedulesPage';
 import { SchedulesPage } from './pages/SchedulesPage';
-import './App.css';
 
 export default function App() {
   return (
