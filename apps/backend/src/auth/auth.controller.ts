@@ -66,7 +66,7 @@ export class AuthController {
       sessionCookieOptions(authConfig, session.expiresAt),
     );
     response.clearCookie(OAUTH_STATE_COOKIE, clearOAuthStateCookieOptions());
-    response.redirect(HttpStatus.FOUND, `${authConfig.frontendUrl}/profile`);
+    response.redirect(HttpStatus.FOUND, `${authConfig.frontendUrl}/`);
   }
 
   /** Returns the user and expiration of the current session. */
