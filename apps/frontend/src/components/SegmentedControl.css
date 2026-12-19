@@ -13,7 +13,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--cg-space-2);
-  min-height: calc(var(--cg-touch) - 8px);
+  min-height: var(--cg-touch);
   padding: 0 var(--cg-space-4);
   border: 0;
   border-radius: calc(var(--cg-radius-md) - 2px);
@@ -33,10 +33,4 @@
   font-variant-numeric: tabular-nums;
   font-weight: 500;
   color: var(--cg-muted);
-}
-
-@media (pointer: coarse) {
-  .cg-segmented__option {
-    min-height: var(--cg-touch);
-  }
 }

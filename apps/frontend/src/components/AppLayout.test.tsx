@@ -52,7 +52,6 @@ function renderLayout(url = '/progress') {
                 <Route path="/" element={<p>Pantalla Inicio</p>} />
                 <Route path="/progress" element={<p>Pantalla Avance</p>} />
                 <Route path="/preferences" element={<p>Pantalla Materias</p>} />
-                <Route path="/profile" element={<p>Pantalla Perfil</p>} />
               </Route>
             </Routes>
           </StudentDataProvider>
@@ -129,7 +128,7 @@ describe('AppLayout', () => {
     expect(screen.getByRole('button', { name: 'Cambiar a modo claro' })).toBeTruthy();
   });
 
-  it('opens the account menu with profile and logout, and closes it with Escape', async () => {
+  it('opens the account menu with the name and logout, and closes it with Escape', async () => {
     const calls = stubApi(0, 0);
     renderLayout();
 
@@ -138,10 +137,10 @@ describe('AppLayout', () => {
 
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByText('ana@example.com')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Mi perfil' }).getAttribute('href')).toBe('/profile');
+    expect(screen.queryByRole('link', { name: 'Mi perfil' })).toBeNull();
 
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('link', { name: 'Mi perfil' })).toBeNull();
+    expect(screen.queryByText('ana@example.com')).toBeNull();
 
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));

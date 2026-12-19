@@ -8,8 +8,8 @@ import './AppLayout.css';
 export function AppLayout() {
   const { selectedCount, savedCount } = useStudentData();
   const { pathname } = useLocation();
-  /** Inicio and the profile are not a tab: they sit on the desk, without a sheet. */
-  const onDesk = pathname === '/' || pathname === '/profile';
+  /** Inicio is not a tab: it sits on the desk, without a sheet. */
+  const onDesk = pathname === '/';
 
   return (
     <div className="cg-layout">

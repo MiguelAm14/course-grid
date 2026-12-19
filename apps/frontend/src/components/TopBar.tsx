@@ -68,9 +68,6 @@ export function TopBar() {
                 <strong>{user?.name}</strong>
                 <span>{user?.email}</span>
               </p>
-              <Link to="/profile" onClick={() => setOpen(false)}>
-                Mi perfil
-              </Link>
               <button type="button" onClick={() => void logout()}>
                 Cerrar sesión
               </button>
