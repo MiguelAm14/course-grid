@@ -1,17 +1,21 @@
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
+import type { ScheduleOverlap } from '@course-grid/shared';
 import {
   DAY_NAMES,
   DAY_SHORT,
   barLabel,
   formatDayRange,
+  formatDuration,
   formatHour,
   hoursAxis,
   toBars,
   toFacts,
   toFreeBands,
+  toLostBands,
+  toMinutes,
 } from '../lib/schedule-view';
-import type { ViewSection } from '../lib/schedule-view';
+import type { CalendarBar, ViewSection } from '../lib/schedule-view';
 import './WeekCalendar.css';
 
 /** Granularity of the grid rows, in minutes. */
@@ -29,7 +33,27 @@ export interface WeekCalendarProps {
   singleDay?: boolean;
   /** Accessible name of the calendar. */
   label?: string;
+  /** Allowed overlaps: both classes side by side, the lost time hatched (FR-032). */
+  overlaps?: ScheduleOverlap[];
 }
+
+const NO_OVERLAPS: ScheduleOverlap[] = [];
+
+/** «, pierde 1 h por empalme de 13:00 a 14:00» for the bar of a class that loses time. */
+function lossNote(bar: CalendarBar, overlaps: ScheduleOverlap[]): string {
+  if (bar.lane !== 'left') {
+    return '';
+  }
+
+  return overlaps
+    .filter((overlap) => overlap.subjectId === bar.subjectId && DAY_NAMES[bar.startDay] === overlap.dia)
+    .map(
+      (overlap) =>
+        `, pierde ${formatDuration(overlap.minutos)} por empalme de ${formatHour(toMinutes(overlap.horaInicio))} a ${formatHour(toMinutes(overlap.horaFin))}`,
+    )
+    .join('');
+}
+
 
 /** Weekly calendar with one bar per subject per run of consecutive days. */
 export function WeekCalendar({
@@ -40,9 +64,10 @@ export function WeekCalendar({
   onSubjectFocus,
   singleDay = false,
   label = 'Calendario semanal',
+  overlaps = NO_OVERLAPS,
 }: WeekCalendarProps) {
   const facts = toFacts(sections);
-  const bars = toBars(sections);
+  const bars = toBars(sections, overlaps);
   const axis =
     facts.entryMin !== null && facts.exitMin !== null
       ? hoursAxis(facts.entryMin, facts.exitMin)
@@ -78,6 +103,7 @@ export function WeekCalendar({
 
   // Free time at the same hour on consecutive days is one band, like the bars.
   const gaps = mini ? [] : toFreeBands(facts.freeGapsByDay, visibleDays);
+  const lost = toLostBands(overlaps).filter((band) => visibleDays.includes(band.day));
 
   return (
     <figure
@@ -149,7 +175,7 @@ export function WeekCalendar({
               gridColumn: `${column(start)} / ${column(end) + 1}`,
               gridRow: `${row(bar.startMin)} / ${row(bar.endMin)}`,
             };
-            const color = `cg-hl-${colors[bar.subjectId] ?? 0}`;
+            const color = `cg-hl-${colors[bar.subjectId] ?? 0}${bar.lane ? ` cg-calendar__bar--${bar.lane}` : ''}`;
 
             if (mini) {
               return (
@@ -174,7 +200,7 @@ export function WeekCalendar({
                 type="button"
                 className={`cg-calendar__bar cg-block ${color}${state}`}
                 style={placement}
-                aria-label={barLabel(bar)}
+                aria-label={`${barLabel(bar)}${lossNote(bar, overlaps)}`}
                 title={`${bar.materia} · ${bar.salon}`}
                 onMouseEnter={() => onSubjectFocus?.(bar.subjectId)}
                 onMouseLeave={() => onSubjectFocus?.(null)}
@@ -182,13 +208,37 @@ export function WeekCalendar({
                 onBlur={() => onSubjectFocus?.(null)}
                 onClick={() => onSubjectFocus?.(bar.subjectId)}
               >
-                <span className="cg-calendar__name">{bar.materia}</span>
-                <span className="cg-calendar__room">
-                  {bar.salon}, {formatDayRange(bar.startDay, bar.endDay).toLowerCase()}
-                </span>
+                {bar.lane ? (
+                  // Half a column only fits the clave and the room, as in the mockup.
+                  <>
+                    <span className="cg-calendar__name">{bar.clave}</span>
+                    <span className="cg-calendar__room">{bar.salon}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="cg-calendar__name">{bar.materia}</span>
+                    <span className="cg-calendar__room">
+                      {bar.salon}, {formatDayRange(bar.startDay, bar.endDay).toLowerCase()}
+                    </span>
+                  </>
+                )}
               </button>
             );
           })}
+
+          {lost.map((band) => (
+            <div
+              key={band.key}
+              className="cg-calendar__lost"
+              aria-hidden="true"
+              style={{
+                gridColumn: column(band.day),
+                gridRow: `${row(band.start)} / ${row(band.end)}`,
+              }}
+            >
+              {!mini && <span>Empalme</span>}
+            </div>
+          ))}
         </div>
       </div>
     </figure>

@@ -1,6 +1,13 @@
 import { Link } from 'react-router-dom';
-import { formatPersonName, sectionRooms, sectionTimes } from '../lib/schedule-view';
+import type { ScheduleOverlap } from '@course-grid/shared';
+import {
+  formatPersonName,
+  sectionRooms,
+  sectionTimes,
+  subjectOverlapNote,
+} from '../lib/schedule-view';
 import type { ViewSection } from '../lib/schedule-view';
+import { OverlapIcon } from './OverlapMark';
 import { SubjectMenu } from './SubjectMenu';
 import './SubjectLegend.css';
 
@@ -25,6 +32,8 @@ export interface SubjectLegendProps {
   onSubjectFocus: (subjectId: string | null) => void;
   /** Without it (a saved schedule) the table has no menus. */
   actions?: LegendActions;
+  /** A subject that loses time to an allowed overlap says so under its name. */
+  overlaps?: ScheduleOverlap[];
 }
 
 function PinIcon() {
@@ -68,6 +77,7 @@ export function SubjectLegend({
   highlightedSubjectId,
   onSubjectFocus,
   actions,
+  overlaps = [],
 }: SubjectLegendProps) {
   return (
     <section className="cg-legend" aria-label="Materias de esta opción">
@@ -99,6 +109,7 @@ export function SubjectLegend({
               const active = highlightedSubjectId === section.subjectId;
               const pinned = actions?.pinnedOfferingIds.has(section.offeringId) ?? false;
               const professorId = section.professorId;
+              const overlapNote = subjectOverlapNote(section.subjectId, overlaps);
 
               return (
                 <tr
@@ -121,6 +132,12 @@ export function SubjectLegend({
                             </span>
                           )}
                         </span>
+                        {overlapNote && (
+                          <span className="cg-legend__overlap">
+                            <OverlapIcon size={13} />
+                            {overlapNote}
+                          </span>
+                        )}
                       </span>
                     </span>
                   </th>

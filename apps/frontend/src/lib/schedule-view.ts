@@ -3,7 +3,7 @@
  * server already returns: they never filter, reorder or discard combinations
  * (FR-041).
  */
-import type { CourseSession } from '@course-grid/shared';
+import type { CourseSession, ScheduleOverlap } from '@course-grid/shared';
 
 /** The fields of a section that the views need (combination or saved). */
 export interface ViewSection {
@@ -45,6 +45,11 @@ export interface CalendarBar {
   endDay: number;
   startMin: number;
   endMin: number;
+  /**
+   * Half of the day when two classes share time through an allowed overlap:
+   * `left` is the class that loses time, `right` the one taken complete.
+   */
+  lane: 'left' | 'right' | null;
 }
 
 /** Key facts of a combination or saved schedule (FR-025, FR-031). */
@@ -110,10 +115,52 @@ export function dayIndex(dia: string): number {
   return (DAY_NAMES as readonly string[]).indexOf(dia);
 }
 
-export function toBars(sections: ViewSection[]): CalendarBar[] {
+/** `subjectId|day` of every class that takes part in an overlap. */
+function overlapDays(overlaps: ScheduleOverlap[]): Set<string> {
+  const days = new Set<string>();
+
+  for (const overlap of overlaps) {
+    const day = dayIndex(overlap.dia);
+    days.add(`${overlap.subjectId}|${day}`);
+    days.add(`${overlap.otherSubjectId}|${day}`);
+  }
+
+  return days;
+}
+
+function laneOf(
+  subjectId: string,
+  day: number,
+  startMin: number,
+  endMin: number,
+  overlaps: ScheduleOverlap[],
+): 'left' | 'right' | null {
+  const overlap = overlaps.find(
+    (item) =>
+      dayIndex(item.dia) === day &&
+      (item.subjectId === subjectId || item.otherSubjectId === subjectId) &&
+      toMinutes(item.horaInicio) < endMin &&
+      startMin < toMinutes(item.horaFin),
+  );
+
+  if (!overlap) {
+    return null;
+  }
+
+  return overlap.subjectId === subjectId ? 'left' : 'right';
+}
+
+/**
+ * One bar per subject per run of consecutive days. A day where the subject
+ * takes part in an overlap gets its own bar, drawn in half of the day (FR-032).
+ */
+export function toBars(sections: ViewSection[], overlaps: ScheduleOverlap[] = []): CalendarBar[] {
   const bars: CalendarBar[] = [];
+  const shared = overlapDays(overlaps);
 
   for (const section of sections) {
+    const alone = (day: number) => shared.has(`${section.subjectId}|${day}`);
+
     const groups = new Map<string, number[]>();
 
     for (const session of section.horarios) {
@@ -136,9 +183,12 @@ export function toBars(sections: ViewSection[]): CalendarBar[] {
         const day = sorted[i];
         const next = sorted[i + 1];
 
-        if (next === day + 1) {
+        if (next === day + 1 && !alone(day) && !alone(next)) {
           continue;
         }
+
+        const startMin = toMinutes(horaInicio);
+        const endMin = toMinutes(horaFin);
 
         bars.push({
           key: `${section.offeringId}-${runStart}-${horaInicio}`,
@@ -151,8 +201,10 @@ export function toBars(sections: ViewSection[]): CalendarBar[] {
           salon,
           startDay: runStart,
           endDay: day,
-          startMin: toMinutes(horaInicio),
-          endMin: toMinutes(horaFin),
+          startMin,
+          endMin,
+          lane:
+            runStart === day ? laneOf(section.subjectId, day, startMin, endMin, overlaps) : null,
         });
         runStart = next;
       }
@@ -419,4 +471,70 @@ export function formatPersonName(name: string): string {
         : word.charAt(0).toLocaleUpperCase('es') + word.slice(1),
     )
     .join(' ');
+}
+
+/** The stretch a class loses to an overlap, drawn hatched on its half of the day. */
+export interface LostBand {
+  key: string;
+  subjectId: string;
+  day: number;
+  start: number;
+  end: number;
+}
+
+export function toLostBands(overlaps: ScheduleOverlap[]): LostBand[] {
+  return overlaps.map((overlap) => ({
+    key: `${overlap.subjectId}-${overlap.dia}-${overlap.horaInicio}`,
+    subjectId: overlap.subjectId,
+    day: dayIndex(overlap.dia),
+    start: toMinutes(overlap.horaInicio),
+    end: toMinutes(overlap.horaFin),
+  }));
+}
+
+/** The overlap detail in three parts, so the subject that loses time can be bold. */
+export interface OverlapDetail {
+  key: string;
+  /** «Viernes de 13:00 a 14:00» */
+  when: string;
+  /** The subject that loses time. */
+  materia: string;
+  /** «pierde 1 h por Sistemas Operativos» */
+  loss: string;
+}
+
+/** «Viernes de 13:00 a 14:00: Gestión de Proyectos de Software pierde 1 h por Sistemas Operativos». */
+export function overlapDetails(
+  overlaps: ScheduleOverlap[],
+  sections: Array<Pick<ViewSection, 'subjectId' | 'materia'>>,
+): OverlapDetail[] {
+  const materiaOf = (subjectId: string) =>
+    sections.find((section) => section.subjectId === subjectId)?.materia ?? 'otra materia';
+
+  return overlaps.map((overlap) => ({
+    key: `${overlap.subjectId}-${overlap.dia}-${overlap.horaInicio}`,
+    when: `${overlap.dia} de ${formatHour(toMinutes(overlap.horaInicio))} a ${formatHour(toMinutes(overlap.horaFin))}`,
+    materia: overlap.materia,
+    loss: `pierde ${formatDuration(overlap.minutos)} por ${materiaOf(overlap.otherSubjectId)}`,
+  }));
+}
+
+export function overlapSentence(detail: OverlapDetail): string {
+  return `${detail.when}: ${detail.materia} ${detail.loss}.`;
+}
+
+/** The note under a subject that loses time: «Pierde 1 h el viernes, de 13:00 a 14:00». */
+export function subjectOverlapNote(subjectId: string, overlaps: ScheduleOverlap[]): string | null {
+  const own = overlaps.filter((overlap) => overlap.subjectId === subjectId);
+
+  if (own.length === 0) {
+    return null;
+  }
+
+  return own
+    .map(
+      (overlap) =>
+        `Pierde ${formatDuration(overlap.minutos)} el ${overlap.dia.toLowerCase()}, de ${formatHour(toMinutes(overlap.horaInicio))} a ${formatHour(toMinutes(overlap.horaFin))}`,
+    )
+    .join('; ');
 }

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { SavedScheduleResponse } from '@course-grid/shared';
 import { formatFreeTime, formatHour, toFacts } from '../lib/schedule-view';
 import { Button } from './Button';
+import { OverlapChip, OverlapDetails } from './OverlapMark';
 import { WeekCalendar } from './WeekCalendar';
 import './SavedScheduleCard.css';
 
@@ -65,6 +66,7 @@ export function SavedScheduleCard({
 
   const facts = toFacts(schedule.sections);
   const inactive = schedule.sections.filter((section) => !section.isActive);
+  const overlaps = schedule.overlaps ?? [];
 
   function startEditing(): void {
     setDraft(schedule.name);
@@ -120,6 +122,7 @@ export function SavedScheduleCard({
         colors={colors}
         variant="mini"
         label={`Calendario de ${schedule.name}`}
+        overlaps={overlaps}
       />
 
       <div className="cg-saved-card__body">
@@ -164,6 +167,13 @@ export function SavedScheduleCard({
           Guardado el {SAVED_DATE.format(new Date(schedule.createdAt))}
         </p>
       </div>
+
+      {overlaps.length > 0 && (
+        <div className="cg-saved-card__overlap">
+          <OverlapChip />
+          <OverlapDetails overlaps={overlaps} sections={schedule.sections} />
+        </div>
+      )}
 
       {inactive.length > 0 && (
         <div className="cg-saved-card__alert">

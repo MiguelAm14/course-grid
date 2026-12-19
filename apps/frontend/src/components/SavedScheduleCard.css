@@ -34,6 +34,12 @@
   font-size: var(--cg-text-sm);
 }
 
+.cg-saved-card__overlap {
+  display: grid;
+  justify-items: start;
+  gap: var(--cg-space-2);
+}
+
 .cg-saved-card__rename {
   display: grid;
   gap: var(--cg-space-2);

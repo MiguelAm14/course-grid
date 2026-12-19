@@ -13,6 +13,7 @@ import { BottomSheet } from '../components/BottomSheet';
 import { BookmarkIcon, Button } from '../components/Button';
 import { OptionStrip } from '../components/OptionStrip';
 import { OptionsPanel } from '../components/OptionsPanel';
+import { OverlapChip, OverlapDetails } from '../components/OverlapMark';
 import { SubjectLegend } from '../components/SubjectLegend';
 import type { LegendSection } from '../components/SubjectLegend';
 import { useToast } from '../components/toast-context';
@@ -218,6 +219,10 @@ export function SchedulesPage() {
   const sections: ViewSection[] = savedSchedule
     ? savedSchedule.sections
     : (current?.sections ?? []);
+  const overlaps = useMemo(
+    () => (savedSchedule ? savedSchedule.overlaps : (current?.overlaps ?? [])) ?? [],
+    [savedSchedule, current],
+  );
 
   const colorSubjects = useMemo(() => {
     const all = savedSchedule ? savedSchedule.sections : combinations.flatMap((c) => c.sections);
@@ -626,7 +631,10 @@ export function SchedulesPage() {
       <div className="cg-schedules">
         <header className="cg-schedules__header">
           <div>
-            <h1>{title}</h1>
+            <div className="cg-schedules__title">
+              <h1>{title}</h1>
+              {overlaps.length > 0 && <OverlapChip />}
+            </div>
             <p className="cg-schedules__facts">
               {facts.entryMin !== null && facts.exitMin !== null ? (
                 <>
@@ -651,6 +659,7 @@ export function SchedulesPage() {
                 'Sin clases'
               )}
             </p>
+            <OverlapDetails overlaps={overlaps} sections={sections} />
           </div>
 
           {savedSchedule ? (
@@ -716,9 +725,11 @@ export function SchedulesPage() {
             onSubjectFocus={setHighlighted}
             singleDay={narrow}
             label={title}
+            overlaps={overlaps}
           />
           <SubjectLegend
             sections={sections}
+            overlaps={overlaps}
             colors={colors}
             highlightedSubjectId={highlighted}
             onSubjectFocus={setHighlighted}

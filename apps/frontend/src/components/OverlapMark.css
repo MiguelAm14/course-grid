@@ -1,0 +1,45 @@
+.cg-overlap-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border: 1.5px solid var(--cg-warn);
+  border-radius: 999px;
+  color: var(--cg-warn);
+  font-size: var(--cg-text-sm);
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.cg-overlap-chip--compact {
+  padding: 0;
+  border: 0;
+  font-size: var(--cg-text-xs);
+}
+
+.cg-overlap-details {
+  display: grid;
+  gap: var(--cg-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--cg-muted);
+  font-size: var(--cg-text-sm);
+}
+
+.cg-overlap-details li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--cg-space-2);
+}
+
+.cg-overlap-details svg {
+  flex: none;
+  color: var(--cg-warn);
+  transform: translateY(2px);
+}
+
+.cg-overlap-details strong {
+  color: var(--cg-ink);
+}

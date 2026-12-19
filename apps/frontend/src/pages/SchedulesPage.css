@@ -19,6 +19,17 @@
   letter-spacing: -0.025em;
 }
 
+.cg-schedules__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cg-space-2) var(--cg-space-3);
+}
+
+.cg-schedules__header .cg-overlap-details {
+  margin-top: var(--cg-space-2);
+}
+
 .cg-schedules__facts {
   display: flex;
   flex-wrap: wrap;

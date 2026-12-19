@@ -347,14 +347,14 @@ Guía visual: las pantallas «FO3-*» del mockup aprobado (ver Clarifications de
 
 ### PR UI-3: empalme visible y revisión final
 
-- [ ] T054 [US6] Marcar «con empalme» y mostrar el detalle de `overlaps` (FR-032 y FR-023):
+- [X] T054 [US6] Marcar «con empalme» y mostrar el detalle de `overlaps` (FR-032 y FR-023):
   - la etiqueta en el encabezado y en `OptionStrip`;
   - el detalle bajo los datos de la opción y en la fila de la materia en `SubjectLegend`;
   - en `WeekCalendar`, las dos clases lado a lado y la hora perdida rayada;
   - en `SavedScheduleCard` y `SavedSchedulesPage`, la etiqueta y el detalle.
 
   Las funciones de presentación nuevas van en `apps/frontend/src/lib/schedule-view.ts` con sus tests.
-- [ ] T055 Revisar el teclado y el lector de pantalla del panel y de la hoja inferior (FR-033). Ejecutar axe en claro y oscuro con 0 violaciones, y verificar con Playwright contra el mockup. Ejecutar lint, test y build del frontend, y abrir el PR.
+- [X] T055 Revisar el teclado y el lector de pantalla del panel y de la hoja inferior (FR-033). Ejecutar axe en claro y oscuro con 0 violaciones, y verificar con Playwright contra el mockup. Ejecutar lint, test y build del frontend, y abrir el PR.
 
 ---
 
