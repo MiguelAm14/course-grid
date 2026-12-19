@@ -60,11 +60,11 @@
   font-weight: 600;
 }
 
+/* The calendar takes the full width; the subjects table sits under it. */
 .cg-schedules__body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 19rem;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--cg-space-6);
-  align-items: start;
 }
 
 .cg-schedules__empty {
@@ -77,12 +77,6 @@
 
 .cg-schedules__empty .cg-button {
   text-decoration: none;
-}
-
-@media (max-width: 899px) {
-  .cg-schedules__body {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* The fixed bar reserves its space for the whole page, not inside the header. */

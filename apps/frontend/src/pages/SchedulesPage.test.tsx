@@ -142,7 +142,19 @@ describe('SchedulesPage', () => {
     expect(screen.getByRole('heading', { name: 'Opción 1 de 3' })).toBeTruthy();
   });
 
-  it('shows the details of a subject when its bar is focused', async () => {
+  it('lists each subject with its clave, professor, group, time and room', async () => {
+    stubApi();
+    renderPage();
+    await screen.findByRole('heading', { name: 'Opción 1 de 3' });
+
+    const legend = screen.getByRole('region', { name: 'Materias de esta opción' });
+    const row = within(legend).getByRole('rowheader', { name: 'Cálculo' }).closest('tr') as HTMLElement;
+    const cells = within(row).getAllByRole('cell').map((cell) => cell.textContent);
+
+    expect(cells).toEqual(['S-MAT', 'Ana', 'A', 'L 9:00–10:00', 'A-1']);
+  });
+
+  it('highlights the subject row when its bar is focused', async () => {
     stubApi();
     renderPage();
     await screen.findByRole('heading', { name: 'Opción 1 de 3' });
@@ -150,11 +162,8 @@ describe('SchedulesPage', () => {
     const legend = screen.getByRole('region', { name: 'Materias de esta opción' });
     fireEvent.focus(screen.getByRole('button', { name: /^Cálculo, grupo A, Lunes/ }));
 
-    expect(within(legend).getByText(/Lunes, 09:00 a 10:00, salón A-1/)).toBeTruthy();
-    // The panel adds only when and where; subject and group are already listed above it.
-    expect(within(legend).getByText(/Lunes, 09:00 a 10:00, salón A-1/).textContent).toBe(
-      'Lunes, 09:00 a 10:00, salón A-1',
-    );
+    const row = within(legend).getByRole('rowheader', { name: 'Cálculo' }).closest('tr') as HTMLElement;
+    expect(row.className).toContain('is-active');
   });
 
   it('saves with an automatic name, shows the saved state and can undo', async () => {
