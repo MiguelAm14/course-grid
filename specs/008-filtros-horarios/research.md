@@ -153,7 +153,11 @@ what was chosen, why, and what else was considered.
 
 ## R9. Validation
 
-- **Decision**: `class-validator` DTOs:
+- **Decision**: validate by hand, as the existing controllers do (`isShift`,
+  `limit` in `schedules.controller.ts`). A pure function `parseScheduleSettings`
+  in `schedules/schedule-settings.ts` turns the body into engine settings or
+  throws `BadRequestException` with a Spanish message. The hours endpoint uses a
+  small `parseHourRange` from the same time helpers. The rules:
   - times are `HH:MM` on half hours, and each range or blocked time needs start <
     end;
   - days are the Spanish labels;
@@ -167,7 +171,12 @@ what was chosen, why, and what else was considered.
     (FR-014);
   - a dropped subject or an overlap subject that is not in the selection is
     ignored.
-- **Rationale**: invalid shapes are client bugs (400). Stale ids are normal,
-  because the catalog changes while a student has Horarios open.
-- **Alternatives**: rejecting stale ids with a 400 would break the panel every time
-  the portal refreshes.
+- **Rationale**: the backend has no `ValidationPipe` or `class-validator`. Adding
+  them for one endpoint goes against constitution III (fewest dependencies). A pure
+  parser is easy to unit-test. Invalid shapes are client bugs (400). Stale ids are
+  normal, because the catalog changes while a student has Horarios open.
+- **Alternatives**:
+  - `class-validator` with a global `ValidationPipe`: a new dependency, and it
+    would change how every other endpoint behaves.
+  - Rejecting stale ids with a 400 would break the panel every time the portal
+    refreshes.

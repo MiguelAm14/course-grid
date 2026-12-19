@@ -42,7 +42,7 @@ Technical approach (details in [research.md](./research.md)):
 
 **Language/Version**: TypeScript 5 (strict), Node.js 22
 
-**Primary Dependencies**: NestJS 12, Prisma 7 with `@prisma/adapter-pg`, `class-validator`, React 19 + Vite 8 (UI phase only)
+**Primary Dependencies**: NestJS 12, Prisma 7 with `@prisma/adapter-pg`, React 19 + Vite 8 (UI phase only)
 
 **Storage**: PostgreSQL 17. `User` gains `earliestStartMin` and `latestEndMin` (nullable ints) and loses `preferredShift` plus the `Shift` enum.
 
@@ -108,6 +108,7 @@ apps/backend/
 ├── src/schedules/schedule-engine.ts          # filters, overlap-aware search, count, sort, free time
 ├── src/schedules/schedule-engine.spec.ts
 ├── src/schedules/schedules.service.ts        # settings → engine, causes, totals, mapping
+├── src/schedules/schedule-settings.ts         # parse + validate the request body (pure, R9)
 ├── src/schedules/dto/generate-schedules.dto.ts
 ├── src/preferences/preferences.service.ts    # hours get/set, shift adapter
 ├── src/preferences/dto/update-hours.dto.ts
