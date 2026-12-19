@@ -14,7 +14,6 @@ const user = {
   email: 'ana@example.com',
   name: 'Ana',
   photoUrl: null,
-  preferredShift: 'ANY',
   tokenVersion: 0,
   createdAt: new Date(),
   updatedAt: new Date(),
@@ -26,7 +25,6 @@ const session: AuthenticatedSession = {
     email: 'ana@example.com',
     name: 'Ana',
     photoUrl: null,
-    preferredShift: 'ANY',
   },
   expiresAt,
 };

@@ -43,7 +43,7 @@ const generation = {
 const selected = {
   selectedSubjects: [{ subjectId: 's-fis', clave: 'S-FIS', materia: 'Física', creditos: 4 }],
   exclusions: [],
-  shift: 'ANY',
+  hours: { desde: null, hasta: null },
 };
 
 interface Options {
@@ -230,7 +230,7 @@ describe('SchedulesPage', () => {
 
   it('asks to choose subjects first when nothing is selected', async () => {
     const calls = stubApi({
-      preferences: { selectedSubjects: [], exclusions: [], shift: 'ANY' },
+      preferences: { selectedSubjects: [], exclusions: [], hours: { desde: null, hasta: null } },
     });
     renderPage();
 

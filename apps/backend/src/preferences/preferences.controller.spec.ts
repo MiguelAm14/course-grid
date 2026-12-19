@@ -1,10 +1,9 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
-import type { AuthUser, Shift } from '@course-grid/shared';
+import type { AuthUser } from '@course-grid/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import type { UpdateHoursDto } from './dto/update-hours.dto.js';
-import type { UpdateShiftDto } from './dto/update-shift.dto.js';
 import { PreferencesController } from './preferences.controller.js';
 import type { PreferencesService } from './preferences.service.js';
 
@@ -16,7 +15,6 @@ const user: AuthUser = {
   email: 'ana@example.com',
   name: 'Ana',
   photoUrl: null,
-  preferredShift: 'ANY',
 };
 
 describe('PreferencesController', () => {
@@ -26,7 +24,6 @@ describe('PreferencesController', () => {
     removeSelection: vi.fn(),
     addExclusion: vi.fn(),
     removeExclusion: vi.fn(),
-    setShift: vi.fn(),
     setHours: vi.fn(),
   };
 
@@ -53,7 +50,6 @@ describe('PreferencesController', () => {
       selectedSubjects: [],
       exclusions: [],
       hours: { desde: null, hasta: null },
-      shift: 'ANY',
     };
     preferences.getPreferences.mockResolvedValue(response);
 
@@ -149,37 +145,6 @@ describe('PreferencesController', () => {
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(preferences.setHours).not.toHaveBeenCalled();
     });
-  });
-
-  describe('updateShift', () => {
-    it.each([undefined, null, 'NIGHT', 1])(
-      'rejects an invalid shift (%s)',
-      async (shift) => {
-        await expect(
-          controller.updateShift({ shift } as unknown as UpdateShiftDto, user),
-        ).rejects.toBeInstanceOf(BadRequestException);
-
-        expect(preferences.setShift).not.toHaveBeenCalled();
-      },
-    );
-
-    it('rejects a missing body', async () => {
-      await expect(
-        controller.updateShift(undefined as unknown as UpdateShiftDto, user),
-      ).rejects.toBeInstanceOf(BadRequestException);
-    });
-
-    it.each<Shift>(['MORNING', 'AFTERNOON', 'ANY'])(
-      'persists the valid shift %s',
-      async (shift) => {
-        preferences.setShift.mockResolvedValue({ shift });
-
-        await expect(controller.updateShift({ shift }, user)).resolves.toEqual({
-          shift,
-        });
-        expect(preferences.setShift).toHaveBeenCalledWith('user-1', shift);
-      },
-    );
   });
 
   it('propagates NotFoundException from the service', async () => {

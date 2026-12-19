@@ -10,7 +10,6 @@ const user: AuthUser = {
   email: 'ana@example.com',
   name: 'Ana',
   photoUrl: null,
-  preferredShift: 'ANY',
 };
 
 function Probe() {

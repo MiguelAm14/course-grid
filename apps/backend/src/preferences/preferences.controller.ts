@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -17,25 +16,14 @@ import type {
   HourRangePayload,
   PreferencesResponse,
   SelectionResponse,
-  Shift,
-  ShiftPayload,
 } from '@course-grid/shared';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { parseHourRange } from '../common/hour-range.js';
 import { UpdateHoursDto } from './dto/update-hours.dto.js';
-import { UpdateShiftDto } from './dto/update-shift.dto.js';
 import { PreferencesService } from './preferences.service.js';
 
-const SHIFTS: readonly Shift[] = ['MORNING', 'AFTERNOON', 'ANY'];
-
-function isShift(value: unknown): value is Shift {
-  return (
-    typeof value === 'string' && (SHIFTS as readonly string[]).includes(value)
-  );
-}
-
-/** Cart, professor exclusions and shift preference of the student. */
+/** Cart, professor exclusions and hour range of the student. */
 @Controller('preferences')
 @UseGuards(JwtAuthGuard)
 export class PreferencesController {
@@ -96,20 +84,5 @@ export class PreferencesController {
     @CurrentUser() user: AuthUser,
   ): Promise<HourRangePayload> {
     return this.preferences.setHours(user.id, parseHourRange(dto));
-  }
-
-  /** Temporary adapter for the old shift control; stored as an hour range. */
-  @Put('shift')
-  async updateShift(
-    @Body() dto: UpdateShiftDto,
-    @CurrentUser() user: AuthUser,
-  ): Promise<ShiftPayload> {
-    if (!isShift(dto?.shift)) {
-      throw new BadRequestException(
-        'El campo shift debe ser MORNING, AFTERNOON o ANY.',
-      );
-    }
-
-    return this.preferences.setShift(user.id, dto.shift);
   }
 }

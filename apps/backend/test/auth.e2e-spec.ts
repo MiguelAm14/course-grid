@@ -98,7 +98,6 @@ describeDb('Auth (e2e)', () => {
       email: user.email,
       name: user.name,
       photoUrl: null,
-      preferredShift: 'ANY',
     });
     expect(typeof response.body.expiresAt).toBe('string');
   });

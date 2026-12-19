@@ -1,13 +1,9 @@
-/** Preferred class shift for a student. */
-export type Shift = 'MORNING' | 'AFTERNOON' | 'ANY';
-
 /** Authenticated user exposed by the API (public projection of `User`). */
 export interface AuthUser {
   id: string;
   email: string;
   name: string;
   photoUrl: string | null;
-  preferredShift: Shift;
 }
 
 /** Response of `GET /api/auth/me`. */

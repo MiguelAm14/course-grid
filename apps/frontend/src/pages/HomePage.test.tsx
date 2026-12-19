@@ -20,7 +20,7 @@ function stubApi(options: {
       : path.startsWith('/progress/subjects')
         ? { plan: '1', subjects: [{ subjectId: 's1', clave: 'MAT101', materia: 'Cálculo', creditos: 4, approved: !!options.approved }] }
         : path === '/preferences'
-          ? { selectedSubjects: options.selected ? [{ subjectId: 's1', clave: 'MAT101', materia: 'Cálculo', creditos: 4 }] : [], exclusions: [], shift: 'ANY' }
+          ? { selectedSubjects: options.selected ? [{ subjectId: 's1', clave: 'MAT101', materia: 'Cálculo', creditos: 4 }] : [], exclusions: [], hours: { desde: null, hasta: null } }
           : path === '/saved-schedules'
             ? options.saved
               ? [{ id: 'h1', name: 'Sales a las 14:00', createdAt: '2026-12-10T12:00:00Z', sections: [section(!options.inactive)] }]
@@ -88,7 +88,7 @@ describe('HomePage', () => {
     expect(within(item).getByText('Siguiente paso')).toBeTruthy();
     expect(within(item).getByRole('link', { name: /Ver horarios/ }).getAttribute('href')).toBe('/schedules');
     expect(screen.getByText('1 de 1 materia aprobada.')).toBeTruthy();
-    expect(screen.getByText('1 materia, cualquier turno.')).toBeTruthy();
+    expect(screen.getByText('1 materia, a cualquier hora.')).toBeTruthy();
   });
 
   it('shows the summary with the latest saved schedule when everything is done', async () => {

@@ -16,7 +16,6 @@ function user(overrides: Partial<User> = {}): User {
     email: 'ana@example.com',
     name: 'Ana',
     photoUrl: null,
-    preferredShift: 'ANY',
     tokenVersion: 0,
     createdAt: new Date('2026-11-01T00:00:00.000Z'),
     updatedAt: new Date('2026-11-01T00:00:00.000Z'),
@@ -245,7 +244,6 @@ describe('AuthService', () => {
           email: 'ana@example.com',
           name: 'Ana',
           photoUrl: null,
-          preferredShift: 'ANY',
         },
         expiresAt: new Date(1_800_000_000 * 1000),
       });
@@ -273,7 +271,6 @@ describe('toAuthUser', () => {
       email: 'ana@example.com',
       name: 'Ana',
       photoUrl: null,
-      preferredShift: 'ANY',
     });
   });
 });

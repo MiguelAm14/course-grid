@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type {
+  HourRange,
   ProfessorRef,
   SelectedSubject,
-  Shift,
   SubjectExclusions,
   SubjectSearchResponse,
   SubjectSearchResult,
 } from '@course-grid/shared';
 import { BottomActionBar } from '../components/BottomActionBar';
 import { Button } from '../components/Button';
+import { HourRangeControl } from '../components/HourRangeControl';
 import { ProfessorPicker } from '../components/ProfessorPicker';
 import { SaveStatus } from '../components/SaveStatus';
 import type { SaveState } from '../components/SaveStatus';
-import { SegmentedControl } from '../components/SegmentedControl';
 import { SubjectCombobox } from '../components/SubjectCombobox';
 import { useStudentData } from '../data/student-data-context';
 import { apiFetch } from '../lib/api';
@@ -21,11 +21,7 @@ import { pendingSuggestions } from '../lib/subject-search';
 import { useSubjectColors } from '../lib/subject-colors';
 import './PreferencesPage.css';
 
-const SHIFT_OPTIONS: { value: Shift; label: string }[] = [
-  { value: 'ANY', label: 'Cualquiera' },
-  { value: 'MORNING', label: 'Mañana' },
-  { value: 'AFTERNOON', label: 'Tarde' },
-];
+const NO_LIMITS: HourRange = { desde: null, hasta: null };
 
 const SUGGESTION_LIMIT = 8;
 
@@ -59,7 +55,7 @@ function updateExclusions(
   ];
 }
 
-/** Materias: pick subjects, allowed professors and shift; saved as you go. */
+/** Materias: pick subjects, allowed professors and class hours; saved as you go. */
 export function PreferencesPage() {
   const navigate = useNavigate();
   const { plan, progress, preferences, loading, errors, setPreferences } =
@@ -104,7 +100,7 @@ export function PreferencesPage() {
     [preferences],
   );
   const exclusions = useMemo(() => preferences?.exclusions ?? [], [preferences]);
-  const shift = preferences?.shift ?? 'ANY';
+  const hours = preferences?.hours ?? NO_LIMITS;
   const colors = useSubjectColors(selected);
 
   const approvedIds = useMemo(
@@ -224,21 +220,17 @@ export function PreferencesPage() {
     );
   }
 
-  function changeShift(next: Shift): void {
-    if (next === shift) {
-      return;
-    }
-
-    const previous = shift;
-    setPreferences((current) => ({ ...current, shift: next }));
+  function changeHours(next: HourRange): void {
+    const previous = hours;
+    setPreferences((current) => ({ ...current, hours: next }));
     void persist(
       () =>
-        apiFetch('/preferences/shift', {
+        apiFetch('/preferences/hours', {
           method: 'PUT',
-          body: JSON.stringify({ shift: next }),
+          body: JSON.stringify(next),
         }),
-      () => setPreferences((current) => ({ ...current, shift: previous })),
-      'No se guardó el turno. Inténtalo de nuevo.',
+      () => setPreferences((current) => ({ ...current, hours: previous })),
+      'No se guardaron tus horas de clase. Inténtalo de nuevo.',
     );
   }
 
@@ -382,14 +374,13 @@ export function PreferencesPage() {
       </div>
 
       <aside className="cg-materias__aside">
-        <section aria-labelledby="shift-title">
-          <h2 id="shift-title">Turno</h2>
-          <SegmentedControl
-            label="Turno"
-            options={SHIFT_OPTIONS}
-            value={shift}
-            onChange={changeShift}
-          />
+        <section className="cg-materias__hours" aria-labelledby="hours-title">
+          <h2 id="hours-title">Horas de clase</h2>
+          <HourRangeControl value={hours} onChange={changeHours} presets />
+          <p className="cg-materias__hint">
+            Mañana es salir antes de las 15:00 y tarde es entrar después de las 12:00. También
+            eliges cualquier hora o media hora.
+          </p>
         </section>
 
         <div className="cg-materias__summary">

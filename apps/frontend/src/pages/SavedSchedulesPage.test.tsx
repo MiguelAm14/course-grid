@@ -48,7 +48,7 @@ function stubApi(options: { saved?: typeof schedules; failing?: Set<string> } = 
             : path.startsWith('/progress/subjects')
               ? { plan: '1', subjects: [] }
               : path === '/preferences'
-                ? { selectedSubjects: [], exclusions: [], shift: 'ANY' }
+                ? { selectedSubjects: [], exclusions: [], hours: { desde: null, hasta: null } }
                 : (options.saved ?? schedules);
 
       return Promise.resolve({ ok: true, status: 200, json: async () => payload });

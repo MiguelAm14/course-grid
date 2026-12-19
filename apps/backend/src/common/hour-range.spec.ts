@@ -1,46 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import {
-  parseHourRange,
-  rangeFromShift,
-  shiftFromRange,
-  toHourRange,
-} from './hour-range.js';
+import { parseHourRange, toHourRange } from './hour-range.js';
 
 describe('hour range conversions', () => {
-  it('converts each old shift into a range', () => {
-    expect(rangeFromShift('MORNING')).toEqual({
-      earliestStartMin: null,
-      latestEndMin: 900,
-    });
-    expect(rangeFromShift('AFTERNOON')).toEqual({
-      earliestStartMin: 720,
-      latestEndMin: null,
-    });
-    expect(rangeFromShift('ANY')).toEqual({
-      earliestStartMin: null,
-      latestEndMin: null,
-    });
-  });
-
-  it('derives the shift only from the two ranges a shift can produce', () => {
-    expect(shiftFromRange({ earliestStartMin: null, latestEndMin: 900 })).toBe(
-      'MORNING',
-    );
-    expect(shiftFromRange({ earliestStartMin: 720, latestEndMin: null })).toBe(
-      'AFTERNOON',
-    );
-    expect(shiftFromRange({ earliestStartMin: null, latestEndMin: null })).toBe(
-      'ANY',
-    );
-    expect(shiftFromRange({ earliestStartMin: 420, latestEndMin: 900 })).toBe(
-      'ANY',
-    );
-    expect(shiftFromRange({ earliestStartMin: null, latestEndMin: 840 })).toBe(
-      'ANY',
-    );
-  });
-
   it('formats the stored range as HH:MM', () => {
     expect(toHourRange({ earliestStartMin: 420, latestEndMin: 900 })).toEqual({
       desde: '07:00',

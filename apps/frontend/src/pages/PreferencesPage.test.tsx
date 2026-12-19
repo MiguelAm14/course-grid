@@ -47,7 +47,7 @@ function stubApi(options: { preferences?: unknown; fail?: (method: string, path:
     const body = path === '/catalog/plans' ? plans
       : path.startsWith('/catalog/subjects') ? catalog
       : path.startsWith('/progress/subjects') ? progress
-      : path === '/preferences' ? (options.preferences ?? { selectedSubjects: [], exclusions: [], shift: 'ANY' })
+      : path === '/preferences' ? (options.preferences ?? { selectedSubjects: [], exclusions: [], hours: { desde: null, hasta: null } })
       : path === '/saved-schedules' ? []
       : {};
     const status = method === 'DELETE' ? 204 : 200;
@@ -106,17 +106,18 @@ describe('PreferencesPage', () => {
 
     const input = await screen.findByRole('combobox', { name: 'Agregar materia' });
     fireEvent.change(input, { target: { value: 'algebra' } });
-    expect(screen.queryByRole('option')).toBeNull();
+    const listbox = () => screen.queryByRole('listbox', { name: /materia/i });
+    expect(listbox()?.querySelector('[role="option"]') ?? null).toBeNull();
     expect(screen.getAllByRole('status').some((s) => s.textContent?.includes('1 aprobada oculta'))).toBe(true);
 
     fireEvent.change(input, { target: { value: 'calculo' } });
-    fireEvent.click(screen.getByRole('option'));
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option'));
 
     await waitFor(() => expect(calls).toContain('PUT /preferences/subjects/s1'));
   });
 
   it('shows each selected subject with its colour and professors count', async () => {
-    stubApi({ preferences: { selectedSubjects: [calculo], exclusions: [], shift: 'ANY' } });
+    stubApi({ preferences: { selectedSubjects: [calculo], exclusions: [], hours: { desde: null, hasta: null } } });
     renderPage();
 
     const item = (await screen.findByText('Cálculo', { selector: 'p' })).closest('li') as HTMLElement;
@@ -127,7 +128,7 @@ describe('PreferencesPage', () => {
   });
 
   it('excludes and re-includes a professor', async () => {
-    const calls = stubApi({ preferences: { selectedSubjects: [calculo], exclusions: [], shift: 'ANY' } });
+    const calls = stubApi({ preferences: { selectedSubjects: [calculo], exclusions: [], hours: { desde: null, hasta: null } } });
     renderPage();
 
     const toggle = await screen.findByRole('button', { name: 'Elegir profesores' });
@@ -147,18 +148,36 @@ describe('PreferencesPage', () => {
     expect(screen.getByText('Profesores: 2 de 2')).toBeTruthy();
   });
 
-  it('changes the shift with the segmented control', async () => {
+  it('saves the class hours instead of a shift', async () => {
     const calls = stubApi();
     renderPage();
 
-    fireEvent.click(await screen.findByRole('radio', { name: 'Tarde' }));
+    expect(await screen.findByRole('heading', { name: 'Horas de clase' })).toBeTruthy();
+    expect(screen.queryByText('Turno')).toBeNull();
 
-    await waitFor(() => expect(calls).toContain('PUT /preferences/shift'));
-    expect(screen.getByRole('radio', { name: 'Tarde' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Mañana' }));
+
+    await waitFor(() => expect(calls).toContain('PUT /preferences/hours'));
+    expect((screen.getByLabelText('Salgo antes de') as HTMLSelectElement).value).toBe('15:00');
+    expect(screen.getByRole('button', { name: 'Mañana' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('undoes the class hours when the save fails', async () => {
+    stubApi({ fail: (method, path) => method === 'PUT' && path === '/preferences/hours' });
+    renderPage();
+
+    fireEvent.change(await screen.findByLabelText('Entro después de'), {
+      target: { value: '08:00' },
+    });
+
+    expect(
+      await screen.findByText('No se guardaron tus horas de clase. Inténtalo de nuevo.'),
+    ).toBeTruthy();
+    expect((screen.getByLabelText('Entro después de') as HTMLSelectElement).value).toBe('');
   });
 
   it('removes a subject from the selection', async () => {
-    const calls = stubApi({ preferences: { selectedSubjects: [calculo], exclusions: [], shift: 'ANY' } });
+    const calls = stubApi({ preferences: { selectedSubjects: [calculo], exclusions: [], hours: { desde: null, hasta: null } } });
     renderPage();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Quitar Cálculo' }));
@@ -178,7 +197,7 @@ describe('PreferencesPage', () => {
   });
 
   it('goes to the schedules with «Ver horarios», enabled only with a selection', async () => {
-    stubApi({ preferences: { selectedSubjects: [calculo], exclusions: [], shift: 'ANY' } });
+    stubApi({ preferences: { selectedSubjects: [calculo], exclusions: [], hours: { desde: null, hasta: null } } });
     renderPage();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Ver horarios' }));

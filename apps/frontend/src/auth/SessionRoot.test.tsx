@@ -6,7 +6,7 @@ import { AuthProvider } from './AuthProvider';
 import { SessionRoot } from './SessionRoot';
 
 const session = {
-  user: { id: 'u1', email: 'ana@example.com', name: 'Ana', photoUrl: null, preferredShift: 'ANY' },
+  user: { id: 'u1', email: 'ana@example.com', name: 'Ana', photoUrl: null },
   expiresAt: '2027-01-01T00:00:00.000Z',
 };
 
@@ -18,7 +18,7 @@ function stubApi(authenticated: boolean) {
       const body = path === '/auth/me'
         ? authenticated ? session : null
         : path === '/catalog/plans' ? []
-        : path === '/preferences' ? { selectedSubjects: [], exclusions: [], shift: 'ANY' }
+        : path === '/preferences' ? { selectedSubjects: [], exclusions: [], hours: { desde: null, hasta: null } }
         : path === '/saved-schedules' ? [] : {};
       return Promise.resolve({ ok: body !== null, status: body !== null ? 200 : 401, json: async () => body });
     }),

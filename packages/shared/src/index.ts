@@ -21,7 +21,6 @@ export type {
   AuthRedirectError,
   AuthSessionResponse,
   AuthUser,
-  Shift,
 } from './auth.js';
 
 export type {
@@ -39,7 +38,6 @@ export type {
   ProfessorRef,
   SelectedSubject,
   SelectionResponse,
-  ShiftPayload,
   SubjectExclusions,
   SubjectSearchResponse,
   SubjectSearchResult,
