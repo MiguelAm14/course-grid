@@ -6,6 +6,7 @@ import type {
 } from '@course-grid/shared';
 import {
   formatMinutes,
+  parseHalfHour,
   WEEKDAY_LABELS,
   WEEKDAY_ORDER,
 } from '../common/time.js';
@@ -13,10 +14,13 @@ import { PreferencesService } from '../preferences/preferences.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   applyExclusions,
-  applyShift,
+  applyHourRange,
+  countCombinations,
   generateCombinations,
+  sortCombinations,
 } from './schedule-engine.js';
 import type { EngineOffering, EngineSubject } from './schedule-engine.js';
+import type { ScheduleSettings } from './schedule-settings.js';
 
 const DEFAULT_LIMIT = 50;
 
@@ -61,18 +65,27 @@ export class SchedulesService {
   /** Generates every valid combination for the authenticated user. */
   async generate(
     userId: string,
-    limit?: number,
+    settings: Partial<ScheduleSettings> = {},
   ): Promise<ScheduleGenerationResponse> {
-    if (limit !== undefined && (!Number.isInteger(limit) || limit <= 0)) {
-      throw new BadRequestException('El límite debe ser un entero positivo.');
-    }
-
-    const max = limit ?? DEFAULT_LIMIT;
+    const max = settings.limit ?? DEFAULT_LIMIT;
+    const sort = settings.sort ?? null;
     const preferences = await this.preferences.getPreferences(userId);
 
     if (preferences.selectedSubjects.length === 0) {
       throw new BadRequestException('Selecciona al menos una materia.');
     }
+
+    const range = {
+      startMin:
+        preferences.hours.desde === null
+          ? null
+          : parseHalfHour(preferences.hours.desde),
+      endMin:
+        preferences.hours.hasta === null
+          ? null
+          : parseHalfHour(preferences.hours.hasta),
+    };
+    const rangeActive = range.startMin !== null || range.endMin !== null;
 
     const subjectIds = preferences.selectedSubjects.map(
       (subject) => subject.subjectId,
@@ -97,7 +110,9 @@ export class SchedulesService {
     });
 
     const missingSubjects: string[] = [];
-    const strictSubjects: string[] = [];
+    const excludedSubjects: string[] = [];
+    const rangeSubjects: string[] = [];
+    const baseSubjects: EngineSubject[] = [];
     const engineSubjects: EngineSubject[] = [];
 
     for (const selected of preferences.selectedSubjects) {
@@ -139,13 +154,23 @@ export class SchedulesService {
         continue;
       }
 
-      const eligible = applyShift(
-        applyExclusions(mapped, excluded),
-        preferences.shift,
-      );
+      const base = applyExclusions(mapped, excluded);
+
+      if (base.length === 0) {
+        excludedSubjects.push(selected.clave);
+        continue;
+      }
+
+      baseSubjects.push({
+        subjectId: selected.subjectId,
+        clave: selected.clave,
+        offerings: base,
+      });
+
+      const eligible = applyHourRange(base, range);
 
       if (eligible.length === 0) {
-        strictSubjects.push(selected.clave);
+        rangeSubjects.push(selected.clave);
         continue;
       }
 
@@ -162,17 +187,31 @@ export class SchedulesService {
       );
     }
 
-    if (strictSubjects.length > 0) {
+    if (excludedSubjects.length > 0) {
       return this.empty(
-        `Ninguna sección de ${strictSubjects.join(', ')} cumple las exclusiones o el turno configurado.`,
+        `Ninguna sección de ${excludedSubjects.join(', ')} cumple las exclusiones de profesores.`,
       );
     }
 
-    const allCombinations = generateCombinations(engineSubjects);
+    if (rangeSubjects.length > 0) {
+      return this.empty(
+        `Ninguna sección de ${rangeSubjects.join(', ')} cabe en el rango de horas configurado.`,
+        countCombinations(baseSubjects),
+      );
+    }
+
+    const allCombinations = sortCombinations(
+      generateCombinations(engineSubjects),
+      sort,
+    );
+    const totalWithoutFilters = rangeActive
+      ? countCombinations(baseSubjects)
+      : allCombinations.length;
 
     if (allCombinations.length === 0) {
       return this.empty(
         'Las condiciones son demasiado estrictas y no producen combinaciones sin empalmes. Ajusta tus filtros o materias.',
+        totalWithoutFilters,
       );
     }
 
@@ -186,16 +225,25 @@ export class SchedulesService {
       returned: combinations.length,
       truncated: allCombinations.length > max,
       emptyReason: null,
+      totalWithoutFilters,
+      blockingFilters: [],
+      ignoredPinnedOfferingIds: [],
     };
   }
 
-  private empty(emptyReason: string): ScheduleGenerationResponse {
+  private empty(
+    emptyReason: string,
+    totalWithoutFilters = 0,
+  ): ScheduleGenerationResponse {
     return {
       combinations: [],
       total: 0,
       returned: 0,
       truncated: false,
       emptyReason,
+      totalWithoutFilters,
+      blockingFilters: [],
+      ignoredPinnedOfferingIds: [],
     };
   }
 }

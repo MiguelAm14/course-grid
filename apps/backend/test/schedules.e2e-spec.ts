@@ -85,7 +85,7 @@ describeDb('Schedules API (e2e)', () => {
     return authCookie(signSessionToken(user.id, user.tokenVersion));
   }
 
-  function generate(body?: { limit?: number }) {
+  function generate(body?: { limit?: number; sort?: string }) {
     return request(app.getHttpServer())
       .post('/api/schedules/generate')
       .set('Cookie', sessionCookie())
@@ -250,7 +250,7 @@ describeDb('Schedules API (e2e)', () => {
     });
     await prisma.user.update({
       where: { id: user.id },
-      data: { preferredShift: 'ANY' },
+      data: { earliestStartMin: null, latestEndMin: null },
     });
     await prisma.subjectSelection.createMany({
       data: [
@@ -362,10 +362,10 @@ describeDb('Schedules API (e2e)', () => {
     ).toBe(false);
   });
 
-  it('respects the shift preference', async () => {
+  it('respects the stored hour range', async () => {
     await prisma.user.update({
       where: { id: user.id },
-      data: { preferredShift: 'MORNING' },
+      data: { earliestStartMin: null, latestEndMin: 720 },
     });
 
     const response = await generate().expect(200);
@@ -380,7 +380,7 @@ describeDb('Schedules API (e2e)', () => {
 
     for (const section of response.body.combinations[0].sections) {
       for (const session of section.horarios) {
-        expect(toMinutes(session.horaInicio)).toBeLessThan(720);
+        expect(toMinutes(session.horaFin)).toBeLessThanOrEqual(720);
       }
     }
   });
@@ -427,16 +427,49 @@ describeDb('Schedules API (e2e)', () => {
     }
   });
 
-  it('explains conditions that are too strict', async () => {
+  it('explains when the hour range leaves a subject without sections', async () => {
     await prisma.user.update({
       where: { id: user.id },
-      data: { preferredShift: 'AFTERNOON' },
+      data: { earliestStartMin: 720, latestEndMin: null },
     });
 
     const response = await generate().expect(200);
 
     expect(response.body.total).toBe(0);
     expect(response.body.emptyReason).toContain('MAT101');
-    expect(response.body.emptyReason).toContain('turno');
+    expect(response.body.emptyReason).toContain('rango de horas');
+    expect(response.body.totalWithoutFilters).toBeGreaterThan(0);
+  });
+
+  it('applies the sort before the limit and keeps the total', async () => {
+    const unsorted = await generate().expect(200);
+    const sorted = await generate({ sort: 'EARLIEST_EXIT', limit: 1 }).expect(
+      200,
+    );
+    const lastEnd = (combination: {
+      sections: Array<{ horarios: Array<{ horaFin: string }> }>;
+    }) =>
+      Math.max(
+        ...combination.sections.flatMap((section) =>
+          section.horarios.map((session) => toMinutes(session.horaFin)),
+        ),
+      );
+    const earliest = Math.min(...unsorted.body.combinations.map(lastEnd));
+
+    expect(sorted.body.total).toBe(unsorted.body.total);
+    expect(sorted.body.returned).toBe(1);
+    expect(lastEnd(sorted.body.combinations[0])).toBe(earliest);
+  });
+
+  it('answers the same without sort as before (SC-005 fields)', async () => {
+    const response = await generate().expect(200);
+
+    expect(response.body.totalWithoutFilters).toBe(response.body.total);
+    expect(response.body.blockingFilters).toEqual([]);
+    expect(response.body.ignoredPinnedOfferingIds).toEqual([]);
+  });
+
+  it('rejects an unknown sort', async () => {
+    await generate({ sort: 'SHORTEST' as never }).expect(400);
   });
 });
