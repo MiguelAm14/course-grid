@@ -13,7 +13,7 @@
 }
 
 .cg-schedules__header h1 {
-  font-size: 2.5rem;
+  font-size: var(--cg-title);
   line-height: 1.1;
   font-weight: 800;
   letter-spacing: -0.025em;
@@ -59,9 +59,9 @@
 }
 
 .cg-schedules__header .cg-button {
-  min-height: 3rem;
+  min-height: var(--cg-control-lg);
   padding: 0 var(--cg-space-5);
-  font-size: var(--cg-text-lg);
+  font-size: var(--cg-text-md);
 }
 
 .cg-schedules__back {
@@ -87,6 +87,9 @@
 }
 
 .cg-schedules__empty .cg-button {
+  min-height: var(--cg-control-lg);
+  padding: 0 var(--cg-space-5);
+  font-size: var(--cg-text-md);
   text-decoration: none;
 }
 
@@ -191,7 +194,7 @@
 }
 
 .cg-schedules__zero h1 {
-  font-size: 2.5rem;
+  font-size: var(--cg-title);
   line-height: 1.1;
   font-weight: 800;
   letter-spacing: -0.025em;
@@ -236,11 +239,6 @@
 @media (max-width: 639px) {
   .cg-schedules {
     padding-bottom: var(--cg-bottom-bar);
-  }
-
-  .cg-schedules__header h1,
-  .cg-schedules__zero h1 {
-    font-size: 1.875rem;
   }
 
   .cg-schedules__facts {

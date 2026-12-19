@@ -5,7 +5,7 @@
   height: 100%;
   padding: var(--cg-space-4);
   border: 1px solid var(--cg-border);
-  border-radius: var(--cg-radius-lg, 12px);
+  border-radius: var(--cg-radius-lg);
   background: var(--cg-sheet);
 }
 

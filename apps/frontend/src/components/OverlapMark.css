@@ -1,10 +1,10 @@
 .cg-overlap-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--cg-space-1);
   padding: 2px 9px;
   border: 1.5px solid var(--cg-warn);
-  border-radius: 999px;
+  border-radius: var(--cg-radius-pill);
   color: var(--cg-warn);
   font-size: var(--cg-text-sm);
   font-weight: 700;
