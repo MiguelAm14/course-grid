@@ -7,7 +7,7 @@ import { ThemeProvider } from '../theme/ThemeProvider';
 import { AppLayout } from './AppLayout';
 
 const session = {
-  user: { id: 'u1', email: 'ana@example.com', name: 'Ana', photoUrl: null, preferredShift: 'ANY' },
+  user: { id: 'u1', email: 'ana@example.com', name: 'Ana', photoUrl: null },
   expiresAt: '2027-01-01T00:00:00.000Z',
 };
 
@@ -28,7 +28,7 @@ function stubApi(selected: number, saved: number) {
                   subjectId: `s${i}`, clave: `C${i}`, materia: `M${i}`, creditos: 4,
                 })),
                 exclusions: [],
-                shift: 'ANY',
+                hours: { desde: null, hasta: null },
               }
             : path === '/saved-schedules'
               ? Array.from({ length: saved }, (_, i) => ({

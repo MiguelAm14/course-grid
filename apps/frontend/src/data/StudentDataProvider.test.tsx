@@ -27,7 +27,7 @@ const progress = {
 const preferences = {
   selectedSubjects: [{ subjectId: 's2', clave: 'B2', materia: 'Física', creditos: 4 }],
   exclusions: [],
-  shift: 'ANY',
+  hours: { desde: null, hasta: null },
 };
 
 const saved = [

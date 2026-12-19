@@ -27,7 +27,6 @@ const session = {
     email: 'ana@example.com',
     name: 'Ana',
     photoUrl: null,
-    preferredShift: 'ANY',
   },
   expiresAt: '2026-11-20T00:00:00.000Z',
 };
@@ -42,7 +41,7 @@ function stubAuthenticatedApi() {
         : url.endsWith('/catalog/plans')
           ? []
           : url.endsWith('/preferences')
-            ? { selectedSubjects: [], exclusions: [], shift: 'ANY' }
+            ? { selectedSubjects: [], exclusions: [], hours: { desde: null, hasta: null } }
             : url.endsWith('/saved-schedules')
               ? []
               : null;
@@ -130,7 +129,7 @@ describe('App routes', () => {
           : url.includes('/progress/subjects')
             ? progress
             : url.endsWith('/preferences')
-              ? { selectedSubjects: [], exclusions: [], shift: 'ANY' }
+              ? { selectedSubjects: [], exclusions: [], hours: { desde: null, hasta: null } }
               : url.endsWith('/saved-schedules')
                 ? []
                 : null;
@@ -227,7 +226,7 @@ describe('App routes', () => {
               },
             ],
             exclusions: [],
-            shift: 'ANY',
+            hours: { desde: null, hasta: null },
           }),
         });
       }
@@ -337,7 +336,7 @@ describe('App routes', () => {
             : url.includes('/progress/subjects')
               ? { plan: '1', subjects: [] }
               : url.endsWith('/preferences')
-                ? { selectedSubjects: [], exclusions: [], shift: 'ANY' }
+                ? { selectedSubjects: [], exclusions: [], hours: { desde: null, hasta: null } }
                 : url.endsWith('/saved-schedules')
                   ? []
                   : null;

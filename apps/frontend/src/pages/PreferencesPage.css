@@ -158,6 +158,11 @@
   font-size: var(--cg-text-xl);
 }
 
+.cg-materias__hours {
+  display: grid;
+  gap: var(--cg-space-3);
+}
+
 .cg-materias__summary {
   display: grid;
   gap: var(--cg-space-2);

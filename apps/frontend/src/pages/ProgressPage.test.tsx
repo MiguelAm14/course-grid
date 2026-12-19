@@ -31,7 +31,7 @@ function stubApi(options: { subjects?: typeof subjects; fail?: (path: string) =>
         ? [{ code: '1', name: 'Plan', subjects: 5, activeOfferings: 0, lastSuccessAt: null }]
         : path.startsWith('/progress/subjects') && method === 'GET'
           ? { plan: '1', subjects: options.subjects ?? subjects }
-          : path === '/preferences' ? { selectedSubjects: [], exclusions: [], shift: 'ANY' }
+          : path === '/preferences' ? { selectedSubjects: [], exclusions: [], hours: { desde: null, hasta: null } }
           : path === '/saved-schedules' ? []
           : { subjectId: path.split('/')[3], approved: body?.approved };
 

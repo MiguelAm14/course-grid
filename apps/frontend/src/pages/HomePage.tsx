@@ -5,6 +5,7 @@ import { useStudentData } from '../data/student-data-context';
 import { computeFlowSteps, hasViewedSchedules } from '../lib/flow-steps';
 import type { FlowStepId } from '../lib/flow-steps';
 import { formatFreeTime, toFacts } from '../lib/schedule-view';
+import { rangePhrase } from '../lib/hour-range';
 import { useSubjectColors } from '../lib/subject-colors';
 import { BookmarkIcon } from '../components/Button';
 import './HomePage.css';
@@ -39,11 +40,6 @@ const STEP_TEXT: Record<
 
 const STATE_LABEL = { done: 'Listo', current: 'Siguiente paso', pending: 'Pendiente' } as const;
 
-const SHIFT_TEXT = {
-  ANY: 'cualquier turno',
-  MORNING: 'turno matutino',
-  AFTERNOON: 'turno vespertino',
-} as const;
 
 function StepMarker({ state, number }: { state: 'done' | 'current' | 'pending'; number: number }) {
   return (
@@ -108,7 +104,7 @@ export function HomePage() {
         : 'Aún no marcas materias aprobadas.',
     subjects:
       selectedCount > 0
-        ? `${plural(selectedCount, 'materia', 'materias')}, ${SHIFT_TEXT[preferences?.shift ?? 'ANY']}${
+        ? `${plural(selectedCount, 'materia', 'materias')}, ${rangePhrase(preferences?.hours ?? { desde: null, hasta: null })}${
             excludedCount > 0
               ? `, ${plural(excludedCount, 'profesor excluido', 'profesores excluidos')}`
               : ''
