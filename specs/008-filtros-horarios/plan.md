@@ -116,7 +116,7 @@ apps/backend/
 └── test/schedules.e2e-spec.ts, test/preferences.e2e-spec.ts, test/saved-schedules.e2e-spec.ts
 
 apps/frontend/src/        # UI phase, only after the mockup is approved
-├── components/OptionsPanel.tsx (+ .css)      # «Ajustar opciones», bottom sheet on phones
+├── components/OptionsPanel.tsx (+ .css)      # «Ajustes» panel, bottom sheet on phones
 ├── components/HourRangeControl.tsx           # shared by Materias and the panel
 ├── pages/SchedulesPage.tsx                   # sends settings, renders counts/causes/overlaps
 ├── pages/PreferencesPage.tsx                 # range instead of shift

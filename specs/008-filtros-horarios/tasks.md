@@ -271,7 +271,7 @@ tests se escriben antes de la implementación y deben fallar primero.
 
 ## Phase 10: Puerta del mockup (FR-027, SC-006)
 
-- [ ] T047 Diseñar y presentar al responsable del producto un mockup navegable, con el sistema de diseño «Escritorio», en claro y oscuro, en escritorio y en celular, que incluya:
+- [X] T047 Diseñar y presentar al responsable del producto un mockup navegable, con el sistema de diseño «Escritorio», en claro y oscuro, en escritorio y en celular, que incluya:
   - el panel «Ajustar opciones» como panel lateral en escritorio y hoja inferior en celular;
   - el control del rango en Materias;
   - el contador «N de M»;
@@ -280,26 +280,76 @@ tests se escriben antes de la implementación y deben fallar primero.
   - la marca «con empalme» en la tira, el calendario y Guardados.
 
   El empalme aparece apagado y sin sugerirlo.
-- [ ] T048 Registrar la aprobación del mockup en `specs/008-filtros-horarios/spec.md`, en la sección Clarifications, con la fecha y el enlace. Agregar en este archivo las tareas detalladas de la fase 11 que salgan del mockup aprobado. **Ninguna tarea de la fase 11 empieza antes de esta.**
+- [X] T048 Registrar la aprobación del mockup en `specs/008-filtros-horarios/spec.md`, en la sección Clarifications, con la fecha y el enlace. Agregar en este archivo las tareas detalladas de la fase 11 que salgan del mockup aprobado. **Ninguna tarea de la fase 11 empieza antes de esta.**
 
 ---
 
-## Phase 11: Interfaz (PR de frontend, después de T048)
+## Phase 11: Interfaz (tres PRs de frontend, después de T048)
 
-- [ ] T049 [US1] Crear `apps/frontend/src/components/HourRangeControl.tsx` (+ `.css` y `.test.tsx`), con «Entro después de» y «Salgo antes de» en medias horas o «sin límite». Usarlo en `apps/frontend/src/pages/PreferencesPage.tsx` en lugar del control de turno (FR-030). Guarda con `PUT /preferences/hours` y actualiza `StudentDataProvider`.
-- [ ] T050 [US1] Quitar el adaptador del turno, en el mismo PR:
+Guía visual: las pantallas «FO3-*» del mockup aprobado (ver Clarifications del
+2026-12-19). La interfaz va en tres PRs medianos:
+
+- **UI-1 (horas de clase)**: T049 y T050.
+- **UI-2 (panel de ajustes)**: T051 a T053.
+- **UI-3 (empalme visible y revisión)**: T054 y T055.
+
+### PR UI-1: horas de clase en lugar del turno
+
+- [ ] T049 [US1] Crear `apps/frontend/src/components/HourRangeControl.tsx` (+ `.css` y `.test.tsx`):
+  - dos selectores con etiqueta, «Entro después de» y «Salgo antes de», con «Sin límite» y las medias horas de 7:00 a 22:00;
+  - los atajos Mañana (salgo antes de 15:00), Tarde (entro después de 12:00) y Todo el día (sin límites), que solo llenan los selectores y se marcan pulsados cuando coinciden;
+  - si la entrada no queda antes de la salida, no se guarda y se explica con un mensaje (FR-005).
+
+  Usarlo en `apps/frontend/src/pages/PreferencesPage.tsx` en lugar del control de turno, bajo el título «Horas de clase» (FR-030). Guarda con `PUT /preferences/hours`, con la misma actualización optimista y el mismo `SaveStatus` que el resto de Materias. Actualizar `HomePage.tsx` para describir el rango en lugar del turno.
+- [ ] T050 [US1] Quitar el adaptador del turno en el mismo PR:
   - `PUT /preferences/shift`, `UpdateShiftDto`, `shift` en `PreferencesResponse` y `preferredShift` en el usuario de la sesión;
-  - el tipo `Shift` de `packages/shared`;
-  - sus tests;
-  - los usos en `apps/frontend/src/pages/HomePage.tsx`.
-- [ ] T051 [US2] [US3] [US4] [US6] Crear `apps/frontend/src/components/OptionsPanel.tsx` (+ `.css` y `.test.tsx`) según el mockup aprobado: orden, rango, tiempo libre, horarios apartados, materias quitadas, profesores (con los endpoints de exclusión de siempre), grupos fijados y empalme opcional por materia. El estado vive solo en la página (FR-025). El componente no filtra ni ordena combinaciones (FR-024).
-- [ ] T052 [US5] En `apps/frontend/src/pages/SchedulesPage.tsx`, enviar los ajustes en cada generación y mostrar:
-  - «N de M opciones»;
-  - las causas con «quitar este filtro» cuando no hay opciones;
-  - el aviso de los grupos fijados ignorados (FR-029).
-- [ ] T053 [US4] Fijar un grupo desde la fila de la materia en `apps/frontend/src/components/SubjectLegend.tsx` (FR-031).
-- [ ] T054 [US6] Marcar «con empalme» y mostrar el detalle de `overlaps` en `OptionStrip`, `WeekCalendar` y `apps/frontend/src/pages/SavedSchedulesPage.tsx` (FR-032 y FR-023). Las funciones de presentación nuevas van en `apps/frontend/src/lib/schedule-view.ts` con sus tests.
-- [ ] T055 Revisar el teclado y el lector de pantalla del panel y de la hoja inferior (FR-033). Ejecutar axe en claro y oscuro con 0 violaciones, y verificar con Playwright contra el mockup. Ejecutar `lint`, `test` y `build` del frontend, y también los del backend por T050. Abrir el PR de la interfaz.
+  - el tipo `Shift` y `ShiftPayload` de `packages/shared`;
+  - sus tests y los e2e;
+  - `rangeFromShift` y `shiftFromRange` de `common/hour-range.ts` si ya no tienen uso.
+
+  Verificar lint, test y build del backend y del frontend.
+
+### PR UI-2: panel de ajustes
+
+- [ ] T051 [US2] [US3] [US4] [US6] Crear `apps/frontend/src/components/OptionsPanel.tsx` (+ `.css` y `.test.tsx`) según el mockup:
+  - el título «Ajustes», el estado «N de M opciones los cumplen» y el enlace «Ocultar»;
+  - una fila por ajuste (Ordenar, Horas de clase, Horas libres, Horas apartadas, Materias, Profesores excluidos, Empalme), con su valor y una sola fila abierta a la vez (`aria-expanded`);
+  - los valores cambiados con la etiqueta de marcatexto (amarillo con texto oscuro en los dos temas) y los demás en gris;
+  - el contenido de cada fila:
+    - Ordenar: una lista de opciones;
+    - Horas de clase: `HourRangeControl`, que se guarda en la cuenta;
+    - Horas libres: «Las que sean», «Ninguna, sin huecos» o «Hasta» con − y +;
+    - Horas apartadas: hasta 10, cada una con desde, hasta, días y «Quitar»;
+    - Materias: «Incluir» o «Quitar por ahora» y «Soltar» del grupo fijado;
+    - Profesores excluidos: «Volver a incluir»;
+    - Empalme: la explicación y una casilla por materia, sin marcar;
+  - «Quitar mis ajustes», que borra solo los ajustes temporales.
+
+  El estado vive solo en la página (FR-025). El componente no filtra ni ordena combinaciones (FR-024). Las etiquetas de valor salen de funciones puras en `apps/frontend/src/lib/schedule-settings-view.ts`, con sus tests.
+- [ ] T052 [US5] En `apps/frontend/src/pages/SchedulesPage.tsx`:
+  - enviar los ajustes en cada generación, esperando un momento después del último cambio y descartando respuestas viejas;
+  - en escritorio, mostrar el panel abierto a la derecha. Al ocultarlo, y siempre en celular, mostrar la fila de resumen «N de M opciones, con K ajustes»;
+  - en celular, abrir el panel como hoja inferior (`role="dialog"`, foco atrapado, Escape la cierra) con «Ver las N opciones»;
+  - con cero opciones por los ajustes, mostrar «Ninguna opción cumple todo» y cada causa de `blockingFilters` con «Quitar este ajuste» y cuántas opciones vuelven (FR-029). Sin `blockingFilters`, conservar el mensaje de siempre (FR-017);
+  - mostrar en el panel el aviso de los grupos fijados ignorados (FR-014).
+- [ ] T053 [US4] En `apps/frontend/src/components/SubjectLegend.tsx`, un menú «···» por materia (FR-031) con:
+  - «Fijar el grupo N» o «Soltar el grupo»;
+  - «Excluir a <profesor>», que usa los endpoints de exclusión de siempre;
+  - «Quitar por ahora»;
+  - «Permitir empalme en la hora extra», una casilla sin marcar.
+
+  Las materias con grupo fijado muestran «Fijo».
+
+### PR UI-3: empalme visible y revisión final
+
+- [ ] T054 [US6] Marcar «con empalme» y mostrar el detalle de `overlaps` (FR-032 y FR-023):
+  - la etiqueta en el encabezado y en `OptionStrip`;
+  - el detalle bajo los datos de la opción y en la fila de la materia en `SubjectLegend`;
+  - en `WeekCalendar`, las dos clases lado a lado y la hora perdida rayada;
+  - en `SavedScheduleCard` y `SavedSchedulesPage`, la etiqueta y el detalle.
+
+  Las funciones de presentación nuevas van en `apps/frontend/src/lib/schedule-view.ts` con sus tests.
+- [ ] T055 Revisar el teclado y el lector de pantalla del panel y de la hoja inferior (FR-033). Ejecutar axe en claro y oscuro con 0 violaciones, y verificar con Playwright contra el mockup. Ejecutar lint, test y build del frontend, y abrir el PR.
 
 ---
 
@@ -320,7 +370,7 @@ tests se escriben antes de la implementación y deben fallar primero.
 - **Cierre del PR A (T036–T038)**: depende de US1 a US5.
 - **US6 (T039–T046)**: depende del merge del PR A.
 - **Mockup (T047–T048)**: se puede preparar mientras se hace el backend, pero la aprobación es obligatoria antes de la fase 11.
-- **Interfaz (T049–T055)**: depende de T048 y del merge del PR B.
+- **Interfaz (T049–T055)**: depende de T048 y del merge del PR B. UI-2 depende de UI-1 (usa `HourRangeControl`) y UI-3 de UI-2.
 - **Polish (T056–T057)**: al final.
 
 ## Parallel Example: Foundational
@@ -359,7 +409,7 @@ T041 test reglas · T042 test tiempo libre/guardados (en paralelo)
 1. **PR A**: US1 a US5, cerrado con T036 a T038.
 2. **PR B**: US6.
 3. **Mockup aprobado**: T047 y T048.
-4. **PR de la interfaz**: T049 a T055.
+4. **PRs de la interfaz**: UI-1 (T049 y T050), UI-2 (T051 a T053) y UI-3 (T054 y T055).
 5. **Polish**: T056 y T057.
 
 Cada historia se cierra con sus tests en verde, lint y build, y su escenario del

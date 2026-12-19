@@ -59,6 +59,37 @@ aprobado.
 - Q: ¿Se aprueba la spec? → A: Sí, el responsable del producto la aprobó el
   2026-12-18.
 
+### Session 2026-12-19 (mockup de la interfaz, FR-027)
+
+- Q: ¿Se aprueba el mockup del panel? → A: Sí, el responsable del producto aprobó
+  el 2026-12-19 la tercera versión. Son las pantallas «FO3-*» del lienzo de diseño
+  del proyecto (https://claude.ai/artifact/QkWCDBkSwcshEL9HZ3hTtX). Las dos
+  versiones anteriores se descartaron: la primera se veía saturada y de la segunda
+  se eligió la opción B (resumen en lista).
+- Q: ¿Cómo es el panel aprobado? → A: Se llama «Ajustes». En escritorio es una
+  columna a la derecha de Horarios, abierta desde el inicio, con un enlace «Ocultar».
+  Tiene una fila por ajuste con su valor actual y solo una fila abierta a la vez:
+  Ordenar, Horas de clase, Horas libres, Horas apartadas, Materias, Profesores
+  excluidos y Empalme. Cada fila se abre ahí mismo. Debajo va «Quitar mis ajustes».
+- Q: ¿Hay un botón «Ajustar opciones»? → A: No. Con el panel oculto, y siempre en
+  celular, se muestra una fila de resumen («N de M opciones, con K ajustes») con
+  «Mostrar» o «Cambiar». En celular el panel es una hoja inferior con «Ver las N
+  opciones».
+- Q: ¿Cómo se distingue un valor que el alumno cambió? → A: Con una etiqueta de
+  marcatexto amarilla con texto oscuro, en claro y en oscuro. Un valor sin cambiar
+  se ve en gris. El amarillo nunca lleva texto blanco.
+- Q: ¿Dónde se fija un grupo? → A: En el menú «···» de la fila de la materia, en la
+  tabla bajo el calendario. El mismo menú permite excluir al profesor, quitar la
+  materia por ahora y permitir el empalme en la hora extra (sin marcar).
+- Q: ¿Cómo se ve el empalme? → A: Con la etiqueta «Con empalme» en el encabezado y
+  en la tira, el detalle («Viernes de 13:00 a 14:00: X pierde 1 h por Y») bajo los
+  datos de la opción y en la fila de la materia, y en el calendario las dos clases
+  lado a lado con la hora perdida rayada. En Guardados, la tarjeta lleva la misma
+  etiqueta y el mismo detalle.
+- Q: ¿Qué pasa con el turno en Materias? → A: Lo reemplaza «Horas de clase», con
+  dos selectores («Entro después de», «Salgo antes de») y los atajos Mañana, Tarde
+  y Todo el día, que solo llenan los selectores.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Elegir el rango de horas en lugar del turno (Priority: P1)
@@ -345,7 +376,7 @@ la indicación «pierdes 1 h de Gestión de proyectos de software el viernes».
 
 **Interfaz (se detalla tras aprobar el mockup)**
 
-- **FR-028**: Horarios MUST ofrecer un panel «Ajustar opciones» (hoja inferior en
+- **FR-028**: Horarios MUST ofrecer un panel «Ajustes» (hoja inferior en
   celular) con todos los filtros de esta spec y un botón para restablecerlos.
 - **FR-029**: El panel MUST mostrar el contador «N de M opciones» y, con cero
   opciones, las causas de FR-016 con una acción para quitar cada filtro nombrado.
