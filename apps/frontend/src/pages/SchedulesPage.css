@@ -84,12 +84,151 @@
   display: none;
 }
 
+/* The «Ajustes» panel sits to the right of the option on wide screens. */
+.cg-schedules-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cg-schedules-page--docked {
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  gap: var(--cg-space-6);
+}
+
+.cg-schedules-page__panel {
+  position: sticky;
+  top: var(--cg-space-4);
+  align-self: start;
+  max-height: calc(100vh - 2 * var(--cg-space-4));
+  overflow-y: auto;
+  padding-left: var(--cg-space-5);
+  border-left: 1px solid var(--cg-border);
+}
+
+.cg-schedules-page__hide {
+  min-height: var(--cg-touch);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cg-ink);
+  font: inherit;
+  font-size: var(--cg-text-sm);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cg-schedules-page__close {
+  display: grid;
+  place-items: center;
+  width: var(--cg-touch);
+  height: var(--cg-touch);
+  margin-right: calc(-1 * var(--cg-space-2));
+  border: 0;
+  background: transparent;
+  color: var(--cg-ink);
+}
+
+/* Shown when the panel is hidden, and always on phones and tablets. */
+.cg-schedules__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--cg-space-3);
+  padding: var(--cg-space-2) var(--cg-space-1);
+  border-top: 1px solid var(--cg-border);
+  border-bottom: 1px solid var(--cg-border);
+  color: var(--cg-muted);
+}
+
+.cg-schedules__summary svg {
+  flex: none;
+  color: var(--cg-ink);
+}
+
+.cg-schedules__summary p {
+  flex: 1;
+  min-width: 0;
+}
+
+.cg-schedules__summary strong {
+  color: var(--cg-ink);
+}
+
+.cg-schedules__updating {
+  font-size: var(--cg-text-sm);
+}
+
+.cg-schedules__summary-action {
+  min-height: var(--cg-touch);
+  padding: 0 var(--cg-space-1);
+  border: 0;
+  background: transparent;
+  color: var(--cg-ink);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Zero options because of the settings: each cause with a way out (FR-029). */
+.cg-schedules__zero {
+  display: grid;
+  justify-items: start;
+  gap: var(--cg-space-4);
+  max-width: 38rem;
+  padding: var(--cg-space-5) 0;
+}
+
+.cg-schedules__zero h1 {
+  font-size: 2.5rem;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.cg-schedules__lead {
+  color: var(--cg-muted);
+  font-size: var(--cg-text-lg);
+}
+
+.cg-schedules__zero .cg-schedules__summary {
+  justify-self: stretch;
+}
+
+.cg-schedules__causes {
+  justify-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--cg-border);
+}
+
+.cg-schedules__causes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cg-space-2) var(--cg-space-4);
+  padding: var(--cg-space-3) 0;
+  border-bottom: 1px solid var(--cg-border);
+}
+
+.cg-schedules__causes li > span {
+  display: grid;
+}
+
+.cg-schedules__cause-hint {
+  color: var(--cg-muted);
+  font-size: var(--cg-text-sm);
+}
+
 @media (max-width: 639px) {
   .cg-schedules {
     padding-bottom: var(--cg-bottom-bar);
   }
 
-  .cg-schedules__header h1 {
+  .cg-schedules__header h1,
+  .cg-schedules__zero h1 {
     font-size: 1.875rem;
   }
 
