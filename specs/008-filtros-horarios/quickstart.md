@@ -1,7 +1,7 @@
 # Quickstart: validar los filtros de opciones
 
-This guide covers the backend phase. The UI checks are added once the mockup is
-approved.
+This guide covers the backend (sections 1 to 5) and the interface (section 6),
+built from the approved «FO3-*» mockup.
 
 ## Prerequisites
 
@@ -72,3 +72,27 @@ Gestión de proyectos de software (12:00–14:00 on Friday):
 The engine benchmark test runs 8 subjects of the real catalog with every filter
 and with overlap on. Each generation, including the counts for
 `blockingFilters`, must finish in under 1 s.
+
+## 6. Interface
+
+Run the app (`npm run dev`) and sign in with the same student.
+
+- **Materias**: the «Horas de clase» control replaces Mañana/Tarde. Its shortcuts
+  only fill the two selects, and the range stays after reloading (FR-030).
+- **Panel**: at 1024 px and up «Ajustes» sits next to the option, with «Ocultar».
+  Below that, and on a phone, the summary row «N de M opciones» opens it as a
+  bottom sheet. Each row opens in place, one at a time; the counter updates about
+  300 ms after a change (FR-028, FR-029).
+- **Zero options**: settings that leave none show which ones remove them, each with
+  the options it would give back and a button to undo it.
+- **Subject menu**: «…» on a legend row pins that group or excludes the professor;
+  the exclusion also shows in Materias (FR-031).
+- **Blocked time**: «Apartar un horario» draws an «Apartado, 9:00 a 10:00» band on
+  the calendar for the chosen days, with no «Hora libre» under it.
+- **Overlap**: with a subject marked in «Empalme», options that use it show «Con
+  empalme», the detail line, «Empalme» in the strip, both classes side by side
+  with the lost time hatched, and the note in the legend. A saved one shows the
+  same chip and detail in Guardados (FR-032, FR-023). The current catalog only
+  has 1 h sessions, so no real option uses an overlap; the tests cover it.
+- **Accessibility**: the panel, the sheet and the subject menu work with the
+  keyboard alone, and axe reports 0 violations in light and dark (FR-033).
