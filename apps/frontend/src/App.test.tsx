@@ -376,12 +376,13 @@ describe('App routes', () => {
     }
   });
 
-  it('shows the profile for an authenticated visitor', async () => {
+  it('sends the old /profile address, where sign-in used to land, to Inicio', async () => {
     stubAuthenticatedApi();
 
     renderApp(['/profile']);
 
-    expect(await screen.findByText('Ana')).toBeTruthy();
-    expect(screen.getByText('ana@example.com')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Tu próximo semestre' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Mi perfil' })).toBeNull();
   });
+
 });
