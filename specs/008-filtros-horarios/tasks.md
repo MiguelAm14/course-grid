@@ -295,13 +295,13 @@ Guía visual: las pantallas «FO3-*» del mockup aprobado (ver Clarifications de
 
 ### PR UI-1: horas de clase en lugar del turno
 
-- [ ] T049 [US1] Crear `apps/frontend/src/components/HourRangeControl.tsx` (+ `.css` y `.test.tsx`):
+- [X] T049 [US1] Crear `apps/frontend/src/components/HourRangeControl.tsx` (+ `.css` y `.test.tsx`):
   - dos selectores con etiqueta, «Entro después de» y «Salgo antes de», con «Sin límite» y las medias horas de 7:00 a 22:00;
   - los atajos Mañana (salgo antes de 15:00), Tarde (entro después de 12:00) y Todo el día (sin límites), que solo llenan los selectores y se marcan pulsados cuando coinciden;
   - si la entrada no queda antes de la salida, no se guarda y se explica con un mensaje (FR-005).
 
   Usarlo en `apps/frontend/src/pages/PreferencesPage.tsx` en lugar del control de turno, bajo el título «Horas de clase» (FR-030). Guarda con `PUT /preferences/hours`, con la misma actualización optimista y el mismo `SaveStatus` que el resto de Materias. Actualizar `HomePage.tsx` para describir el rango en lugar del turno.
-- [ ] T050 [US1] Quitar el adaptador del turno en el mismo PR:
+- [X] T050 [US1] Quitar el adaptador del turno en el mismo PR:
   - `PUT /preferences/shift`, `UpdateShiftDto`, `shift` en `PreferencesResponse` y `preferredShift` en el usuario de la sesión;
   - el tipo `Shift` y `ShiftPayload` de `packages/shared`;
   - sus tests y los e2e;
