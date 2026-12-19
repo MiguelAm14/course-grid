@@ -84,7 +84,7 @@ The database covers the six MVP user stories:
 | US-01 Scraper/cache | `AcademicPlan`, `Subject`, `Professor`, `CourseOffering`, `ClassSession`, `ScrapeRun` |
 | US-02 Google auth | `User` |
 | US-03 Approved subjects | `ApprovedSubject` |
-| US-04 Course cart and filters | `SubjectSelection`, `ProfessorExclusion`, `User.preferredShift` |
+| US-04 Course cart and filters | `SubjectSelection`, `ProfessorExclusion`, `User.earliestStartMin`, `User.latestEndMin` |
 | US-05 Schedule engine | Reads active `CourseOffering` rows and their `ClassSession` rows |
 | US-06 Saved schedules | `SavedSchedule`, `SavedScheduleItem` |
 
@@ -147,7 +147,8 @@ it are handled.
 ### Student data
 
 - **`User`** — Google identity (`googleId`, `email` unique), display name,
-  photo and the global shift preference (`preferredShift`). `tokenVersion`
+  photo and the global hour range (`earliestStartMin` «entro después de» and
+  `latestEndMin` «salgo antes de», minutes since midnight, both nullable). `tokenVersion`
   (default `0`) is incremented on logout to revoke previously issued JWTs.
 - **`ApprovedSubject`** — composite primary key `(userId, subjectId)`; visual
   progress tracking, no prerequisite validation. Marking is an idempotent upsert
@@ -188,7 +189,7 @@ stay, so it reappears with the student's mark if the portal offers it again.
 
 ### Schedule preferences (US-04)
 
-`SubjectSelection`, `ProfessorExclusion` and `User.preferredShift` are created only
+`SubjectSelection`, `ProfessorExclusion` and the `User` hour range are created only
 by the student's explicit configuration; they are informational inputs for the
 schedule engine and do not validate credits or prerequisites.
 
@@ -198,7 +199,7 @@ schedule engine and do not validate credits or prerequisites.
 | Remove from cart | `deleteMany` by `(userId, subjectId)` | Repeating it leaves zero rows |
 | Exclude professor | `upsert` by `(userId, subjectId, professorId)` | Repeating it keeps a single row |
 | Re-enable professor | `deleteMany` by the composite key | Repeating it leaves zero rows |
-| Update shift | `update User.preferredShift` | Setting the same value is a no-op |
+| Update hour range | `update User.earliestStartMin, latestEndMin` | Setting the same values is a no-op |
 
 The `userId` always comes from the verified JWT; no request body or URL carries a
 user id. The composite keys prevent duplicates, and preferences are preserved when
@@ -209,12 +210,16 @@ a subject loses its active offerings.
 The engine is a read-only consumer of the active catalog and the preferences above;
 it does not add tables or columns.
 
-- **Inputs**: `SubjectSelection`, `ProfessorExclusion`, `User.preferredShift`,
+- **Inputs**: `SubjectSelection`, `ProfessorExclusion`, the `User` hour range,
   active `CourseOffering` rows and their `ClassSession` rows.
 - **Overlap rule**: two sessions conflict when they share `weekday` and their
   half-open ranges `[startMin, endMin)` intersect.
-- **Shift rule**: `MORNING` keeps sessions with `startMin < 720`; `AFTERNOON` keeps
-  `startMin >= 720`; `ANY` applies no filter.
+- **Hour range rule**: a section is kept when every session starts at or after
+  `earliestStartMin` and ends at or before `latestEndMin`; a null limit applies no
+  filter. `CHECK` constraints keep both values within 0–1440 and `earliestStartMin <
+  latestEndMin` when both are set. The migration `hour_range` converted the old
+  shift: `MORNING` became `latestEndMin = 900`, `AFTERNOON` became
+  `earliestStartMin = 720`, `ANY` became no limits, and dropped the `Shift` enum.
 - **Determinism**: subjects are ordered by `Subject.code`, sections by
   `(section, professor)` and combinations by their offering sequence.
 - **Limits**: `POST /api/schedules/generate` returns up to `limit` combinations

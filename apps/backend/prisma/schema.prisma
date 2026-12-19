@@ -27,12 +27,6 @@ enum Weekday {
   FRIDAY
 }
 
-enum Shift {
-  MORNING
-  AFTERNOON
-  ANY
-}
-
 enum ScrapeStatus {
   RUNNING
   SUCCESS
@@ -125,17 +119,22 @@ model ClassSession {
 
 /// A student authenticated through Google OAuth.
 model User {
-  id             String   @id @default(uuid()) @db.Uuid
-  googleId       String   @unique
-  email          String   @unique
-  name           String
-  photoUrl       String?
-  preferredShift Shift    @default(ANY)
+  id               String   @id @default(uuid()) @db.Uuid
+  googleId         String   @unique
+  email            String   @unique
+  name             String
+  photoUrl         String?
+  /// «Entro después de»: earliest start the student accepts, in minutes since
+  /// midnight. Null means no limit.
+  earliestStartMin Int?
+  /// «Salgo antes de»: latest end the student accepts, in minutes since
+  /// midnight. Null means no limit.
+  latestEndMin     Int?
   /// Session version. Incremented on logout to invalidate JWTs issued with an
   /// older version.
-  tokenVersion   Int      @default(0)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  tokenVersion     Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   approvedSubjects    ApprovedSubject[]
   selections          SubjectSelection[]
