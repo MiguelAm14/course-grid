@@ -95,6 +95,7 @@ const expectedResponse = {
       isActive: true,
     },
   ],
+  overlaps: [],
 };
 
 describe('SavedSchedulesService', () => {
@@ -251,6 +252,76 @@ describe('SavedSchedulesService', () => {
         offeringId: OFFERING_A,
         isActive: false,
       });
+    });
+  });
+
+  describe('overlaps', () => {
+    // Friday 12:00-14:00 of Cálculo, and a Física class from 13:00 to 14:00.
+    const withOverlap = {
+      ...savedSchedule,
+      items: [
+        {
+          offering: {
+            ...savedSchedule.items[1].offering,
+            sessions: [
+              {
+                weekday: 'FRIDAY',
+                startMin: 720,
+                endMin: 840,
+                classroom: 'A-1',
+              },
+            ],
+          },
+        },
+        {
+          offering: {
+            ...savedSchedule.items[0].offering,
+            sessions: [
+              {
+                weekday: 'FRIDAY',
+                startMin: 780,
+                endMin: 840,
+                classroom: 'B-1',
+              },
+            ],
+          },
+        },
+      ],
+    };
+
+    it('shows the overlap of a saved schedule, which only the rule can create', async () => {
+      prisma.savedSchedule.findMany.mockResolvedValue([withOverlap]);
+
+      const response = await service.list('user-1');
+
+      expect(response[0].overlaps).toEqual([
+        {
+          subjectId: SUBJECT_A,
+          materia: 'Cálculo',
+          otherSubjectId: SUBJECT_B,
+          dia: 'Viernes',
+          horaInicio: '13:00',
+          horaFin: '14:00',
+          minutos: 60,
+        },
+      ]);
+    });
+
+    it('has no overlaps when the sessions do not touch', async () => {
+      prisma.savedSchedule.findMany.mockResolvedValue([savedSchedule]);
+
+      const response = await service.list('user-1');
+
+      expect(response[0].overlaps).toEqual([]);
+    });
+
+    it('also shows it in the response of a rename', async () => {
+      prisma.savedSchedule.updateMany.mockResolvedValue({ count: 1 });
+      prisma.savedSchedule.findFirst.mockResolvedValue(withOverlap);
+
+      const response = await service.rename('user-1', SCHEDULE_ID, 'Viernes');
+
+      expect(response.overlaps).toHaveLength(1);
     });
   });
 

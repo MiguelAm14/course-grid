@@ -15,6 +15,7 @@ import {
   WEEKDAY_ORDER,
 } from '../common/time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { describeOverlaps } from '../schedules/schedule-overlaps.js';
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -100,6 +101,21 @@ function toResponse(schedule: SelectedSchedule): SavedScheduleResponse {
     name: schedule.name,
     createdAt: schedule.createdAt.toISOString(),
     sections,
+    // The marks used when it was generated are not stored: any overlap in a
+    // saved schedule can only come from the opt-in rule.
+    overlaps: describeOverlaps(
+      schedule.items.map(({ offering }) => ({
+        id: offering.id,
+        subjectId: offering.subject.id,
+        clave: offering.subject.code,
+        materia: offering.subject.name,
+        seccion: offering.section,
+        professorId: '',
+        profesor: offering.professor.name,
+        sessions: offering.sessions,
+      })),
+      null,
+    ),
   };
 }
 
