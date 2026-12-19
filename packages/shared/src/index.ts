@@ -52,6 +52,7 @@ export type {
   GenerateSchedulesRequest,
   ScheduleCombination,
   ScheduleGenerationResponse,
+  ScheduleOverlap,
   ScheduleSection,
   ScheduleSort,
 } from './schedules.js';

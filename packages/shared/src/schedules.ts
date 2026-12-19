@@ -11,10 +11,32 @@ export interface ScheduleSection {
   horarios: CourseSession[];
 }
 
-/** Una combinación válida (una sección por materia, sin empalmes). */
+/**
+ * Tiempo que una materia marcada pierde porque otra clase completa se empalma
+ * con su sesión larga.
+ */
+export interface ScheduleOverlap {
+  /** La materia que pierde tiempo. */
+  subjectId: string;
+  materia: string;
+  /** La materia cuya clase se toma completa. */
+  otherSubjectId: string;
+  dia: DiaSemana;
+  /** Tramo empalmado, `HH:MM`. */
+  horaInicio: string;
+  horaFin: string;
+  minutos: number;
+}
+
+/**
+ * Una combinación válida: una sección por materia, sin empalmes salvo los que
+ * el alumno permitió en la hora extra de una materia marcada.
+ */
 export interface ScheduleCombination {
   id: string;
   sections: ScheduleSection[];
+  /** Vacío cuando la combinación no usa el empalme. */
+  overlaps: ScheduleOverlap[];
 }
 
 /** Criterio para ordenar las combinaciones antes de limitarlas. */
@@ -43,6 +65,11 @@ export interface GenerateSchedulesRequest {
   droppedSubjectIds?: string[];
   /** Grupos fijados: solo se considera ese grupo para su materia. */
   pinnedOfferingIds?: string[];
+  /**
+   * Materias que aceptan empalme en la hora extra. Decisión del alumno: no
+   * viene marcada por defecto ni se sugiere.
+   */
+  overlapSubjectIds?: string[];
 }
 
 /** Filtro del panel cuya sola eliminación devolvería opciones. */
