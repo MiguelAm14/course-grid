@@ -3,6 +3,7 @@ import { GUARDS_METADATA } from '@nestjs/common/constants';
 import type { AuthUser, Shift } from '@course-grid/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import type { UpdateHoursDto } from './dto/update-hours.dto.js';
 import type { UpdateShiftDto } from './dto/update-shift.dto.js';
 import { PreferencesController } from './preferences.controller.js';
 import type { PreferencesService } from './preferences.service.js';
@@ -26,6 +27,7 @@ describe('PreferencesController', () => {
     addExclusion: vi.fn(),
     removeExclusion: vi.fn(),
     setShift: vi.fn(),
+    setHours: vi.fn(),
   };
 
   let controller: PreferencesController;
@@ -47,7 +49,12 @@ describe('PreferencesController', () => {
   });
 
   it('returns the preferences of the authenticated user', async () => {
-    const response = { selectedSubjects: [], exclusions: [], shift: 'ANY' };
+    const response = {
+      selectedSubjects: [],
+      exclusions: [],
+      hours: { desde: null, hasta: null },
+      shift: 'ANY',
+    };
     preferences.getPreferences.mockResolvedValue(response);
 
     await expect(controller.getPreferences(user)).resolves.toBe(response);
@@ -99,6 +106,49 @@ describe('PreferencesController', () => {
       professorId,
       'user-1',
     );
+  });
+
+  describe('updateHours', () => {
+    it('stores a valid range in minutes', async () => {
+      preferences.setHours.mockResolvedValue({
+        desde: '07:00',
+        hasta: '14:00',
+      });
+
+      await expect(
+        controller.updateHours({ desde: '07:00', hasta: '14:00' }, user),
+      ).resolves.toEqual({ desde: '07:00', hasta: '14:00' });
+      expect(preferences.setHours).toHaveBeenCalledWith('user-1', {
+        earliestStartMin: 420,
+        latestEndMin: 840,
+      });
+    });
+
+    it('clears the range with null limits', async () => {
+      preferences.setHours.mockResolvedValue({ desde: null, hasta: null });
+
+      await controller.updateHours({ desde: null, hasta: null }, user);
+
+      expect(preferences.setHours).toHaveBeenCalledWith('user-1', {
+        earliestStartMin: null,
+        latestEndMin: null,
+      });
+    });
+
+    it.each([
+      { desde: '07:15', hasta: null },
+      { desde: '25:00', hasta: null },
+      { desde: '15:00', hasta: '14:00' },
+      { desde: '14:00', hasta: '14:00' },
+      { desde: 420, hasta: null },
+    ])('rejects %j with a reason', async (body) => {
+      await expect(
+        Promise.resolve().then(() =>
+          controller.updateHours(body as unknown as UpdateHoursDto, user),
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(preferences.setHours).not.toHaveBeenCalled();
+    });
   });
 
   describe('updateShift', () => {

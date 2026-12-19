@@ -14,6 +14,7 @@ import {
 import type {
   AuthUser,
   ExclusionResponse,
+  HourRangePayload,
   PreferencesResponse,
   SelectionResponse,
   Shift,
@@ -21,6 +22,8 @@ import type {
 } from '@course-grid/shared';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { parseHourRange } from '../common/hour-range.js';
+import { UpdateHoursDto } from './dto/update-hours.dto.js';
 import { UpdateShiftDto } from './dto/update-shift.dto.js';
 import { PreferencesService } from './preferences.service.js';
 
@@ -86,7 +89,16 @@ export class PreferencesController {
     await this.preferences.removeExclusion(subjectId, professorId, user.id);
   }
 
-  /** Updates the global shift preference of the user. */
+  /** Stores the hour range of the user: «entro después de», «salgo antes de». */
+  @Put('hours')
+  async updateHours(
+    @Body() dto: UpdateHoursDto,
+    @CurrentUser() user: AuthUser,
+  ): Promise<HourRangePayload> {
+    return this.preferences.setHours(user.id, parseHourRange(dto));
+  }
+
+  /** Temporary adapter for the old shift control; stored as an hour range. */
   @Put('shift')
   async updateShift(
     @Body() dto: UpdateShiftDto,

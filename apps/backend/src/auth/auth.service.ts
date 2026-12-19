@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { AuthUser } from '@course-grid/shared';
+import { shiftFromRange } from '../common/hour-range.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { User } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -72,7 +73,7 @@ export function toAuthUser(user: User): AuthUser {
     email: user.email,
     name: user.name,
     photoUrl: user.photoUrl,
-    preferredShift: user.preferredShift,
+    preferredShift: shiftFromRange(user),
   };
 }
 
