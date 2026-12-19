@@ -93,7 +93,10 @@ export class CatalogService {
     }));
   }
 
-  /** Searches subjects of a plan by clave or name, with their professors. */
+  /**
+   * Searches the plan's offered subjects (at least one active group) by clave
+   * or name, with their professors.
+   */
   async searchSubjects(
     planCode: string,
     query?: string,
@@ -107,6 +110,7 @@ export class CatalogService {
     const subjects = await this.prisma.subject.findMany({
       where: {
         plan: { code },
+        offerings: { some: { isActive: true } },
         ...(text
           ? {
               OR: [

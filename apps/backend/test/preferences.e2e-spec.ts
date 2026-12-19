@@ -174,6 +174,19 @@ describeDb('Preferences API (e2e)', () => {
       ],
     });
 
+    // A subject whose only group is gone must not be offered in the search.
+    const notOffered = await prisma.subject.create({
+      data: { planId: plan.id, code: 'QUI301', name: 'Química', credits: 5 },
+    });
+    await prisma.courseOffering.create({
+      data: {
+        subjectId: notOffered.id,
+        professorId: beto.id,
+        section: 'A',
+        isActive: false,
+      },
+    });
+
     userA = await createTestUser(prisma, {
       email: `preferences-a-${suffix}@example.com`,
     });
@@ -476,7 +489,7 @@ describeDb('Preferences API (e2e)', () => {
     expect(updatedUserBView.body.shift).toBe('AFTERNOON');
   });
 
-  it('searches subjects by plan and query with their professors', async () => {
+  it('searches the offered subjects by plan and query with their professors', async () => {
     const all = await request(app.getHttpServer())
       .get('/api/catalog/subjects')
       .query({ plan: planCode })
