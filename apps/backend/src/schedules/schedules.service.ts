@@ -25,12 +25,14 @@ import {
   hasPanelFilters,
 } from './panel-filters.js';
 import type { PanelFilters } from './panel-filters.js';
+import { describeOverlaps } from './schedule-overlaps.js';
 import type { ScheduleSettings } from './schedule-settings.js';
 
 const DEFAULT_LIMIT = 50;
 
 function toScheduleCombination(
   offerings: EngineOffering[],
+  marked: ReadonlySet<string>,
 ): ScheduleCombination {
   const sections: ScheduleSection[] = offerings.map((offering) => ({
     offeringId: offering.id,
@@ -56,6 +58,7 @@ function toScheduleCombination(
   return {
     id: sections.map((section) => section.offeringId).join('|'),
     sections,
+    overlaps: marked.size === 0 ? [] : describeOverlaps(offerings, marked),
   };
 }
 
@@ -221,6 +224,12 @@ export class SchedulesService {
       );
     }
 
+    // Only subjects that take part in this generation can use the overlap.
+    const overlapSubjectIds = new Set(
+      (settings.overlapSubjectIds ?? []).filter((subjectId) =>
+        baseSubjects.some((subject) => subject.subjectId === subjectId),
+      ),
+    );
     const filters: PanelFilters = {
       range: {
         startMin:
@@ -235,6 +244,7 @@ export class SchedulesService {
       maxFreeMinutes: settings.maxFreeMinutes ?? null,
       blockedTimes: settings.blockedTimes ?? [],
       pinned,
+      overlapSubjectIds,
     };
     const filtered = hasPanelFilters(filters);
     const { subjects, emptyClaves } = filterSubjects(baseSubjects, filters);
@@ -245,12 +255,15 @@ export class SchedulesService {
         : sortCombinations(
             generateCombinations(subjects, {
               maxFreeMinutes: filters.maxFreeMinutes,
+              overlapSubjectIds,
             }),
             sort,
           );
 
     if (allCombinations.length === 0) {
-      const base = filtered ? countCombinations(baseSubjects) : 0;
+      const base = filtered
+        ? countCombinations(baseSubjects, { overlapSubjectIds })
+        : 0;
 
       if (base === 0) {
         return reply(
@@ -279,7 +292,9 @@ export class SchedulesService {
 
     const combinations = allCombinations
       .slice(0, max)
-      .map(toScheduleCombination);
+      .map((combination) =>
+        toScheduleCombination(combination, overlapSubjectIds),
+      );
 
     return {
       combinations,
@@ -288,7 +303,7 @@ export class SchedulesService {
       truncated: allCombinations.length > max,
       emptyReason: null,
       totalWithoutFilters: filtered
-        ? countCombinations(baseSubjects)
+        ? countCombinations(baseSubjects, { overlapSubjectIds })
         : allCombinations.length,
       blockingFilters: [],
       ignoredPinnedOfferingIds,

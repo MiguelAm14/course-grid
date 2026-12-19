@@ -20,6 +20,8 @@ export interface ScheduleSettings {
   blockedTimes: BlockedTimeMinutes[];
   droppedSubjectIds: string[];
   pinnedOfferingIds: string[];
+  /** Subjects the student marked to accept overlap in the extra hour. */
+  overlapSubjectIds: string[];
 }
 
 const SORTS: readonly ScheduleSort[] = [
@@ -156,5 +158,6 @@ export function parseScheduleSettings(body: unknown): ScheduleSettings {
     blockedTimes: blockedRaw.map(parseBlockedTime),
     droppedSubjectIds: parseIds(raw.droppedSubjectIds, 'droppedSubjectIds'),
     pinnedOfferingIds: parseIds(raw.pinnedOfferingIds, 'pinnedOfferingIds'),
+    overlapSubjectIds: parseIds(raw.overlapSubjectIds, 'overlapSubjectIds'),
   };
 }

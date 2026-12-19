@@ -571,6 +571,95 @@ describeDb('Schedules API (e2e)', () => {
     await generate(body).expect(400);
   });
 
+  it('allows a class in the extra hour only for a subject the student marked', async () => {
+    const professor = await prisma.professor.findFirstOrThrow({
+      where: { id: professorAna.id },
+    });
+    const calculoLong = await prisma.courseOffering.create({
+      data: {
+        subjectId: subjectA.id,
+        professorId: professor.id,
+        section: 'F',
+      },
+    });
+    const fisicaExtra = await prisma.courseOffering.create({
+      data: {
+        subjectId: subjectB.id,
+        professorId: professor.id,
+        section: 'F',
+      },
+    });
+
+    try {
+      await prisma.classSession.createMany({
+        data: [
+          {
+            offeringId: calculoLong.id,
+            weekday: 'FRIDAY',
+            startMin: 720,
+            endMin: 840,
+            classroom: 'M-F',
+          },
+          {
+            offeringId: fisicaExtra.id,
+            weekday: 'FRIDAY',
+            startMin: 780,
+            endMin: 840,
+            classroom: 'F-F',
+          },
+        ],
+      });
+      const pins = [calculoLong.id, fisicaExtra.id];
+
+      const never = await generate({ pinnedOfferingIds: pins }).expect(200);
+      expect(never.body.total).toBe(0);
+
+      const wrongSubject = await generate({
+        pinnedOfferingIds: pins,
+        overlapSubjectIds: [subjectB.id],
+      }).expect(200);
+      expect(wrongSubject.body.total).toBe(0);
+
+      const marked = await generate({
+        pinnedOfferingIds: pins,
+        overlapSubjectIds: [subjectA.id],
+      }).expect(200);
+      expect(marked.body.total).toBe(1);
+      expect(marked.body.combinations[0].overlaps).toEqual([
+        {
+          subjectId: subjectA.id,
+          materia: 'Cálculo',
+          otherSubjectId: subjectB.id,
+          dia: 'Viernes',
+          horaInicio: '13:00',
+          horaFin: '14:00',
+          minutos: 60,
+        },
+      ]);
+    } finally {
+      await prisma.courseOffering.deleteMany({
+        where: { id: { in: [calculoLong.id, fisicaExtra.id] } },
+      });
+    }
+  });
+
+  it('keeps every other combination free of overlaps when a subject is marked', async () => {
+    const response = await generate({
+      overlapSubjectIds: [subjectA.id],
+    }).expect(200);
+
+    expect(response.body.total).toBe(3);
+    for (const combination of response.body.combinations) {
+      expect(combination.overlaps).toEqual([]);
+    }
+    assertNoOverlaps(response.body.combinations);
+  });
+
+  it('rejects an invalid list of marked subjects', async () => {
+    await generate({ overlapSubjectIds: 'x' }).expect(400);
+    await generate({ overlapSubjectIds: ['a', 'a'] }).expect(400);
+  });
+
   it('rejects an unknown sort', async () => {
     await generate({ sort: 'SHORTEST' as never }).expect(400);
   });
