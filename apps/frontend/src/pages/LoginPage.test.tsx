@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TEASER_INTERVAL_MS } from '../components/OptionsTeaser';
 import { ThemeProvider } from '../theme/ThemeProvider';
 import { LoginPage } from './LoginPage';
 
@@ -13,6 +14,8 @@ function renderLogin(url = '/') {
     </MemoryRouter>,
   );
 }
+
+afterEach(() => vi.useRealTimers());
 
 describe('LoginPage', () => {
   it('links to the Google sign-in', () => {
@@ -28,6 +31,17 @@ describe('LoginPage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Arma tu horario como tú lo quieres.' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /modo (oscuro|claro)/ })).toBeTruthy();
+  });
+
+  it('cycles through example options like the strip in Horarios', () => {
+    vi.useFakeTimers();
+    renderLogin();
+
+    expect(screen.getByText('Opción 1 de 12')).toBeTruthy();
+    act(() => {
+      vi.advanceTimersByTime(TEASER_INTERVAL_MS);
+    });
+    expect(screen.getByText('Opción 2 de 12')).toBeTruthy();
   });
 
   it('explains a failed OAuth flow', () => {

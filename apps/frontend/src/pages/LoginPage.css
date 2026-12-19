@@ -24,10 +24,16 @@
 
 .cg-login__sheet {
   display: grid;
-  align-content: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--cg-space-7);
+  padding-inline: clamp(1.5rem, 6vw, 5rem);
+}
+
+.cg-login__copy {
+  display: grid;
   justify-items: start;
   gap: var(--cg-space-5);
-  padding-inline: clamp(1.5rem, 6vw, 5rem);
 }
 
 .cg-login h1 {
@@ -52,12 +58,19 @@
   font-weight: 600;
 }
 
-.cg-login__sheet .cg-button {
+.cg-login__copy .cg-button {
   min-height: 3rem;
   margin-top: var(--cg-space-2);
   padding: 0 var(--cg-space-5);
   font-size: var(--cg-text-lg);
   text-decoration: none;
+}
+
+@media (max-width: 900px) {
+  .cg-login__sheet {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
 }
 
 @media (max-width: 640px) {
