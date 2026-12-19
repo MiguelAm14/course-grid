@@ -30,7 +30,6 @@ const user = {
   email: 'ana@example.com',
   name: 'Ana',
   photoUrl: 'https://example.com/ana.png',
-  preferredShift: 'ANY',
   tokenVersion: 0,
   createdAt: new Date(),
   updatedAt: new Date(),

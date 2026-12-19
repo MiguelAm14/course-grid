@@ -76,7 +76,6 @@ function buildService(
       selectedSubjects,
       exclusions: [],
       hours,
-      shift: 'ANY',
     } satisfies PreferencesResponse),
   };
 

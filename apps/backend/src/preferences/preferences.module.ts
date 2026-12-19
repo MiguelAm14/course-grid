@@ -3,7 +3,7 @@ import { AuthModule } from '../auth/auth.module.js';
 import { PreferencesController } from './preferences.controller.js';
 import { PreferencesService } from './preferences.service.js';
 
-/** Cart, professor exclusions and shift preference of the student. */
+/** Cart, professor exclusions and hour range of the student. */
 @Module({
   imports: [AuthModule],
   controllers: [PreferencesController],

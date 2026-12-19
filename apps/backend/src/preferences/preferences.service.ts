@@ -6,15 +6,9 @@ import type {
   ProfessorRef,
   SelectedSubject,
   SelectionResponse,
-  Shift,
-  ShiftPayload,
   SubjectExclusions,
 } from '@course-grid/shared';
-import {
-  rangeFromShift,
-  shiftFromRange,
-  toHourRange,
-} from '../common/hour-range.js';
+import { toHourRange } from '../common/hour-range.js';
 import type { StoredHourRange } from '../common/hour-range.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -93,7 +87,6 @@ export class PreferencesService {
       selectedSubjects,
       exclusions: groupedExclusions,
       hours: toHourRange(range),
-      shift: shiftFromRange(range),
     };
   }
 
@@ -186,15 +179,5 @@ export class PreferencesService {
     });
 
     return toHourRange(user);
-  }
-
-  /**
-   * Temporary adapter: the old shift is stored as the range that replaced it.
-   * It goes away with the shift control in the UI phase.
-   */
-  async setShift(userId: string, shift: Shift): Promise<ShiftPayload> {
-    await this.setHours(userId, rangeFromShift(shift));
-
-    return { shift };
   }
 }

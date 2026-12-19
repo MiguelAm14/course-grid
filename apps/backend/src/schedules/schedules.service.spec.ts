@@ -22,7 +22,6 @@ const basePreferences: PreferencesResponse = {
   ],
   exclusions: [],
   hours: { desde: null, hasta: null },
-  shift: 'ANY',
 };
 
 const monCalculo = {

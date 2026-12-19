@@ -35,7 +35,7 @@ describe('PreferencesService', () => {
   });
 
   describe('getPreferences', () => {
-    it('projects selections, grouped exclusions, the hour range and the derived shift', async () => {
+    it('projects selections, grouped exclusions and the hour range', async () => {
       prisma.user.findUnique.mockResolvedValue({
         earliestStartMin: null,
         latestEndMin: 900,
@@ -96,11 +96,10 @@ describe('PreferencesService', () => {
           },
         ],
         hours: { desde: null, hasta: '15:00' },
-        shift: 'MORNING',
       });
     });
 
-    it('derives ANY from a range that is not a shift', async () => {
+    it('formats a range with both limits', async () => {
       prisma.user.findUnique.mockResolvedValue({
         earliestStartMin: 420,
         latestEndMin: 840,
@@ -111,21 +110,6 @@ describe('PreferencesService', () => {
       const response = await service.getPreferences('user-1');
 
       expect(response.hours).toEqual({ desde: '07:00', hasta: '14:00' });
-      expect(response.shift).toBe('ANY');
-    });
-
-    it('derives AFTERNOON from entering at noon', async () => {
-      prisma.user.findUnique.mockResolvedValue({
-        earliestStartMin: 720,
-        latestEndMin: null,
-      });
-      prisma.subjectSelection.findMany.mockResolvedValue([]);
-      prisma.professorExclusion.findMany.mockResolvedValue([]);
-
-      const response = await service.getPreferences('user-1');
-
-      expect(response.hours).toEqual({ desde: '12:00', hasta: null });
-      expect(response.shift).toBe('AFTERNOON');
     });
 
     it('filters every query by the authenticated user', async () => {
@@ -169,7 +153,6 @@ describe('PreferencesService', () => {
         selectedSubjects: [],
         exclusions: [],
         hours: { desde: null, hasta: null },
-        shift: 'ANY',
       });
     });
   });
@@ -328,27 +311,5 @@ describe('PreferencesService', () => {
         select: { earliestStartMin: true, latestEndMin: true },
       });
     });
-  });
-
-  describe('setShift (temporary adapter)', () => {
-    it.each([
-      ['MORNING', { earliestStartMin: null, latestEndMin: 900 }],
-      ['AFTERNOON', { earliestStartMin: 720, latestEndMin: null }],
-      ['ANY', { earliestStartMin: null, latestEndMin: null }],
-    ] as const)(
-      'stores %s as the range that replaced it',
-      async (shift, range) => {
-        prisma.user.update.mockResolvedValue(range);
-
-        await expect(service.setShift('user-1', shift)).resolves.toEqual({
-          shift,
-        });
-        expect(prisma.user.update).toHaveBeenCalledWith({
-          where: { id: 'user-1' },
-          data: range,
-          select: { earliestStartMin: true, latestEndMin: true },
-        });
-      },
-    );
   });
 });

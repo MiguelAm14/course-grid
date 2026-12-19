@@ -12,7 +12,6 @@ const session: AuthenticatedSession = {
     email: 'ana@example.com',
     name: 'Ana',
     photoUrl: null,
-    preferredShift: 'ANY',
   },
   expiresAt: new Date('2026-11-20T00:00:00.000Z'),
 };

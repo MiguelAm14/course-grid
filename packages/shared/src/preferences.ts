@@ -1,5 +1,3 @@
-import type { Shift } from './auth.js';
-
 /** Un profesor de una materia en los resultados de búsqueda. */
 export interface ProfessorRef {
   professorId: string;
@@ -52,8 +50,6 @@ export interface PreferencesResponse {
   selectedSubjects: SelectedSubject[];
   exclusions: SubjectExclusions[];
   hours: HourRange;
-  /** Derivado del rango; se elimina junto con el turno. */
-  shift: Shift;
 }
 
 /** Respuesta de agregar una materia al carrito. */
@@ -65,9 +61,4 @@ export interface SelectionResponse {
 export interface ExclusionResponse {
   subjectId: string;
   professorId: string;
-}
-
-/** Cuerpo y respuesta de `PUT /api/preferences/shift`. */
-export interface ShiftPayload {
-  shift: Shift;
 }
