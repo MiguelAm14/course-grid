@@ -169,17 +169,17 @@ tests se escriben antes de la implementación y deben fallar primero.
 
 **Independent Test**: `{ maxFreeMinutes: 0 }` solo devuelve opciones sin huecos. `{ blockedTimes: [{ desde: '14:00', hasta: '15:00', dias: [] }] }` no devuelve ninguna sesión que toque ese tramo (escenarios 5 y 6).
 
-- [ ] T026 [P] [US3] Tests (fallando) en `schedule-engine.spec.ts`:
+- [X] T026 [P] [US3] Tests (fallando) en `schedule-engine.spec.ts`:
   - `applyBlockedTimes(offerings, blocked)` quita un grupo si alguna sesión, en un día del tramo, cruza `[desde, hasta)`. `dias: []` significa todos los días. Una clase que termina justo a las 14:00 no toca el tramo de 14:00 a 15:00;
   - `searchCombinations` con `maxFreeMinutes` descarta, en la hoja, las combinaciones con `weeklyFreeMinutes > maxFreeMinutes`, y 0 deja solo las que no tienen huecos (FR-009).
-- [ ] T027 [P] [US3] Tests (fallando) en `schedule-settings.spec.ts`:
+- [X] T027 [P] [US3] Tests (fallando) en `schedule-settings.spec.ts`:
   - `maxFreeMinutes` es un «entero de 0 a 2400 o `null`»;
   - `blockedTimes` admite «máximo 10» elementos;
   - `desde` y `hasta` deben estar en medias horas y cumplir `desde < hasta`;
   - `dias` solo admite las etiquetas en español, sin repetir.
 
   Cualquier otro caso da 400.
-- [ ] T028 [US3] Implementar `applyBlockedTimes`, el corte por tiempo libre en la búsqueda, los campos en `parseScheduleSettings` y su uso en `schedules.service.ts`. Agregar un caso e2e con un tramo apartado en `apps/backend/test/schedules.e2e-spec.ts`. Deben pasar T026 y T027.
+- [X] T028 [US3] Implementar `applyBlockedTimes`, el corte por tiempo libre en la búsqueda, los campos en `parseScheduleSettings` y su uso en `schedules.service.ts`. Agregar un caso e2e con un tramo apartado en `apps/backend/test/schedules.e2e-spec.ts`. Deben pasar T026 y T027.
 
 ---
 
@@ -189,16 +189,16 @@ tests se escriben antes de la implementación y deben fallar primero.
 
 **Independent Test**: escenarios 7, 8 y 9 del quickstart.
 
-- [ ] T029 [P] [US4] Tests (fallando) en `schedules.service.spec.ts`:
+- [X] T029 [P] [US4] Tests (fallando) en `schedules.service.spec.ts`:
   - `droppedSubjectIds` quita esas materias de la búsqueda, pero no de la selección guardada;
   - un id que no está en la selección se ignora;
   - quitar todas da `total: 0` con «No queda ninguna materia activa…»;
   - `pinnedOfferingIds` deja solo ese grupo para su materia;
   - un id inactivo o desconocido aparece en `ignoredPinnedOfferingIds`, y el resultado es igual que sin fijar;
   - el fijado de una materia quitada se ignora sin aviso.
-- [ ] T030 [P] [US4] Tests (fallando) en `schedule-settings.spec.ts`: `droppedSubjectIds` y `pinnedOfferingIds` son arreglos de `string` sin repetidos. Otro valor da 400.
-- [ ] T031 [US4] Implementar los dos campos en `parseScheduleSettings` y en `schedules.service.ts`, con el filtrado a nivel de grupo antes de la búsqueda (R3). Deben pasar T029 y T030.
-- [ ] T032 [US4] Agregar casos e2e en `apps/backend/test/schedules.e2e-spec.ts` para un grupo fijado activo, un grupo fijado inactivo y una materia quitada.
+- [X] T030 [P] [US4] Tests (fallando) en `schedule-settings.spec.ts`: `droppedSubjectIds` y `pinnedOfferingIds` son arreglos de `string` sin repetidos. Otro valor da 400.
+- [X] T031 [US4] Implementar los dos campos en `parseScheduleSettings` y en `schedules.service.ts`, con el filtrado a nivel de grupo antes de la búsqueda (R3). Deben pasar T029 y T030.
+- [X] T032 [US4] Agregar casos e2e en `apps/backend/test/schedules.e2e-spec.ts` para un grupo fijado activo, un grupo fijado inactivo y una materia quitada.
 
 ---
 
@@ -208,27 +208,27 @@ tests se escriben antes de la implementación y deben fallar primero.
 
 **Independent Test**: con ajustes que dejan 0, `blockingFilters` nombra cada filtro cuya sola eliminación da opciones, con `totalWithout > 0` (escenario 10, SC-003).
 
-- [ ] T033 [P] [US5] Tests (fallando) en `schedules.service.spec.ts`:
+- [X] T033 [P] [US5] Tests (fallando) en `schedules.service.spec.ts`:
   - sin rango ni ajustes, `totalWithoutFilters === total` y `blockingFilters` es `[]`;
   - con un filtro que reduce el número de opciones, `totalWithoutFilters` es el conteo de la base (la selección menos los profesores excluidos);
   - con 0 opciones y una base con resultados, se listan solo los filtros que devuelven opciones: `HOURS_FROM` y `HOURS_TO` por separado, `MAX_FREE`, `BLOCKED_TIME` con su `index` y `PINNED` con su `offeringId`;
   - una materia quitada nunca aparece como causa;
   - si la base no da opciones, se usa el `emptyReason` de hoy con `blockingFilters: []` (FR-017);
   - el caso del spec: un rango que deja a una materia sin grupos nombra el rango.
-- [ ] T034 [US5] Implementar en `schedules.service.ts`:
+- [X] T034 [US5] Implementar en `schedules.service.ts`:
   - `totalWithoutFilters`, calculado con `countCombinations` sobre la base solo si hay algún filtro activo;
   - `blockingFilters`, contando la base con todos los filtros menos uno, solo cuando `total === 0`;
   - el mensaje de `emptyReason` para «los filtros no dejan opciones».
 
   Deben pasar T033 y T008.
-- [ ] T035 [US5] Agregar un caso e2e en `apps/backend/test/schedules.e2e-spec.ts` con dos filtros que juntos dejan 0 opciones y que se reportan con sus conteos.
+- [X] T035 [US5] Agregar un caso e2e en `apps/backend/test/schedules.e2e-spec.ts` con dos filtros que juntos dejan 0 opciones y que se reportan con sus conteos.
 
 ---
 
 ## Phase 8: Cierre del PR A (backend, historias 1 a 5)
 
-- [ ] T036 Agregar un test de rendimiento en `apps/backend/src/schedules/schedule-engine.bench.spec.ts`, con un catálogo sintético de 8 materias de 5 grupos cada una (el peor caso real, R3). La generación con todos los filtros activos más los conteos de `blockingFilters` debe terminar en menos de 1 s (SC-001).
-- [ ] T037 Verificar el backend: `lint:check`, `npm test`, `test:e2e`, `tsc` o `build`, más `db:validate` y `db:status`. Verificar el frontend con `lint`, `test` y `build`: Materias sigue funcionando con el adaptador del turno. Comprobar a mano los escenarios 1 a 10 de [quickstart.md](./quickstart.md) contra la base con datos reales.
+- [X] T036 Agregar un test de rendimiento en `apps/backend/src/schedules/schedule-engine.bench.spec.ts`, con un catálogo sintético de 8 materias de 5 grupos cada una (el peor caso real, R3). La generación con todos los filtros activos más los conteos de `blockingFilters` debe terminar en menos de 1 s (SC-001).
+- [X] T037 Verificar el backend: `lint:check`, `npm test`, `test:e2e`, `tsc` o `build`, más `db:validate` y `db:status`. Verificar el frontend con `lint`, `test` y `build`: Materias sigue funcionando con el adaptador del turno. Comprobar a mano los escenarios 1 a 10 de [quickstart.md](./quickstart.md) contra la base con datos reales.
 - [ ] T038 Abrir el PR A desde una rama `feat/schedule-filters-engine`:
   - commits por área: `feat(shared): …`, `feat(db): …`, `feat(schedules): …` y `feat(preferences): …`;
   - cuerpo en inglés con la plantilla: Summary, Changes, Verification y Notes;

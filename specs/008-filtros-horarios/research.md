@@ -76,8 +76,9 @@ what was chosen, why, and what else was considered.
 
 - **Decision**:
   - `total` is the count with all settings.
-  - `totalWithoutFilters` is the count with only the selection and the professor
-    exclusions, the base that Materias defined before this phase. It leaves out
+  - `totalWithoutFilters` is the count with only the selection (minus the subjects
+    dropped for this generation) and the professor exclusions, the base that Materias defined before this phase. Dropped subjects stay out of
+    it: counting them back in would make «N de M» show an M smaller than N. It leaves out
     the hour range too: the range sits in the panel and the spec's edge case names
     it as a cause. It is computed only when the range or a panel setting is
     active; otherwise it equals `total`.
