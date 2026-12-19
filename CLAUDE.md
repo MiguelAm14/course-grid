@@ -70,7 +70,7 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on PRs to `main`.
 - `scraper/` — Two-step ASP.NET Web Forms flow: GET the form, extract `__VIEWSTATE`/`__EVENTVALIDATION`, then POST with a shared cookie jar. Transport is `aspnet-form.client`, parsing is `horarios-html.parser` (Cheerio), and mapping to the DB is `catalog-mapper`, `catalog-persistence.service`. Orchestration lives in `scraper-refresh.service` and `scrape-run.service` (`ScrapeRun` rows track runs and recover stale ones). `scrape-scheduler.service` refreshes hourly against a TTL (`cache-policy.ts`). Refresh and status endpoints are guarded by `scraper-admin.guard` (email in `SCRAPER_ADMIN_EMAILS`). Details: [docs/web-scraper.md](docs/web-scraper.md).
 - `catalog/` — Public reads of plans and offerings.
 - `auth/` — Google OAuth (passport) issues a JWT stored in the `cg_session` cookie, also accepted as `Authorization: Bearer`. `JwtAuthGuard` plus the `@CurrentUser()` decorator scope all student data to the user. Details: [docs/auth.md](docs/auth.md).
-- `progress/` (approved subjects), `preferences/` (selected subjects, excluded professors, shift), `saved-schedules/` — per-user CRUD.
+- `progress/` (approved subjects), `preferences/` (selected subjects, excluded professors, shift), `saved-schedules/` — per-user CRUD (list, save, rename with `PATCH /saved-schedules/:id`, delete).
 - `schedules/` — `schedule-engine.ts` holds pure functions: shift and exclusion filtering plus backtracking combination generation with overlap checks. Most of the engine's tests target it. `schedules.service.ts` loads preferences and offerings from Prisma, runs the engine and maps results to shared contracts.
 - `common/time.ts` — Minutes-since-midnight helpers and Spanish weekday labels.
 
@@ -82,7 +82,13 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on PRs to `main`.
 - Times are stored as `startMin`/`endMin` (minutes since midnight). The API exposes Spanish day labels and `HH:MM` strings, while the DB uses an English `Weekday` enum.
 - Code identifiers are in English. User-facing and stored values may be Spanish (contract fields like `materia`, `seccion`, `profesor`, `dia` mirror the portal).
 
-**Frontend** (`apps/frontend/src`): `lib/api.ts` `apiFetch` calls `VITE_API_URL` (default `http://localhost:3000/api`) with `credentials: 'include'` for the session cookie. `auth/AuthProvider` + `ProtectedRoute` gate the pages in `pages/`, one page per user story.
+**Frontend** (`apps/frontend/src`): `lib/api.ts` `apiFetch` calls `VITE_API_URL` (default `http://localhost:3000/api`) with `credentials: 'include'` for the session cookie. `setUnauthorizedHandler` lets `AuthProvider` react when a 401 arrives during use (the session expired). One page per user story in `pages/`.
+
+- **Routes** (`App.tsx`): `SessionRoot` is the root. While the session loads it shows «Cargando…»; anonymous visitors see `LoginPage` (and the path they wanted is restored after login); authenticated ones get `StudentDataProvider` > `AppLayout` > the page. `AppLayout` renders the skip link, `TopBar`, `FolderTabs` (Mi avance, Materias, Horarios, Guardados, with counters) and the sheet. Pages must not render their own `<main>`.
+- **State**: `data/StudentDataProvider` (`useStudentData`) holds plan, progress, preferences and saved schedules once for all tabs, with `setProgress/setPreferences/setSaved` for optimistic updates. `theme/ThemeProvider` sets `data-theme` on `<html>` (an inline script in `index.html` sets it before paint). `components/ToastProvider` shows the notices with «Deshacer» (6 s).
+- **Styles** ("Escritorio" design system): `styles/tokens.css` (`--cg-*` colours, spacing, type, light and dark by `data-theme`) and `styles/base.css`. Every component and page has its own `.css` with the `cg-` prefix. There is no global stylesheet beyond those two.
+- **`lib/`** is pure presentation and never filters, reorders or discards what the API returns: `schedule-view` (bars, key facts, names), `subject-colors`, `flow-steps`, `subject-search`, `run-limited` (at most 4 requests at once). Business rules stay in the backend.
+- Horarios asks the API for the first 50 combinations and loads all of them on demand («Ver las N»); the option strip only renders the thumbnails near the viewport once there are more than 150.
 
 ## Conventions
 

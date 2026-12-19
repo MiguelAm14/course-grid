@@ -545,23 +545,23 @@ eliminar y deshacer, y seguir la acción de la alerta (quickstart, escenarios 5 
 **Purpose**: limpieza, adaptabilidad, accesibilidad, documentación y verificación
 final.
 
-- [ ] T073 [P] Escribir un test de humo de navegación por teclado en `apps/frontend/src/App.test.tsx`. Desde Inicio autenticado, solo con `userEvent.tab()` y Enter, se llega a cada pestaña y se activa su acción principal (SC-005).
-- [ ] T074 Revisar cada pantalla a 360, 390, 768, 1024 y 1440 px de ancho, en modo claro y oscuro:
+- [X] T073 [P] Escribir un test de humo de navegación por teclado en `apps/frontend/src/App.test.tsx`. Desde Inicio autenticado, solo con `userEvent.tab()` y Enter, se llega a cada pestaña y se activa su acción principal (SC-005).
+- [X] T074 Revisar cada pantalla a 360, 390, 768, 1024 y 1440 px de ancho, en modo claro y oscuro:
   - Sin desplazamiento horizontal ni textos encimados.
   - Pestañas desplazables, barra de acción fija y calendario de un día en celular.
   - Corregir lo que falle en los `.css` correspondientes (FR-036, SC-008).
-- [ ] T075 Auditar con Lighthouse o axe DevTools cada pantalla en ambos temas:
+- [X] T075 Auditar con Lighthouse o axe DevTools cada pantalla en ambos temas:
   - Contraste AA, nombres accesibles y objetivos de 44 px.
   - Ajustar los tokens de `apps/frontend/src/styles/tokens.css` que no cumplan, sin cambiar el carácter de la paleta.
   - Registrar el resultado en la descripción del PR (FR-038, SC-006).
 - [ ] T076 Probar con NVDA o Narrador que se anuncian «Cambios guardados», los avisos de guardar y eliminar y los errores. Con «reducir movimiento» activado no debe haber animaciones (FR-039, FR-040).
-- [ ] T077 [P] Revisar textos de interfaz en todas las páginas y componentes:
+- [X] T077 [P] Revisar textos de interfaz en todas las páginas y componentes:
   - Español en voz activa y sentence case.
   - Sin etiquetas en mayúsculas ni flechas añadidas a los botones.
   - El mismo verbo en la acción y en su aviso.
   - Mensajes de error que dicen qué no se completó y cómo reintentar.
-- [ ] T078 Eliminar `apps/frontend/src/App.css` e `apps/frontend/src/index.css` y sus imports en `App.tsx` y `main.tsx`. Confirmar con búsqueda que ningún componente usa clases antiguas.
-- [ ] T079 [P] Actualizar la sección Frontend de `CLAUDE.md`:
+- [X] T078 Eliminar `apps/frontend/src/App.css` e `apps/frontend/src/index.css` y sus imports en `App.tsx` y `main.tsx`. Confirmar con búsqueda que ningún componente usa clases antiguas.
+- [X] T079 [P] Actualizar la sección Frontend de `CLAUDE.md`:
   - `styles/` (tokens y tema por `data-theme`).
   - `theme/ThemeProvider`.
   - `data/StudentDataProvider`.
@@ -571,11 +571,11 @@ final.
   - `setUnauthorizedHandler` de `lib/api.ts` para la sesión que expira.
   - El endpoint `PATCH /saved-schedules/:id` en la descripción de `saved-schedules/`.
 - [X] T080 [P] Quitar el comentario HTML «Sync Impact Report» del inicio de `.specify/memory/constitution.md`.
-- [ ] T081 [P] Al cerrar, actualizar el estado de UX-01 en `specs/README.md`. En la sección Traceability de `specs/007-refinamiento-ux/spec.md`, registrar el issue y el PR.
-- [ ] T082 Confirmar el límite FR-041:
+- [X] T081 [P] Al cerrar, actualizar el estado de UX-01 en `specs/README.md`. En la sección Traceability de `specs/007-refinamiento-ux/spec.md`, registrar el issue y el PR.
+- [X] T082 Confirmar el límite FR-041:
   - `git diff main --stat -- apps/backend/src/schedules apps/backend/prisma` no muestra cambios.
   - Las combinaciones de una misma selección salen iguales y en el mismo orden que antes (quickstart, escenario 8).
-- [ ] T083 Verificación final, todo en verde y con CI en verde:
+- [X] T083 Verificación final, todo en verde y con CI en verde:
   - `npm run build:shared`
   - `npm run lint:check --workspace=backend`
   - `npm test --workspace=backend`
