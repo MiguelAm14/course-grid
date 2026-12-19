@@ -26,7 +26,7 @@ describe('LoginPage', () => {
   it('says what the app does and lets the student switch theme', () => {
     renderLogin();
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Ninguna clase encima de otra.' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Arma tu horario como tú lo quieres.' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /modo (oscuro|claro)/ })).toBeTruthy();
   });
 

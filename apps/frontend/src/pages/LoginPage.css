@@ -1,17 +1,8 @@
-.cg-login {
-  width: 100%;
-  max-width: var(--cg-sheet-max);
-  min-height: 100vh;
-  margin: 0 auto;
-  padding: var(--cg-space-3) var(--cg-space-4) var(--cg-space-6);
-}
-
 .cg-login__bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--cg-space-3);
-  margin-bottom: var(--cg-space-5);
 }
 
 .cg-login__logo {
@@ -23,35 +14,32 @@
   letter-spacing: -0.02em;
 }
 
-/* The sheet is the timetable: the week bleeds to its right, top and bottom edges. */
-.cg-login__sheet {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  align-items: stretch;
-  overflow: hidden;
-  border: 1px solid var(--cg-border);
-  border-radius: var(--cg-radius-lg);
-  background: var(--cg-sheet);
-  box-shadow: var(--cg-shadow);
+/* The tabs are there but switched off until the student signs in. */
+.cg-login__tabs .cg-tabs__tab,
+.cg-login__tabs .cg-tabs__tab:hover {
+  background: color-mix(in srgb, var(--cg-ink) 5%, var(--cg-desk));
+  color: color-mix(in srgb, var(--cg-muted) 70%, var(--cg-desk));
+  cursor: default;
 }
 
-.cg-login__copy {
+.cg-login__sheet {
   display: grid;
   align-content: center;
   justify-items: start;
-  gap: var(--cg-space-4);
-  padding: 3.5rem 3rem 3.5rem 3.25rem;
+  gap: var(--cg-space-5);
+  padding-inline: clamp(1.5rem, 6vw, 5rem);
 }
 
 .cg-login h1 {
-  font-size: clamp(2.5rem, 4.4vw, 3.75rem);
-  line-height: 1.02;
+  max-width: 16ch;
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  line-height: 1.05;
   font-weight: 800;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
 }
 
 .cg-login__lead {
-  max-width: 30rem;
+  max-width: 36rem;
   font-size: var(--cg-text-lg);
   color: var(--cg-muted);
 }
@@ -64,36 +52,16 @@
   font-weight: 600;
 }
 
-.cg-login__copy .cg-button {
+.cg-login__sheet .cg-button {
   min-height: 3rem;
+  margin-top: var(--cg-space-2);
   padding: 0 var(--cg-space-5);
   font-size: var(--cg-text-lg);
   text-decoration: none;
 }
 
-.cg-login__note {
-  max-width: 26rem;
-  font-size: var(--cg-text-sm);
-  color: var(--cg-muted);
-}
-
-@media (max-width: 900px) {
-  .cg-login__sheet {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .cg-login__copy {
-    padding: 2.5rem 1.75rem 2rem;
-  }
-
-  .cg-login__sheet .cg-overlap {
-    border-top: 1px solid var(--cg-border);
-    padding-right: var(--cg-space-3);
-  }
-}
-
 @media (max-width: 640px) {
-  .cg-login__copy {
-    padding: var(--cg-space-5) var(--cg-space-4) var(--cg-space-4);
+  .cg-login__sheet {
+    padding: var(--cg-space-6) var(--cg-space-5);
   }
 }

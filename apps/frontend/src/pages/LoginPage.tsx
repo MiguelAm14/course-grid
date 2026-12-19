@@ -1,44 +1,54 @@
 import { useSearchParams } from 'react-router-dom';
-import { OverlapDemo } from '../components/OverlapDemo';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { buildLoginUrl } from '../lib/api';
+import '../components/AppLayout.css';
+import '../components/FolderTabs.css';
 import './LoginPage.css';
 
-/** Landing page for visitors without a session. */
+const TABS = ['Mi avance', 'Materias', 'Horarios', 'Guardados'];
+
+/**
+ * Landing page for visitors without a session: the same desk, tabs and sheet
+ * as the app, with the tabs switched off until the student signs in.
+ */
 export function LoginPage() {
   const [searchParams] = useSearchParams();
   const failed = searchParams.get('auth') === 'oauth_failed';
 
   return (
-    <div className="cg-login">
-      <header className="cg-login__bar">
-        <span className="cg-login__logo">Course Grid</span>
-        <ThemeToggle />
+    <div className="cg-layout cg-login">
+      <header className="cg-layout__header">
+        <div className="cg-login__bar">
+          <span className="cg-login__logo">Course Grid</span>
+          <ThemeToggle />
+        </div>
+        <div className="cg-tabs cg-login__tabs" aria-hidden="true">
+          <ul>
+            {TABS.map((tab) => (
+              <li key={tab}>
+                <span className="cg-tabs__tab">{tab}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </header>
 
-      <main className="cg-login__sheet">
-        <div className="cg-login__copy">
-          <h1>Ninguna clase encima de otra.</h1>
-          <p className="cg-login__lead">
-            Elige las materias de tu semestre y Course Grid te muestra todos los
-            horarios del ITLALAGUNA donde nada se empalma.
+      <main className="cg-layout__sheet cg-login__sheet">
+        <h1>Arma tu horario como tú lo quieres.</h1>
+        <p className="cg-login__lead">
+          Elige tus materias, compara los horarios posibles y guarda los que más
+          te convengan.
+        </p>
+
+        {failed && (
+          <p role="alert" className="cg-login__error">
+            No pudimos iniciar sesión con Google. Inténtalo de nuevo.
           </p>
+        )}
 
-          {failed && (
-            <p role="alert" className="cg-login__error">
-              No pudimos iniciar sesión con Google. Inténtalo de nuevo.
-            </p>
-          )}
-
-          <a className="cg-button cg-button--primary" href={buildLoginUrl()}>
-            Iniciar sesión con Google
-          </a>
-          <p className="cg-login__note">
-            Entras con tu cuenta de Google. Tu avance y tus horarios se guardan solos.
-          </p>
-        </div>
-
-        <OverlapDemo />
+        <a className="cg-button cg-button--primary" href={buildLoginUrl()}>
+          Iniciar sesión con Google
+        </a>
       </main>
     </div>
   );
