@@ -124,7 +124,8 @@ describe('PreferencesPage', () => {
 
     expect(item.className).toMatch(/cg-hl-\d/);
     expect(within(item).getByRole('button', { name: 'Elegir profesores' })).toBeTruthy();
-    expect(within(item).getByText('MAT101, 4 créditos')).toBeTruthy();
+    expect(within(item).getByText('MAT101')).toBeTruthy();
+    expect(screen.queryByText(/créditos/)).toBeNull();
   });
 
   it('excludes and re-includes a professor', async () => {

@@ -61,14 +61,14 @@ describe('SubjectCombobox', () => {
     expect(screen.getAllByRole('option')).toHaveLength(1);
   });
 
-  it('shows key, name, credits and professors in each option, without nested buttons', () => {
+  it('shows key, name and professors in each option, without credits or nested buttons', () => {
     const { input } = setup();
     fireEvent.change(input, { target: { value: 'fisica' } });
 
     const option = screen.getByRole('option');
     expect(option.textContent).toContain('FIS101');
     expect(option.textContent).toContain('Física');
-    expect(option.textContent).toContain('4 créditos');
+    expect(option.textContent).not.toContain('créditos');
     expect(option.textContent).toContain('1 profesor');
     expect(option.querySelector('button')).toBeNull();
   });

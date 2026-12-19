@@ -234,8 +234,6 @@ export function PreferencesPage() {
     errors.plan ??
     (catalogError ? 'No pudimos cargar las materias del plan. Recarga la página.' : null);
 
-  const credits = selected.reduce((total, subject) => total + (subject.creditos ?? 0), 0);
-
   return (
     <div className="cg-materias">
       <div className="cg-materias__main">
@@ -319,7 +317,6 @@ export function PreferencesPage() {
                       <p className="cg-selection__name">{subject.materia}</p>
                       <p className="cg-selection__meta">
                         {subject.clave}
-                        {subject.creditos !== null && `, ${subject.creditos} créditos`}
                       </p>
                     </div>
                     <ProfessorPicker
@@ -358,7 +355,6 @@ export function PreferencesPage() {
             <strong>
               {selected.length} {selected.length === 1 ? 'materia' : 'materias'}
             </strong>
-            , {credits} créditos
           </p>
           <p className="cg-materias__hint">Buscamos todas las combinaciones sin empalmes.</p>
           <BottomActionBar>
@@ -366,7 +362,6 @@ export function PreferencesPage() {
               <strong>
                 {selected.length} {selected.length === 1 ? 'materia' : 'materias'}
               </strong>
-              , {credits} créditos
             </p>
             <Button
               variant="primary"

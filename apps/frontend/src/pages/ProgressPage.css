@@ -45,20 +45,6 @@
   color: var(--cg-ink);
 }
 
-.cg-progress__bar {
-  height: 0.5rem;
-  border-radius: var(--cg-radius-pill);
-  background: var(--cg-soft);
-  overflow: hidden;
-}
-
-.cg-progress__bar span {
-  display: block;
-  height: 100%;
-  border-radius: var(--cg-radius-pill);
-  background: var(--cg-ink);
-}
-
 .cg-progress__filters {
   display: flex;
   flex-wrap: wrap;
