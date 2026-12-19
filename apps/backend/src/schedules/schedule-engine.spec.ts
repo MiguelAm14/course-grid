@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyBlockedTimes,
   applyExclusions,
   applyHourRange,
   countCombinations,
@@ -368,6 +369,16 @@ describe('weeklyFreeMinutes and weekBounds', () => {
     expect(weeklyFreeMinutes([left, right])).toBe(0);
   });
 
+  it('does not count the night between two days as free time', () => {
+    const evening = offering('e', 's1', 'AAA', '1', 'p1', 'Ana', [
+      session('MONDAY', 1200, 1260),
+      session('TUESDAY', 420, 480),
+      session('FRIDAY', 420, 480),
+    ]);
+
+    expect(weeklyFreeMinutes([evening])).toBe(0);
+  });
+
   it('finds the earliest start and the latest end of the week', () => {
     expect(weekBounds([one, two])).toEqual({ firstStart: 420, lastEnd: 840 });
   });
@@ -430,5 +441,111 @@ describe('sortCombinations', () => {
     const copy = [...list];
     sortCombinations(list, 'EARLIEST_EXIT');
     expect(list).toEqual(copy);
+  });
+});
+
+describe('applyBlockedTimes', () => {
+  const monMorning = offering('o-1', 's1', 'AAA', '1', 'p1', 'Ana', [
+    session('MONDAY', 540, 600),
+  ]);
+  const monAfternoon = offering('o-2', 's1', 'AAA', '2', 'p1', 'Ana', [
+    session('MONDAY', 840, 900),
+  ]);
+  const tueAfternoon = offering('o-3', 's1', 'AAA', '3', 'p1', 'Ana', [
+    session('TUESDAY', 840, 900),
+  ]);
+  const all = [monMorning, monAfternoon, tueAfternoon];
+  const ids = (list: EngineOffering[]) => list.map((item) => item.id);
+  const allDays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
+
+  it('removes sections with a class that touches the blocked time', () => {
+    const blocked = [{ startMin: 840, endMin: 900, weekdays: allDays }];
+
+    expect(ids(applyBlockedTimes(all, blocked))).toEqual(['o-1']);
+  });
+
+  it('only blocks the chosen days', () => {
+    const blocked = [{ startMin: 840, endMin: 900, weekdays: ['MONDAY'] }];
+
+    expect(ids(applyBlockedTimes(all, blocked))).toEqual(['o-1', 'o-3']);
+  });
+
+  it('does not block a class that ends exactly when the time starts', () => {
+    const blocked = [{ startMin: 900, endMin: 960, weekdays: allDays }];
+
+    expect(ids(applyBlockedTimes(all, blocked))).toEqual(['o-1', 'o-2', 'o-3']);
+  });
+
+  it('does not block a class that starts exactly when the time ends', () => {
+    const blocked = [{ startMin: 780, endMin: 840, weekdays: allDays }];
+
+    expect(ids(applyBlockedTimes(all, blocked))).toEqual(['o-1', 'o-2', 'o-3']);
+  });
+
+  it('blocks a partial overlap', () => {
+    const blocked = [{ startMin: 570, endMin: 630, weekdays: allDays }];
+
+    expect(ids(applyBlockedTimes(all, blocked))).toEqual(['o-2', 'o-3']);
+  });
+
+  it('applies every blocked time and ignores an empty list', () => {
+    const blocked = [
+      { startMin: 540, endMin: 600, weekdays: allDays },
+      { startMin: 840, endMin: 900, weekdays: ['TUESDAY'] },
+    ];
+
+    expect(ids(applyBlockedTimes(all, blocked))).toEqual(['o-2']);
+    expect(ids(applyBlockedTimes(all, []))).toEqual(['o-1', 'o-2', 'o-3']);
+  });
+});
+
+describe('maximum free time', () => {
+  const a1 = offering('a1', 's-A', 'AAA', '1', 'p1', 'Ana', [
+    session('MONDAY', 420, 480),
+  ]);
+  const b1 = offering('b1', 's-B', 'BBB', '1', 'p2', 'Beto', [
+    session('MONDAY', 480, 540),
+  ]);
+  const b2 = offering('b2', 's-B', 'BBB', '2', 'p2', 'Beto', [
+    session('MONDAY', 600, 660),
+  ]);
+  const b3 = offering('b3', 's-B', 'BBB', '3', 'p2', 'Beto', [
+    session('MONDAY', 780, 840),
+  ]);
+  const subjects = [subject('AAA', [a1]), subject('BBB', [b1, b2, b3])];
+  const ids = (list: EngineOffering[][]) =>
+    list.map((combo) => combo.map((item) => item.id).join(','));
+
+  it('does not limit anything without a maximum', () => {
+    expect(generateCombinations(subjects)).toHaveLength(3);
+    expect(
+      generateCombinations(subjects, { maxFreeMinutes: null }),
+    ).toHaveLength(3);
+  });
+
+  it('keeps only the combinations without gaps for zero', () => {
+    expect(ids(generateCombinations(subjects, { maxFreeMinutes: 0 }))).toEqual([
+      'a1,b1',
+    ]);
+  });
+
+  it('keeps the combinations whose weekly free time is at most the maximum', () => {
+    expect(
+      ids(generateCombinations(subjects, { maxFreeMinutes: 119 })),
+    ).toEqual(['a1,b1']);
+    expect(
+      ids(generateCombinations(subjects, { maxFreeMinutes: 120 })),
+    ).toEqual(['a1,b1', 'a1,b2']);
+    expect(
+      ids(generateCombinations(subjects, { maxFreeMinutes: 360 })),
+    ).toEqual(['a1,b1', 'a1,b2', 'a1,b3']);
+  });
+
+  it('counts with the same rule as the generator', () => {
+    for (const maxFreeMinutes of [null, 0, 120, 360]) {
+      expect(countCombinations(subjects, { maxFreeMinutes })).toBe(
+        generateCombinations(subjects, { maxFreeMinutes }).length,
+      );
+    }
   });
 });

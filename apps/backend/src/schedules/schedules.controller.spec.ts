@@ -52,10 +52,10 @@ describe('SchedulesController', () => {
     await expect(controller.generate({ limit: 5 }, user)).resolves.toBe(
       response,
     );
-    expect(schedules.generate).toHaveBeenCalledWith('user-1', {
-      limit: 5,
-      sort: null,
-    });
+    expect(schedules.generate).toHaveBeenCalledWith(
+      'user-1',
+      expect.objectContaining({ limit: 5, sort: null }),
+    );
   });
 
   it('accepts a missing body', async () => {
@@ -67,6 +67,10 @@ describe('SchedulesController', () => {
     expect(schedules.generate).toHaveBeenCalledWith('user-1', {
       limit: undefined,
       sort: null,
+      maxFreeMinutes: null,
+      blockedTimes: [],
+      droppedSubjectIds: [],
+      pinnedOfferingIds: [],
     });
   });
 
@@ -75,10 +79,40 @@ describe('SchedulesController', () => {
 
     await controller.generate({ sort: 'LEAST_FREE' }, user);
 
+    expect(schedules.generate).toHaveBeenCalledWith(
+      'user-1',
+      expect.objectContaining({ sort: 'LEAST_FREE' }),
+    );
+  });
+
+  it('passes the panel filters to the service', async () => {
+    schedules.generate.mockResolvedValue(response);
+
+    await controller.generate(
+      {
+        maxFreeMinutes: 0,
+        blockedTimes: [{ desde: '14:00', hasta: '15:00', dias: ['Viernes'] }],
+        droppedSubjectIds: ['s1'],
+        pinnedOfferingIds: ['o1'],
+      },
+      user,
+    );
+
     expect(schedules.generate).toHaveBeenCalledWith('user-1', {
       limit: undefined,
-      sort: 'LEAST_FREE',
+      sort: null,
+      maxFreeMinutes: 0,
+      blockedTimes: [{ startMin: 840, endMin: 900, weekdays: ['FRIDAY'] }],
+      droppedSubjectIds: ['s1'],
+      pinnedOfferingIds: ['o1'],
     });
+  });
+
+  it('rejects invalid panel filters', async () => {
+    await expect(
+      controller.generate({ maxFreeMinutes: -5 }, user),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(schedules.generate).not.toHaveBeenCalled();
   });
 
   it('rejects an unknown sort', async () => {

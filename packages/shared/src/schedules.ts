@@ -1,4 +1,4 @@
-import type { CourseSession } from './scraper.js';
+import type { CourseSession, DiaSemana } from './scraper.js';
 
 /** Una sección dentro de una combinación de horario. */
 export interface ScheduleSection {
@@ -20,11 +20,29 @@ export interface ScheduleCombination {
 /** Criterio para ordenar las combinaciones antes de limitarlas. */
 export type ScheduleSort = 'EARLIEST_EXIT' | 'LATEST_ENTRY' | 'LEAST_FREE';
 
+/** Tramo de horas que el alumno quiere libre. */
+export interface BlockedTime {
+  /** `HH:MM` en punto o y media. */
+  desde: string;
+  /** `HH:MM` en punto o y media, posterior a `desde`. */
+  hasta: string;
+  /** Días con etiqueta en español; vacío significa todos los días. */
+  dias: DiaSemana[];
+}
+
 /** Cuerpo de `POST /api/schedules/generate`. */
 export interface GenerateSchedulesRequest {
   limit?: number;
   /** Sin criterio (o `null`) se conserva el orden de siempre. */
   sort?: ScheduleSort | null;
+  /** Máximo de minutos libres a la semana; 0 es «sin huecos». */
+  maxFreeMinutes?: number | null;
+  /** Hasta 10 tramos que ninguna clase puede tocar. */
+  blockedTimes?: BlockedTime[];
+  /** Materias que se quitan de esta generación sin quitarlas de la selección. */
+  droppedSubjectIds?: string[];
+  /** Grupos fijados: solo se considera ese grupo para su materia. */
+  pinnedOfferingIds?: string[];
 }
 
 /** Filtro del panel cuya sola eliminación devolvería opciones. */
