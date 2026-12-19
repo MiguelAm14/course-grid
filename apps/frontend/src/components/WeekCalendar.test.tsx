@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { CourseSession } from '@course-grid/shared';
+import type { CourseSession, ScheduleOverlap } from '@course-grid/shared';
 import { WeekCalendar } from './WeekCalendar';
 import type { ViewSection } from '../lib/schedule-view';
 
@@ -149,5 +149,66 @@ describe('WeekCalendar', () => {
 
     expect(screen.getAllByRole('button', { name: /salón/ })).toHaveLength(1);
     expect(screen.getByRole('button', { name: /^Cálculo/ })).toBeTruthy();
+  });
+  describe('with an overlap', () => {
+    const fridays: ViewSection[] = [
+      {
+        offeringId: 'off-gps',
+        subjectId: 'sub-gps',
+        clave: 'SCD1',
+        materia: 'Gestión',
+        seccion: 'A',
+        profesor: 'Ana',
+        horarios: [session('Viernes', '12:00', '14:00', 'B-1')],
+      },
+      {
+        offeringId: 'off-so',
+        subjectId: 'sub-so',
+        clave: 'SCD2',
+        materia: 'Sistemas',
+        seccion: 'A',
+        profesor: 'Luis',
+        horarios: [session('Viernes', '13:00', '14:00', 'B-2')],
+      },
+    ];
+    const overlaps: ScheduleOverlap[] = [
+      {
+        subjectId: 'sub-gps',
+        materia: 'Gestión',
+        otherSubjectId: 'sub-so',
+        dia: 'Viernes',
+        horaInicio: '13:00',
+        horaFin: '14:00',
+        minutos: 60,
+      },
+    ];
+
+    it('puts both classes side by side and hatches the lost hour', () => {
+      const { container } = render(
+        <WeekCalendar sections={fridays} colors={{ 'sub-gps': 1, 'sub-so': 2 }} overlaps={overlaps} />,
+      );
+
+      const gestion = screen.getByRole('button', { name: /^Gestión, grupo A/ });
+      const sistemas = screen.getByRole('button', { name: /^Sistemas, grupo A/ });
+      expect(gestion.className).toContain('cg-calendar__bar--left');
+      expect(sistemas.className).toContain('cg-calendar__bar--right');
+      expect(gestion.getAttribute('aria-label')).toContain('pierde 1 h por empalme de 13:00 a 14:00');
+      expect(sistemas.getAttribute('aria-label')).not.toContain('pierde');
+      expect(gestion.textContent).toBe('SCD1B-1');
+
+      const lost = container.querySelectorAll('.cg-calendar__lost');
+      expect(lost).toHaveLength(1);
+      expect(lost[0].getAttribute('aria-hidden')).toBe('true');
+      expect(lost[0].textContent).toBe('Empalme');
+    });
+
+    it('draws full-width bars without overlaps', () => {
+      const { container } = render(
+        <WeekCalendar sections={fridays} colors={{ 'sub-gps': 1, 'sub-so': 2 }} />,
+      );
+
+      expect(container.querySelector('.cg-calendar__bar--left')).toBeNull();
+      expect(container.querySelector('.cg-calendar__lost')).toBeNull();
+    });
   });
 });

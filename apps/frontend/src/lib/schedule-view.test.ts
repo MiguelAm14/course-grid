@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CourseSession } from '@course-grid/shared';
+import type { CourseSession, ScheduleOverlap } from '@course-grid/shared';
 import {
   autoName,
   combinationSignature,
@@ -10,7 +10,11 @@ import {
   hoursAxis,
   sectionRooms,
   sectionTimes,
+  overlapDetails,
+  overlapSentence,
+  subjectOverlapNote,
   toBars,
+  toLostBands,
   toFacts,
   toFreeBands,
   toMinutes,
@@ -279,5 +283,74 @@ describe('legend formatting', () => {
   it('writes the portal names with an initial capital', () => {
     expect(formatPersonName('DE AVILA SANCHEZ RICARDO')).toBe('De Avila Sanchez Ricardo');
     expect(formatPersonName('GARCIA DE LA CRUZ ANA')).toBe('Garcia de la Cruz Ana');
+  });
+});
+
+describe('overlap marks', () => {
+  // Gestión runs Monday to Thursday 12–13 and Friday 12–14; Sistemas takes
+  // Friday 13–14 in full, so Gestión loses that hour (FR-019, FR-020).
+  const gestion = section(
+    'gps',
+    [
+      ...['Lunes', 'Martes', 'Miércoles', 'Jueves'].map((dia) => session(dia, '12:00', '13:00')),
+      session('Viernes', '12:00', '14:00'),
+    ],
+    { materia: 'Gestión de Proyectos de Software' },
+  );
+  const sistemas = section(
+    'so',
+    ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'].map((dia) => session(dia, '13:00', '14:00')),
+    { materia: 'Sistemas Operativos' },
+  );
+  const overlap: ScheduleOverlap = {
+    subjectId: 'sub-gps',
+    materia: 'Gestión de Proyectos de Software',
+    otherSubjectId: 'sub-so',
+    dia: 'Viernes',
+    horaInicio: '13:00',
+    horaFin: '14:00',
+    minutos: 60,
+  };
+
+  it('splits the overlap day into its own bars, side by side', () => {
+    const bars = toBars([gestion, sistemas], [overlap]);
+    const summary = bars.map((bar) => `${bar.subjectId} ${bar.startDay}-${bar.endDay} ${bar.lane}`);
+
+    expect(summary).toEqual([
+      'sub-gps 0-3 null',
+      'sub-so 0-3 null',
+      'sub-gps 4-4 left',
+      'sub-so 4-4 right',
+    ]);
+  });
+
+  it('keeps the runs whole without overlaps', () => {
+    expect(toBars([sistemas]).map((bar) => `${bar.startDay}-${bar.endDay} ${bar.lane}`)).toEqual([
+      '0-4 null',
+    ]);
+  });
+
+  it('places the lost time on its day', () => {
+    expect(toLostBands([overlap])).toEqual([
+      { key: 'sub-gps-Viernes-13:00', subjectId: 'sub-gps', day: 4, start: 780, end: 840 },
+    ]);
+  });
+
+  it('says who loses time, when and to which subject', () => {
+    const [detail] = overlapDetails([overlap], [gestion, sistemas]);
+
+    expect(detail).toMatchObject({
+      when: 'Viernes de 13:00 a 14:00',
+      materia: 'Gestión de Proyectos de Software',
+      loss: 'pierde 1 h por Sistemas Operativos',
+    });
+    expect(overlapSentence(detail)).toBe(
+      'Viernes de 13:00 a 14:00: Gestión de Proyectos de Software pierde 1 h por Sistemas Operativos.',
+    );
+  });
+
+  it('notes the loss under the subject that loses time only', () => {
+    expect(subjectOverlapNote('sub-gps', [overlap])).toBe('Pierde 1 h el viernes, de 13:00 a 14:00');
+    expect(subjectOverlapNote('sub-so', [overlap])).toBeNull();
   });
 });
