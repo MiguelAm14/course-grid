@@ -54,7 +54,7 @@ describe('ProgressService', () => {
       });
 
       expect(prisma.subject.findMany).toHaveBeenCalledWith({
-        where: { plan: { code: 'a' } },
+        where: { plan: { code: 'a' }, offerings: { some: { isActive: true } } },
         select: { id: true, code: true, name: true, credits: true },
         orderBy: { code: 'asc' },
       });

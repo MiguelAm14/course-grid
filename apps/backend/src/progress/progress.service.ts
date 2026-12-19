@@ -11,7 +11,11 @@ import { PrismaService } from '../prisma/prisma.service.js';
 export class ProgressService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Lists every subject of a plan with the user's approval flag. */
+  /**
+   * Lists the plan's subjects that the portal offers now (at least one active
+   * group) with the user's approval flag. Approvals of subjects that are not
+   * offered are kept and come back if the subject is offered again.
+   */
   async listSubjects(
     planCode: string,
     userId: string,
@@ -20,7 +24,7 @@ export class ProgressService {
 
     const [subjects, approvals] = await Promise.all([
       this.prisma.subject.findMany({
-        where: { plan: { code } },
+        where: { plan: { code }, offerings: { some: { isActive: true } } },
         select: { id: true, code: true, name: true, credits: true },
         orderBy: { code: 'asc' },
       }),
