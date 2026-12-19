@@ -41,7 +41,7 @@ Definidas en `apps/backend/.env.example`:
           ├─ crea/actualiza User (googleId, email, name, photoUrl)
           ├─ firma JWT { sub, ver }
           ├─ set-cookie cg_session
-          └─ 302 ${FRONTEND_URL}/profile
+          └─ 302 ${FRONTEND_URL}/ (Inicio)
 3. GET  /api/auth/me               → usuario de la sesión (AuthSessionResponse)
 4. POST /api/auth/logout           → tokenVersion + 1, borra la cookie, 204
 ```

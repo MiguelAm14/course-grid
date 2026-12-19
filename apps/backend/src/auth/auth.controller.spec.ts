@@ -68,7 +68,7 @@ describe('AuthController', () => {
     expect(controller.googleLogin()).toBeUndefined();
   });
 
-  it('issues the session cookie and redirects to the profile', async () => {
+  it('issues the session cookie and redirects to Inicio', async () => {
     auth.issueSession.mockResolvedValue({
       token: 'jwt-token',
       expiresAt,
@@ -94,7 +94,7 @@ describe('AuthController', () => {
     });
     expect(response.redirect).toHaveBeenCalledWith(
       302,
-      'http://localhost:5173/profile',
+      'http://localhost:5173/',
     );
   });
 
