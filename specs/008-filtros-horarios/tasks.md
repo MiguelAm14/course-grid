@@ -244,9 +244,9 @@ tests se escriben antes de la implementación y deben fallar primero.
 
 **Independent Test**: la sección 4 de [quickstart.md](./quickstart.md), con Gestión de proyectos de software el viernes de 12:00 a 14:00 y otra clase de 13:00 a 14:00.
 
-- [ ] T039 [US6] Crear una rama `feat/schedule-overlap` desde `main` después del merge del PR A.
-- [ ] T040 [US6] En `packages/shared/src/schedules.ts`, agregar `ScheduleOverlap { subjectId; materia; otherSubjectId; dia; horaInicio; horaFin; minutos }` y `overlaps: ScheduleOverlap[]` en `ScheduleCombination`. En `packages/shared/src/saved-schedules.ts`, agregar `overlaps: ScheduleOverlap[]` en `SavedScheduleResponse`. Re-exportar, ejecutar `npm run build:shared` y agregar `overlaps: []` a los datos de prueba del frontend.
-- [ ] T041 [P] [US6] Tests (fallando) en `schedule-engine.spec.ts` para la búsqueda con `overlapSubjectIds` (R6):
+- [X] T039 [US6] Crear una rama `feat/schedule-overlap` desde `main` después del merge del PR A.
+- [X] T040 [US6] En `packages/shared/src/schedules.ts`, agregar `ScheduleOverlap { subjectId; materia; otherSubjectId; dia; horaInicio; horaFin; minutos }` y `overlaps: ScheduleOverlap[]` en `ScheduleCombination`. En `packages/shared/src/saved-schedules.ts`, agregar `overlaps: ScheduleOverlap[]` en `SavedScheduleResponse`. Re-exportar, ejecutar `npm run build:shared` y agregar `overlaps: []` a los datos de prueba del frontend.
+- [X] T041 [P] [US6] Tests (fallando) en `schedule-engine.spec.ts` para la búsqueda con `overlapSubjectIds` (R6):
   - **sin marcar**, nada cambia: es la regla de siempre (FR-018);
   - marcada con una sesión de 2 h, una clase de 1 h en su segunda hora se permite y queda reportada con 60 minutos;
   - una clase de 2 h encima de una sesión de 2 h no se permite, porque dejaría 0 minutos;
@@ -256,14 +256,14 @@ tests se escriben antes de la implementación y deben fallar primero.
   - con dos materias marcadas, el tiempo se descuenta de una sola: la que tenga más margen y, si empatan, la de clave menor;
   - varias materias marcadas aplican la regla cada una por separado;
   - al retroceder en la búsqueda, el estado se restaura: el conteo coincide con la fuerza bruta en un caso pequeño.
-- [ ] T042 [P] [US6] Tests (fallando) en `schedule-engine.spec.ts`:
+- [X] T042 [P] [US6] Tests (fallando) en `schedule-engine.spec.ts`:
   - el tiempo perdido por empalme no cuenta como tiempo libre en `weeklyFreeMinutes` (FR-022);
   - un horario apartado sigue quitando el grupo aunque haya empalme permitido;
   - `findOverlaps(offerings)` sobre un conjunto guardado devuelve los mismos empalmes que la búsqueda.
-- [ ] T043 [US6] Implementar en `schedule-engine.ts` el chequeo de conflictos con empalme, con su estado `absorbed` y `complete` que se apila y se desapila, más `findOverlaps`, hasta que T041 y T042 pasen. Los tests de T008 y del PR A siguen en verde.
-- [ ] T044 [US6] En `schedule-settings.ts` y `schedules.service.ts`, recibir `overlapSubjectIds` (arreglo de `string` sin repetidos; los ids fuera de la selección se ignoran), pasarlo al motor y mapear `overlaps` con etiquetas de día y `HH:MM`. Sin marcar, todas las combinaciones llevan `overlaps: []`. Tests en `schedules.service.spec.ts` y e2e en `apps/backend/test/schedules.e2e-spec.ts`.
-- [ ] T045 [US6] En `apps/backend/src/saved-schedules/saved-schedules.service.ts`, calcular `overlaps` con `findOverlaps` en cada lectura (listar, guardar y renombrar) (FR-023). Agregar tests en `saved-schedules.service.spec.ts` y un caso e2e en `apps/backend/test/saved-schedules.e2e-spec.ts` que guarde una opción con empalme.
-- [ ] T046 [US6] Extender T036 con un caso con empalme activo en dos materias; sigue debajo de 1 s. Verificar lo mismo que en T037, más la sección 4 del quickstart. Abrir el PR B y agregarlo al tablero en «In review».
+- [X] T043 [US6] Implementar en `schedule-engine.ts` el chequeo de conflictos con empalme, con su estado `absorbed` y `complete` que se apila y se desapila, más `findOverlaps`, hasta que T041 y T042 pasen. Los tests de T008 y del PR A siguen en verde.
+- [X] T044 [US6] En `schedule-settings.ts` y `schedules.service.ts`, recibir `overlapSubjectIds` (arreglo de `string` sin repetidos; los ids fuera de la selección se ignoran), pasarlo al motor y mapear `overlaps` con etiquetas de día y `HH:MM`. Sin marcar, todas las combinaciones llevan `overlaps: []`. Tests en `schedules.service.spec.ts` y e2e en `apps/backend/test/schedules.e2e-spec.ts`.
+- [X] T045 [US6] En `apps/backend/src/saved-schedules/saved-schedules.service.ts`, calcular `overlaps` con `findOverlaps` en cada lectura (listar, guardar y renombrar) (FR-023). Agregar tests en `saved-schedules.service.spec.ts` y un caso e2e en `apps/backend/test/saved-schedules.e2e-spec.ts` que guarde una opción con empalme.
+- [X] T046 [US6] Extender T036 con un caso con empalme activo en dos materias; sigue debajo de 1 s. Verificar lo mismo que en T037, más la sección 4 del quickstart. Abrir el PR B y agregarlo al tablero en «In review».
 
 **Checkpoint**: el backend completo, de las historias 1 a 6.
 

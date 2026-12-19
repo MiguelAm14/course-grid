@@ -11,6 +11,7 @@ describe('parseScheduleSettings', () => {
       blockedTimes: [],
       droppedSubjectIds: [],
       pinnedOfferingIds: [],
+      overlapSubjectIds: [],
     };
 
     expect(parseScheduleSettings(undefined)).toEqual(empty);
@@ -146,7 +147,15 @@ describe('parseScheduleSettings: dropped subjects and pinned groups', () => {
     expect(settings.pinnedOfferingIds).toEqual(['o1']);
   });
 
-  it.each(['droppedSubjectIds', 'pinnedOfferingIds'])(
+  it('keeps the subjects marked for overlap, never marking any by default', () => {
+    expect(parseScheduleSettings({}).overlapSubjectIds).toEqual([]);
+    expect(
+      parseScheduleSettings({ overlapSubjectIds: ['s1', 's2'] })
+        .overlapSubjectIds,
+    ).toEqual(['s1', 's2']);
+  });
+
+  it.each(['droppedSubjectIds', 'pinnedOfferingIds', 'overlapSubjectIds'])(
     'rejects repeated, empty or non-text ids in %s',
     (field) => {
       expect(() => parseScheduleSettings({ [field]: ['a', 'a'] })).toThrow(

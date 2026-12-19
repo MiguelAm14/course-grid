@@ -8,4 +8,5 @@ export class GenerateSchedulesDto {
   blockedTimes?: BlockedTime[];
   droppedSubjectIds?: string[];
   pinnedOfferingIds?: string[];
+  overlapSubjectIds?: string[];
 }

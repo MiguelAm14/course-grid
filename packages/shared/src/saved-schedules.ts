@@ -1,3 +1,4 @@
+import type { ScheduleOverlap } from './schedules.js';
 import type { CourseSession } from './scraper.js';
 
 /** Una sección reconstruida de un horario guardado. */
@@ -18,6 +19,8 @@ export interface SavedScheduleResponse {
   name: string;
   createdAt: string;
   sections: SavedScheduleSection[];
+  /** Empalmes del horario; vacío si no tiene. */
+  overlaps: ScheduleOverlap[];
 }
 
 /** Cuerpo de `POST /api/saved-schedules`. */

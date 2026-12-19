@@ -7,6 +7,7 @@ import {
   generateCombinations,
   hasConflict,
   overlaps,
+  resolveOverlaps,
   sortCombinations,
   weekBounds,
   weeklyFreeMinutes,
@@ -547,5 +548,286 @@ describe('maximum free time', () => {
         generateCombinations(subjects, { maxFreeMinutes }).length,
       );
     }
+  });
+});
+
+describe('overlap in the extra hour', () => {
+  // Gestión de proyectos: Monday to Thursday 12:00-13:00, Friday 12:00-14:00.
+  const gestion = offering('gps', 's-GPS', 'GPS', '1', 'p1', 'Ana', [
+    session('MONDAY', 720, 780),
+    session('TUESDAY', 720, 780),
+    session('WEDNESDAY', 720, 780),
+    session('THURSDAY', 720, 780),
+    session('FRIDAY', 720, 840),
+  ]);
+  const marked = new Set(['s-GPS']);
+  const none = new Set<string>();
+
+  function fridayClass(id: string, startMin: number, endMin: number) {
+    return offering(id, `s-${id}`, id.toUpperCase(), '1', 'p2', 'Beto', [
+      session('FRIDAY', startMin, endMin),
+    ]);
+  }
+
+  describe('resolveOverlaps', () => {
+    it('reports nothing when no sessions overlap', () => {
+      const free = fridayClass('x', 840, 900);
+
+      expect(resolveOverlaps([gestion, free], marked)).toEqual({
+        valid: true,
+        overlaps: [],
+      });
+    });
+
+    it('lets a complete class take the extra hour of a marked long session', () => {
+      const other = fridayClass('x', 780, 840);
+
+      expect(resolveOverlaps([gestion, other], marked)).toEqual({
+        valid: true,
+        overlaps: [
+          {
+            subjectId: 's-GPS',
+            materia: 'Materia GPS',
+            otherSubjectId: 's-x',
+            weekday: 'FRIDAY',
+            startMin: 780,
+            endMin: 840,
+            minutes: 60,
+          },
+        ],
+      });
+    });
+
+    it('does not allow it when the subject is not marked', () => {
+      const other = fridayClass('x', 780, 840);
+
+      expect(resolveOverlaps([gestion, other], none).valid).toBe(false);
+    });
+
+    it('does not allow an overlap that leaves less than one hour', () => {
+      const whole = fridayClass('x', 720, 840);
+      const later = fridayClass('y', 750, 840);
+
+      expect(resolveOverlaps([gestion, whole], marked).valid).toBe(false);
+      expect(resolveOverlaps([gestion, later], marked).valid).toBe(false);
+    });
+
+    it('never overlaps a session of one hour', () => {
+      const other = offering('x', 's-x', 'X', '1', 'p2', 'Beto', [
+        session('MONDAY', 750, 810),
+      ]);
+
+      expect(resolveOverlaps([gestion, other], marked).valid).toBe(false);
+    });
+
+    it('lets a 3 hour session lose up to 2 hours across two classes', () => {
+      const long = offering('long', 's-L', 'LNG', '1', 'p1', 'Ana', [
+        session('MONDAY', 600, 780),
+      ]);
+      const first = offering('a', 's-a', 'A', '1', 'p2', 'Beto', [
+        session('MONDAY', 660, 720),
+      ]);
+      const second = offering('b', 's-b', 'B', '1', 'p3', 'Carla', [
+        session('MONDAY', 720, 780),
+      ]);
+      const third = offering('c', 's-c', 'C', '1', 'p4', 'Dani', [
+        session('MONDAY', 600, 630),
+      ]);
+      const set = new Set(['s-L']);
+
+      const two = resolveOverlaps([long, first, second], set);
+      expect(two.valid).toBe(true);
+      expect(two.overlaps.map((item) => item.minutes)).toEqual([60, 60]);
+      expect(resolveOverlaps([long, first, second, third], set).valid).toBe(
+        false,
+      );
+    });
+
+    it('requires the other class to be complete', () => {
+      const wide = offering('wide', 's-w', 'W', '1', 'p2', 'Beto', [
+        session('FRIDAY', 780, 840),
+        session('MONDAY', 720, 780),
+      ]);
+
+      // The other class also overlaps Monday's session of the marked subject,
+      // so it would lose time in two places.
+      expect(resolveOverlaps([gestion, wide], marked).valid).toBe(false);
+    });
+
+    it('does not let one class overlap two sessions at once', () => {
+      const first = offering('m1', 's-m1', 'M1', '1', 'p1', 'Ana', [
+        session('FRIDAY', 720, 840),
+      ]);
+      const second = offering('m2', 's-m2', 'M2', '1', 'p2', 'Beto', [
+        session('FRIDAY', 840, 960),
+      ]);
+      const between = offering('t', 's-t', 'T', '1', 'p3', 'Carla', [
+        session('FRIDAY', 780, 900),
+      ]);
+
+      expect(
+        resolveOverlaps([first, second, between], new Set(['s-m1', 's-m2']))
+          .valid,
+      ).toBe(false);
+    });
+
+    it('does not allow the other class to overlap another class too', () => {
+      const x = fridayClass('x', 780, 840);
+      const y = fridayClass('y', 780, 840);
+
+      expect(resolveOverlaps([gestion, x, y], marked).valid).toBe(false);
+    });
+
+    it('charges the time to one subject when both are marked', () => {
+      const second = offering('sec', 's-SEC', 'SEC', '1', 'p2', 'Beto', [
+        session('FRIDAY', 780, 900),
+      ]);
+
+      const result = resolveOverlaps(
+        [gestion, second],
+        new Set(['s-GPS', 's-SEC']),
+      );
+
+      expect(result.valid).toBe(true);
+      expect(result.overlaps).toHaveLength(1);
+      expect(result.overlaps[0].minutes).toBe(60);
+    });
+
+    it('treats every subject as marked for a saved schedule', () => {
+      const other = fridayClass('x', 780, 840);
+
+      expect(resolveOverlaps([gestion, other], null).valid).toBe(true);
+      expect(resolveOverlaps([gestion, other], null).overlaps).toHaveLength(1);
+    });
+
+    it('lists the overlaps of a combination that is not valid', () => {
+      const whole = fridayClass('x', 720, 840);
+
+      expect(resolveOverlaps([gestion, whole], null).overlaps.length).toBe(1);
+    });
+  });
+
+  describe('search with marked subjects', () => {
+    const takesExtraHour = fridayClass('x', 780, 840);
+    const takesWholeSession = fridayClass('x2', 720, 840);
+    const elsewhere = fridayClass('y', 900, 960);
+
+    const gps = subject('GPS', [gestion]);
+    gps.subjectId = 's-GPS';
+    const other = subject('XXX', [
+      takesExtraHour,
+      takesWholeSession,
+      elsewhere,
+    ]);
+
+    it('changes nothing without marked subjects (the rule of always)', () => {
+      expect(generateCombinations([gps, other])).toHaveLength(1);
+      expect(
+        generateCombinations([gps, other], { overlapSubjectIds: none }),
+      ).toHaveLength(1);
+    });
+
+    it('adds the combination that uses the extra hour, in the same order', () => {
+      const combos = generateCombinations([gps, other], {
+        overlapSubjectIds: marked,
+      });
+
+      expect(combos.map((combo) => combo.map((item) => item.id))).toEqual([
+        ['gps', 'x'],
+        ['gps', 'y'],
+      ]);
+    });
+
+    it('counts like the generator', () => {
+      expect(
+        countCombinations([gps, other], { overlapSubjectIds: marked }),
+      ).toBe(2);
+    });
+
+    it('does not count the lost time as free time', () => {
+      const tight = weeklyFreeMinutes([
+        gestion,
+        takesExtraHour,
+        fridayClass('z', 840, 900),
+      ]);
+
+      expect(tight).toBe(0);
+      // Without gaps only the option that takes the extra hour is left: the
+      // other one would leave 60 free minutes before 15:00.
+      expect(
+        generateCombinations([gps, other], {
+          overlapSubjectIds: marked,
+          maxFreeMinutes: 0,
+        }).map((combo) => combo.map((item) => item.id)),
+      ).toEqual([['gps', 'x']]);
+    });
+
+    it('applies the rule to each marked subject separately', () => {
+      const second = offering('sec', 's-SEC', 'SEC', '1', 'p1', 'Ana', [
+        session('MONDAY', 900, 1080),
+      ]);
+      const secOther = offering('sx', 's-sx', 'SX', '1', 'p2', 'Beto', [
+        session('MONDAY', 960, 1020),
+      ]);
+      const subjects = [
+        gps,
+        subject('SEC', [second]),
+        subject('SX', [secOther]),
+      ];
+      subjects[1].subjectId = 's-SEC';
+      subjects[2].subjectId = 's-sx';
+      const fri = subject('XXX', [takesExtraHour]);
+      subjects.push(fri);
+
+      expect(
+        countCombinations(subjects, {
+          overlapSubjectIds: new Set(['s-GPS', 's-SEC']),
+        }),
+      ).toBe(1);
+      expect(
+        countCombinations(subjects, { overlapSubjectIds: new Set(['s-GPS']) }),
+      ).toBe(0);
+    });
+
+    it('matches a brute force over every choice of sections', () => {
+      const a1 = offering('a1', 's-A', 'AAA', '1', 'p1', 'Ana', [
+        session('MONDAY', 600, 780),
+      ]);
+      const a2 = offering('a2', 's-A', 'AAA', '2', 'p1', 'Ana', [
+        session('MONDAY', 840, 900),
+      ]);
+      const b1 = offering('b1', 's-B', 'BBB', '1', 'p2', 'Beto', [
+        session('MONDAY', 660, 720),
+      ]);
+      const b2 = offering('b2', 's-B', 'BBB', '2', 'p2', 'Beto', [
+        session('MONDAY', 700, 760),
+      ]);
+      const c1 = offering('c1', 's-C', 'CCC', '1', 'p3', 'Carla', [
+        session('MONDAY', 720, 780),
+      ]);
+      const subjects = [
+        { subjectId: 's-A', clave: 'AAA', offerings: [a1, a2] },
+        { subjectId: 's-B', clave: 'BBB', offerings: [b1, b2] },
+        { subjectId: 's-C', clave: 'CCC', offerings: [c1] },
+      ];
+      const set = new Set(['s-A']);
+      const expected = [
+        [a1, b1, c1],
+        [a1, b2, c1],
+        [a2, b1, c1],
+        [a2, b2, c1],
+      ].filter((combo) => resolveOverlaps(combo, set).valid);
+      const noOverlapAtAll = (combo: EngineOffering[]) =>
+        resolveOverlaps(combo, set).overlaps.length === 0;
+
+      expect(expected.some(noOverlapAtAll)).toBe(true);
+      expect(
+        generateCombinations(subjects, { overlapSubjectIds: set }).map(
+          (combo) => combo.map((item) => item.id).join(','),
+        ),
+      ).toEqual(
+        expected.map((combo) => combo.map((item) => item.id).join(',')),
+      );
+    });
   });
 });

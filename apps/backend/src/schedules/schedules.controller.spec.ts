@@ -71,6 +71,7 @@ describe('SchedulesController', () => {
       blockedTimes: [],
       droppedSubjectIds: [],
       pinnedOfferingIds: [],
+      overlapSubjectIds: [],
     });
   });
 
@@ -94,6 +95,7 @@ describe('SchedulesController', () => {
         blockedTimes: [{ desde: '14:00', hasta: '15:00', dias: ['Viernes'] }],
         droppedSubjectIds: ['s1'],
         pinnedOfferingIds: ['o1'],
+        overlapSubjectIds: ['s2'],
       },
       user,
     );
@@ -105,6 +107,7 @@ describe('SchedulesController', () => {
       blockedTimes: [{ startMin: 840, endMin: 900, weekdays: ['FRIDAY'] }],
       droppedSubjectIds: ['s1'],
       pinnedOfferingIds: ['o1'],
+      overlapSubjectIds: ['s2'],
     });
   });
 

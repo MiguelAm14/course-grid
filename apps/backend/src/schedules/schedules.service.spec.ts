@@ -107,6 +107,7 @@ describe('SchedulesService', () => {
               ],
             },
           ],
+          overlaps: [],
         },
       ],
       total: 1,
@@ -627,6 +628,117 @@ describe('SchedulesService', () => {
       const response = await service.generate('user-1', { maxFreeMinutes: 0 });
 
       expect(response.blockingFilters).toEqual([]);
+    });
+  });
+
+  describe('overlap in the extra hour', () => {
+    // Cálculo: Friday 12:00-14:00 (a long session). Física: Friday 13:00-14:00.
+    const calculoLong = {
+      ...monCalculo,
+      sessions: [
+        { weekday: 'FRIDAY', startMin: 720, endMin: 840, classroom: 'A-1' },
+      ],
+    };
+    const fisicaExtraHour = {
+      ...tueFisica,
+      id: 'offering-6',
+      section: 'B',
+      sessions: [
+        { weekday: 'FRIDAY', startMin: 780, endMin: 840, classroom: 'B-1' },
+      ],
+    };
+
+    beforeEach(() => {
+      preferences.getPreferences.mockResolvedValue(basePreferences);
+      prisma.courseOffering.findMany.mockResolvedValue([
+        calculoLong,
+        fisicaExtraHour,
+      ]);
+    });
+
+    it('never allows an overlap unless the student marks the subject', async () => {
+      const response = await service.generate('user-1');
+
+      expect(response.total).toBe(0);
+      expect(response.emptyReason).toContain('demasiado estrictas');
+    });
+
+    it('treats an empty list of marked subjects as no marks', async () => {
+      const response = await service.generate('user-1', {
+        overlapSubjectIds: [],
+      });
+
+      expect(response.total).toBe(0);
+    });
+
+    it('allows the class in the extra hour and reports the lost time', async () => {
+      const response = await service.generate('user-1', {
+        overlapSubjectIds: ['subject-1'],
+      });
+
+      expect(response.total).toBe(1);
+      expect(response.combinations[0].overlaps).toEqual([
+        {
+          subjectId: 'subject-1',
+          materia: 'Cálculo',
+          otherSubjectId: 'subject-2',
+          dia: 'Viernes',
+          horaInicio: '13:00',
+          horaFin: '14:00',
+          minutos: 60,
+        },
+      ]);
+    });
+
+    it('leaves overlaps empty for a combination that needs none', async () => {
+      prisma.courseOffering.findMany.mockResolvedValue([
+        calculoLong,
+        fisicaExtraHour,
+        tueFisica,
+      ]);
+
+      const response = await service.generate('user-1', {
+        overlapSubjectIds: ['subject-1'],
+      });
+
+      expect(response.total).toBe(2);
+      expect(
+        response.combinations.map((combination) => combination.overlaps.length),
+      ).toEqual([0, 1]);
+    });
+
+    it('ignores a marked subject that is not part of the generation', async () => {
+      const response = await service.generate('user-1', {
+        overlapSubjectIds: ['subject-1'],
+        droppedSubjectIds: ['subject-1'],
+      });
+
+      expect(
+        response.combinations.every((item) => item.overlaps.length === 0),
+      ).toBe(true);
+    });
+
+    it('does not use the overlap when the other subject is the marked one', async () => {
+      const response = await service.generate('user-1', {
+        overlapSubjectIds: ['subject-2'],
+      });
+
+      // Física's class is a single hour and Cálculo is not marked: no overlap.
+      expect(response.total).toBe(0);
+    });
+
+    it('counts the options without panel filters with the overlap allowed', async () => {
+      const response = await service.generate('user-1', {
+        overlapSubjectIds: ['subject-1'],
+        maxFreeMinutes: 0,
+        blockedTimes: [{ startMin: 780, endMin: 840, weekdays: ['FRIDAY'] }],
+      });
+
+      expect(response.total).toBe(0);
+      expect(response.totalWithoutFilters).toBe(1);
+      expect(response.blockingFilters.map((item) => item.kind)).toContain(
+        'BLOCKED_TIME',
+      );
     });
   });
 });

@@ -14,7 +14,7 @@ const GROUPS = 5;
  * sessions per group spread over the week. The times come from a small
  * deterministic generator so every run sees the same data.
  */
-function buildCatalog(sessionsPerGroup = 3) {
+function buildCatalog(sessionsPerGroup = 3, sessionMinutes = 60) {
   let seed = 7;
   const next = (limit: number) => {
     seed = (seed * 48271) % 2147483647;
@@ -48,7 +48,7 @@ function buildCatalog(sessionsPerGroup = 3) {
           return {
             weekday: DAYS[day],
             startMin,
-            endMin: startMin + 60,
+            endMin: startMin + sessionMinutes,
             classroom: 'A-1',
           };
         }),
@@ -62,8 +62,12 @@ function buildCatalog(sessionsPerGroup = 3) {
 function buildService(
   hours: PreferencesResponse['hours'],
   sessionsPerGroup = 3,
+  sessionMinutes = 60,
 ) {
-  const { selectedSubjects, offerings } = buildCatalog(sessionsPerGroup);
+  const { selectedSubjects, offerings } = buildCatalog(
+    sessionsPerGroup,
+    sessionMinutes,
+  );
   const prisma = {
     courseOffering: { findMany: vi.fn().mockResolvedValue(offerings) },
   };
@@ -159,6 +163,29 @@ describe('schedule generation performance (SC-001)', () => {
     );
 
     expect(result.total).toBeGreaterThan(10_000);
+    expect(ms).toBeLessThan(1000);
+  });
+
+  it('answers in under a second with the overlap allowed in two subjects', async () => {
+    // Two-hour sessions, so the marked subjects may take a class in their extra
+    // hour. The overlap widens the search and every leaf with an overlap is
+    // checked as a whole.
+    const service = buildService({ desde: null, hasta: null }, 1, 120);
+
+    const { result, ms } = await timed(() =>
+      service.generate('user-1', {
+        sort: 'LEAST_FREE',
+        overlapSubjectIds: ['subject-0', 'subject-1'],
+        blockedTimes: [{ startMin: 1140, endMin: 1200, weekdays: DAYS }],
+        maxFreeMinutes: 1200,
+      }),
+    );
+
+    expect(
+      result.combinations.some(
+        (combination) => combination.overlaps.length > 0,
+      ),
+    ).toBe(true);
     expect(ms).toBeLessThan(1000);
   });
 });

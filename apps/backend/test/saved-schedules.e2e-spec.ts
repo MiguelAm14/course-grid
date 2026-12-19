@@ -248,6 +248,81 @@ describeDb('Saved schedules API (e2e)', () => {
     expect(schedules[0].items).toHaveLength(2);
   });
 
+  it('has no overlaps for a normal combination', async () => {
+    const response = await save(userA, 'Opción A', [
+      offeringA,
+      offeringB,
+    ]).expect(201);
+
+    expect(response.body.overlaps).toEqual([]);
+  });
+
+  it('shows «con empalme» data for a saved combination that uses the extra hour', async () => {
+    const professor = await prisma.professor.findFirstOrThrow({
+      where: { name: { in: professorNames } },
+    });
+    const long = await prisma.courseOffering.create({
+      data: {
+        subjectId: subjectA.id,
+        professorId: professor.id,
+        section: 'F',
+      },
+    });
+    const extra = await prisma.courseOffering.create({
+      data: {
+        subjectId: subjectB.id,
+        professorId: professor.id,
+        section: 'F',
+      },
+    });
+    await prisma.classSession.createMany({
+      data: [
+        {
+          offeringId: long.id,
+          weekday: 'FRIDAY',
+          startMin: 720,
+          endMin: 840,
+          classroom: 'M-F',
+        },
+        {
+          offeringId: extra.id,
+          weekday: 'FRIDAY',
+          startMin: 780,
+          endMin: 840,
+          classroom: 'F-F',
+        },
+      ],
+    });
+
+    const saved = await save(userA, 'Con empalme', [long.id, extra.id]).expect(
+      201,
+    );
+    const expected = [
+      {
+        subjectId: subjectA.id,
+        materia: 'Cálculo',
+        otherSubjectId: subjectB.id,
+        dia: 'Viernes',
+        horaInicio: '13:00',
+        horaFin: '14:00',
+        minutos: 60,
+      },
+    ];
+
+    expect(saved.body.overlaps).toEqual(expected);
+
+    const listed = await request(app.getHttpServer())
+      .get('/api/saved-schedules')
+      .set('Cookie', sessionCookie(userA))
+      .expect(200);
+    expect(listed.body[0].overlaps).toEqual(expected);
+
+    await prisma.savedSchedule.deleteMany({ where: { userId: userA.id } });
+    await prisma.courseOffering.deleteMany({
+      where: { id: { in: [long.id, extra.id] } },
+    });
+  });
+
   it('rejects a duplicate combination regardless of order', async () => {
     await save(userA, 'Opción A', [offeringA, offeringB]).expect(201);
 
