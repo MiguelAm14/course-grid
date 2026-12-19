@@ -18,8 +18,6 @@
 /* Bigger cells than in the strip: this is the only picture on the page. */
 .cg-teaser .cg-preview {
   gap: 4px;
-  min-height: calc(6 * 1.375rem + 5 * 4px);
-  align-content: start;
 }
 
 .cg-teaser .cg-preview__cell {
