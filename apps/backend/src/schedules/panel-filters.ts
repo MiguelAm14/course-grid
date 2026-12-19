@@ -17,6 +17,11 @@ export interface PanelFilters {
   blockedTimes: BlockedTimeMinutes[];
   /** Subject id to the only groups of that subject that may be used. */
   pinned: Map<string, Set<string>>;
+  /**
+   * Subjects that accept overlap in the extra hour. It is the student's
+   * decision, not a filter: it widens the options and is never blamed.
+   */
+  overlapSubjectIds: ReadonlySet<string>;
 }
 
 /** The subjects that survive the filters and the ones left without groups. */
@@ -75,7 +80,10 @@ export function countWithFilters(
 
   return emptyClaves.length > 0
     ? 0
-    : countCombinations(subjects, { maxFreeMinutes: filters.maxFreeMinutes });
+    : countCombinations(subjects, {
+        maxFreeMinutes: filters.maxFreeMinutes,
+        overlapSubjectIds: filters.overlapSubjectIds,
+      });
 }
 
 /**

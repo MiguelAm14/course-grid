@@ -6,6 +6,17 @@ export interface HourRangeMinutes {
   endMin: number | null;
 }
 
+const DAY_MINUTES = 1440;
+const WEEKDAY_INDEX: Record<string, number> = {
+  MONDAY: 0,
+  TUESDAY: 1,
+  WEDNESDAY: 2,
+  THURSDAY: 3,
+  FRIDAY: 4,
+  SATURDAY: 5,
+  SUNDAY: 6,
+};
+
 /** A scheduled block used by the engine. */
 export interface EngineSession {
   weekday: string;
@@ -64,6 +75,11 @@ export interface BlockedTimeMinutes {
 export interface SearchOptions {
   /** Weekly free minutes allowed; `null` or missing means no limit. */
   maxFreeMinutes?: number | null;
+  /**
+   * Subjects whose long sessions accept a complete class in their extra hour.
+   * Missing or empty keeps the rule of always: no overlap at all.
+   */
+  overlapSubjectIds?: ReadonlySet<string>;
 }
 
 /**
@@ -126,6 +142,218 @@ function compareOfferings(a: EngineOffering, b: EngineOffering): number {
   );
 }
 
+/** Minutes of a session that must stay free of overlap to count as a class. */
+export const MIN_REMAINING_MINUTES = 60;
+
+/** Time a marked subject loses because another class takes part of a session. */
+export interface EngineOverlap {
+  /** The subject that loses time. */
+  subjectId: string;
+  materia: string;
+  /** The subject whose class is taken complete. */
+  otherSubjectId: string;
+  weekday: string;
+  startMin: number;
+  endMin: number;
+  minutes: number;
+}
+
+interface SessionRef {
+  offering: EngineOffering;
+  session: EngineSession;
+}
+
+function duration(session: EngineSession): number {
+  return session.endMin - session.startMin;
+}
+
+function overlapMinutes(a: EngineSession, b: EngineSession): number {
+  return Math.min(a.endMin, b.endMin) - Math.max(a.startMin, b.startMin);
+}
+
+function isMarked(
+  offering: EngineOffering,
+  marked: ReadonlySet<string> | null,
+): boolean {
+  return marked === null || marked.has(offering.subjectId);
+}
+
+/**
+ * `true` when this session could take `minutes` of overlap on its own: its
+ * subject is marked, it lasts more than an hour and an hour stays free.
+ */
+function canAbsorb(
+  offering: EngineOffering,
+  session: EngineSession,
+  minutes: number,
+  marked: ReadonlySet<string> | null,
+): boolean {
+  return (
+    isMarked(offering, marked) &&
+    duration(session) > MIN_REMAINING_MINUTES &&
+    duration(session) - minutes >= MIN_REMAINING_MINUTES
+  );
+}
+
+/**
+ * Checks and describes the overlaps of a whole combination.
+ *
+ * An overlap is allowed when one side, the absorber, belongs to a marked
+ * subject and keeps at least an hour of that session free, and the other side
+ * is a complete class: it takes part in no other overlap. When both sides
+ * could absorb, the one that keeps more free time does, and on a tie the one
+ * with the smaller clave, so the time is charged to a single subject.
+ *
+ * `marked` is `null` for a saved schedule, where the marks are unknown and
+ * every subject counts as marked.
+ */
+export function resolveOverlaps(
+  combination: EngineOffering[],
+  marked: ReadonlySet<string> | null,
+): { valid: boolean; overlaps: EngineOverlap[] } {
+  const refs: SessionRef[] = [];
+
+  for (const offering of combination) {
+    for (const session of offering.sessions) {
+      refs.push({ offering, session });
+    }
+  }
+
+  const pairs: Array<{ a: SessionRef; b: SessionRef; minutes: number }> = [];
+  const pairsPerOffering = new Map<string, number>();
+
+  for (let i = 0; i < refs.length; i += 1) {
+    for (let j = i + 1; j < refs.length; j += 1) {
+      const a = refs[i];
+      const b = refs[j];
+
+      if (a.offering.id !== b.offering.id && overlaps(a.session, b.session)) {
+        pairs.push({ a, b, minutes: overlapMinutes(a.session, b.session) });
+        for (const id of [a.offering.id, b.offering.id]) {
+          pairsPerOffering.set(id, (pairsPerOffering.get(id) ?? 0) + 1);
+        }
+      }
+    }
+  }
+
+  if (pairs.length === 0) {
+    return { valid: true, overlaps: [] };
+  }
+
+  let valid = true;
+  const lost = new Map<EngineSession, number>();
+  const overlapsFound: EngineOverlap[] = [];
+
+  for (const { a, b, minutes } of pairs) {
+    const aComplete = pairsPerOffering.get(a.offering.id) === 1;
+    const bComplete = pairsPerOffering.get(b.offering.id) === 1;
+    let absorber: SessionRef;
+    let complete: SessionRef;
+
+    if (aComplete && bComplete) {
+      const aCan = canAbsorb(a.offering, a.session, minutes, marked);
+      const bCan = canAbsorb(b.offering, b.session, minutes, marked);
+      const aSlack = duration(a.session) - minutes;
+      const bSlack = duration(b.session) - minutes;
+      const aFirst =
+        aCan !== bCan
+          ? aCan
+          : aSlack !== bSlack
+            ? aSlack > bSlack
+            : a.offering.clave.localeCompare(b.offering.clave) <= 0;
+
+      [absorber, complete] = aFirst ? [a, b] : [b, a];
+    } else if (aComplete || bComplete) {
+      [absorber, complete] = aComplete ? [b, a] : [a, b];
+    } else {
+      valid = false;
+      [absorber, complete] = [a, b];
+    }
+
+    lost.set(absorber.session, (lost.get(absorber.session) ?? 0) + minutes);
+    overlapsFound.push({
+      subjectId: absorber.offering.subjectId,
+      materia: absorber.offering.materia,
+      otherSubjectId: complete.offering.subjectId,
+      weekday: absorber.session.weekday,
+      startMin: Math.max(a.session.startMin, b.session.startMin),
+      endMin: Math.min(a.session.endMin, b.session.endMin),
+      minutes,
+    });
+
+    if (
+      !isMarked(absorber.offering, marked) ||
+      duration(absorber.session) <= MIN_REMAINING_MINUTES
+    ) {
+      valid = false;
+    }
+  }
+
+  for (const ref of refs) {
+    const total = lost.get(ref.session);
+
+    if (
+      total !== undefined &&
+      duration(ref.session) - total < MIN_REMAINING_MINUTES
+    ) {
+      valid = false;
+    }
+  }
+
+  overlapsFound.sort(
+    (x, y) =>
+      weekdayRank(x.weekday) - weekdayRank(y.weekday) ||
+      x.startMin - y.startMin ||
+      x.subjectId.localeCompare(y.subjectId),
+  );
+
+  return { valid, overlaps: overlapsFound };
+}
+
+function weekdayRank(weekday: string): number {
+  return WEEKDAY_INDEX[weekday] ?? 0;
+}
+
+/**
+ * Counts the overlapping pairs a candidate adds to the chosen sections, or
+ * `-1` when one of them could never be allowed. Without marked subjects any
+ * overlap is a conflict, exactly as before.
+ */
+function overlapsAdded(
+  chosen: EngineOffering[],
+  candidate: EngineOffering,
+  marked: ReadonlySet<string> | undefined,
+): number {
+  if (marked === undefined || marked.size === 0) {
+    return hasConflict(chosen, candidate) ? -1 : 0;
+  }
+
+  let added = 0;
+
+  for (const existing of chosen) {
+    for (const left of existing.sessions) {
+      for (const right of candidate.sessions) {
+        if (!overlaps(left, right)) {
+          continue;
+        }
+
+        const minutes = overlapMinutes(left, right);
+
+        if (
+          !canAbsorb(existing, left, minutes, marked) &&
+          !canAbsorb(candidate, right, minutes, marked)
+        ) {
+          return -1;
+        }
+
+        added += 1;
+      }
+    }
+  }
+
+  return added;
+}
+
 function orderSubjects(subjects: EngineSubject[]): EngineSubject[] {
   return [...subjects]
     .sort((a, b) => a.clave.localeCompare(b.clave))
@@ -147,25 +375,36 @@ function searchCombinations(
 ): void {
   const ordered = orderSubjects(subjects);
   const maxFree = options.maxFreeMinutes ?? null;
+  const marked = options.overlapSubjectIds;
 
-  function walk(index: number, chosen: EngineOffering[]): void {
+  function walk(
+    index: number,
+    chosen: EngineOffering[],
+    overlapCount: number,
+  ): void {
     if (index === ordered.length) {
-      if (maxFree === null || weeklyFreeMinutes(chosen) <= maxFree) {
+      if (
+        (overlapCount === 0 ||
+          resolveOverlaps(chosen, marked ?? new Set()).valid) &&
+        (maxFree === null || weeklyFreeMinutes(chosen) <= maxFree)
+      ) {
         onLeaf(chosen);
       }
       return;
     }
 
     for (const offering of ordered[index].offerings) {
-      if (!hasConflict(chosen, offering)) {
+      const added = overlapsAdded(chosen, offering, marked);
+
+      if (added >= 0) {
         chosen.push(offering);
-        walk(index + 1, chosen);
+        walk(index + 1, chosen, overlapCount + added);
         chosen.pop();
       }
     }
   }
 
-  walk(0, []);
+  walk(0, [], 0);
 }
 
 /**
@@ -216,17 +455,6 @@ export function weekBounds(combination: EngineOffering[]): {
 
   return { firstStart, lastEnd };
 }
-
-const DAY_MINUTES = 1440;
-const WEEKDAY_INDEX: Record<string, number> = {
-  MONDAY: 0,
-  TUESDAY: 1,
-  WEDNESDAY: 2,
-  THURSDAY: 3,
-  FRIDAY: 4,
-  SATURDAY: 5,
-  SUNDAY: 6,
-};
 
 /** Bits that hold the end of an interval in an encoded week offset. */
 const END_BITS = 14;

@@ -62,6 +62,7 @@ function filters(patch: Partial<PanelFilters> = {}): PanelFilters {
     maxFreeMinutes: null,
     blockedTimes: [],
     pinned: new Map(),
+    overlapSubjectIds: new Set(),
     ...patch,
   };
 }
