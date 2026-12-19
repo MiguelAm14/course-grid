@@ -46,6 +46,7 @@ export type {
 } from './preferences.js';
 
 export type {
+  BlockedTime,
   BlockingFilter,
   BlockingFilterKind,
   GenerateSchedulesRequest,
