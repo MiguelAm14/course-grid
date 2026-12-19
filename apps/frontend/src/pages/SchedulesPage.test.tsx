@@ -449,6 +449,8 @@ describe('SchedulesPage', () => {
     fireEvent.click(within(panel).getByRole('button', { name: '+ Apartar un horario' }));
     fireEvent.change(within(panel).getByLabelText('Desde'), { target: { value: '08:00' } });
     fireEvent.change(within(panel).getByLabelText('Hasta'), { target: { value: '09:00' } });
+    // A new blocked time starts with no days; nothing is set aside until one is picked.
+    fireEvent.click(within(panel).getByRole('button', { name: 'Lunes', exact: true }));
 
     await waitFor(() =>
       expect(document.querySelector('.cg-calendar__blocked')?.textContent).toBe('Apartado, 8:00 a 9:00'),
