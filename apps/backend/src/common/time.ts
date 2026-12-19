@@ -9,6 +9,11 @@ export const WEEKDAY_LABELS: Record<string, DiaSemana> = {
   FRIDAY: 'Viernes',
 };
 
+/** Persisted weekday enum value for each API day label. */
+export const WEEKDAY_BY_LABEL: Record<string, string> = Object.fromEntries(
+  Object.entries(WEEKDAY_LABELS).map(([weekday, label]) => [label, weekday]),
+);
+
 /** Sort order for the persisted weekday enum. */
 export const WEEKDAY_ORDER: Record<string, number> = {
   MONDAY: 0,
