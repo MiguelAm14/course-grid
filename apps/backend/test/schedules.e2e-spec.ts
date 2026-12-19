@@ -85,7 +85,7 @@ describeDb('Schedules API (e2e)', () => {
     return authCookie(signSessionToken(user.id, user.tokenVersion));
   }
 
-  function generate(body?: { limit?: number; sort?: string }) {
+  function generate(body?: Record<string, unknown>) {
     return request(app.getHttpServer())
       .post('/api/schedules/generate')
       .set('Cookie', sessionCookie())
@@ -467,6 +467,108 @@ describeDb('Schedules API (e2e)', () => {
     expect(response.body.totalWithoutFilters).toBe(response.body.total);
     expect(response.body.blockingFilters).toEqual([]);
     expect(response.body.ignoredPinnedOfferingIds).toEqual([]);
+  });
+
+  async function offeringIdOf(clave: string, seccion: string) {
+    const response = await generate().expect(200);
+
+    for (const combination of response.body.combinations) {
+      for (const section of combination.sections) {
+        if (section.clave === clave && section.seccion === seccion) {
+          return section.offeringId as string;
+        }
+      }
+    }
+
+    throw new Error(`No offering ${clave}-${seccion} in the fixture`);
+  }
+
+  it('drops the options that touch a blocked time on the chosen days', async () => {
+    const everyDay = await generate({
+      blockedTimes: [{ desde: '15:00', hasta: '16:00', dias: [] }],
+    }).expect(200);
+
+    expect(everyDay.body.total).toBe(1);
+    expect(everyDay.body.totalWithoutFilters).toBe(3);
+    assertNoOverlaps(everyDay.body.combinations);
+
+    const otherDay = await generate({
+      blockedTimes: [{ desde: '15:00', hasta: '16:00', dias: ['Lunes'] }],
+    }).expect(200);
+
+    expect(otherDay.body.total).toBe(3);
+  });
+
+  it('keeps every option for «sin huecos» when no day has a gap', async () => {
+    const response = await generate({ maxFreeMinutes: 0 }).expect(200);
+
+    expect(response.body.total).toBe(3);
+  });
+
+  it('drops a subject from the generation only', async () => {
+    const response = await generate({
+      droppedSubjectIds: [subjectB.id],
+    }).expect(200);
+
+    expect(response.body.total).toBe(2);
+    expect(
+      response.body.combinations.every(
+        (combination: CombinationBody) => combination.sections.length === 1,
+      ),
+    ).toBe(true);
+
+    const selections = await prisma.subjectSelection.count({
+      where: { userId: user.id },
+    });
+    expect(selections).toBe(2);
+  });
+
+  it('pins a group, and reports a pinned group that is not active', async () => {
+    const calculoA = await offeringIdOf('MAT101', 'A');
+    const pinned = await generate({ pinnedOfferingIds: [calculoA] }).expect(
+      200,
+    );
+
+    expect(pinned.body.total).toBe(1);
+    expect(pinned.body.combinations[0].sections[1].offeringId).toBe(calculoA);
+    expect(pinned.body.totalWithoutFilters).toBe(3);
+
+    const inactive = await prisma.courseOffering.findFirstOrThrow({
+      where: { subjectId: subjectA.id, isActive: false },
+    });
+    const stale = await generate({
+      pinnedOfferingIds: [inactive.id],
+    }).expect(200);
+
+    expect(stale.body.total).toBe(3);
+    expect(stale.body.ignoredPinnedOfferingIds).toEqual([inactive.id]);
+  });
+
+  it('names the filters that leave zero options', async () => {
+    const calculoA = await offeringIdOf('MAT101', 'A');
+    const response = await generate({
+      pinnedOfferingIds: [calculoA],
+      blockedTimes: [{ desde: '15:00', hasta: '16:00', dias: [] }],
+    }).expect(200);
+
+    expect(response.body.total).toBe(0);
+    expect(response.body.totalWithoutFilters).toBe(3);
+    expect(response.body.emptyReason).toContain('filtros');
+    expect(response.body.blockingFilters).toEqual([
+      { kind: 'BLOCKED_TIME', index: 0, offeringId: null, totalWithout: 1 },
+      { kind: 'PINNED', index: null, offeringId: calculoA, totalWithout: 1 },
+    ]);
+  });
+
+  it.each([
+    { blockedTimes: [{ desde: '15:15', hasta: '16:00', dias: [] }] },
+    { blockedTimes: [{ desde: '16:00', hasta: '15:00', dias: [] }] },
+    { blockedTimes: [{ desde: '15:00', hasta: '16:00', dias: ['Sábado'] }] },
+    { maxFreeMinutes: -1 },
+    { droppedSubjectIds: 'x' },
+    { pinnedOfferingIds: ['a', 'a'] },
+  ])('rejects the invalid panel setting %j', async (body) => {
+    await generate(body).expect(400);
   });
 
   it('rejects an unknown sort', async () => {

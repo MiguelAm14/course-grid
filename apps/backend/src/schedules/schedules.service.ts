@@ -14,12 +14,17 @@ import { PreferencesService } from '../preferences/preferences.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   applyExclusions,
-  applyHourRange,
   countCombinations,
   generateCombinations,
   sortCombinations,
 } from './schedule-engine.js';
 import type { EngineOffering, EngineSubject } from './schedule-engine.js';
+import {
+  filterSubjects,
+  findBlockingFilters,
+  hasPanelFilters,
+} from './panel-filters.js';
+import type { PanelFilters } from './panel-filters.js';
 import type { ScheduleSettings } from './schedule-settings.js';
 
 const DEFAULT_LIMIT = 50;
@@ -69,23 +74,12 @@ export class SchedulesService {
   ): Promise<ScheduleGenerationResponse> {
     const max = settings.limit ?? DEFAULT_LIMIT;
     const sort = settings.sort ?? null;
+    const dropped = new Set(settings.droppedSubjectIds ?? []);
     const preferences = await this.preferences.getPreferences(userId);
 
     if (preferences.selectedSubjects.length === 0) {
       throw new BadRequestException('Selecciona al menos una materia.');
     }
-
-    const range = {
-      startMin:
-        preferences.hours.desde === null
-          ? null
-          : parseHalfHour(preferences.hours.desde),
-      endMin:
-        preferences.hours.hasta === null
-          ? null
-          : parseHalfHour(preferences.hours.hasta),
-    };
-    const rangeActive = range.startMin !== null || range.endMin !== null;
 
     const subjectIds = preferences.selectedSubjects.map(
       (subject) => subject.subjectId,
@@ -111,9 +105,9 @@ export class SchedulesService {
 
     const missingSubjects: string[] = [];
     const excludedSubjects: string[] = [];
-    const rangeSubjects: string[] = [];
     const baseSubjects: EngineSubject[] = [];
-    const engineSubjects: EngineSubject[] = [];
+    /** Every usable group of the selection, to tell stale pins apart. */
+    const activeGroups = new Map<string, string>();
 
     for (const selected of preferences.selectedSubjects) {
       const excluded = new Set(
@@ -149,6 +143,14 @@ export class SchedulesService {
         })
         .filter((offering): offering is EngineOffering => offering !== null);
 
+      for (const offering of mapped) {
+        activeGroups.set(offering.id, selected.subjectId);
+      }
+
+      if (dropped.has(selected.subjectId)) {
+        continue;
+      }
+
       if (mapped.length === 0) {
         missingSubjects.push(selected.clave);
         continue;
@@ -166,52 +168,112 @@ export class SchedulesService {
         clave: selected.clave,
         offerings: base,
       });
+    }
 
-      const eligible = applyHourRange(base, range);
+    const pinned = new Map<string, Set<string>>();
+    const ignoredPinnedOfferingIds: string[] = [];
 
-      if (eligible.length === 0) {
-        rangeSubjects.push(selected.clave);
-        continue;
+    for (const offeringId of settings.pinnedOfferingIds ?? []) {
+      const subjectId = activeGroups.get(offeringId);
+
+      if (subjectId === undefined) {
+        ignoredPinnedOfferingIds.push(offeringId);
+      } else if (!dropped.has(subjectId)) {
+        pinned.set(
+          subjectId,
+          (pinned.get(subjectId) ?? new Set()).add(offeringId),
+        );
       }
+    }
 
-      engineSubjects.push({
-        subjectId: selected.subjectId,
-        clave: selected.clave,
-        offerings: eligible,
-      });
+    const reply = (
+      emptyReason: string,
+      totalWithoutFilters = 0,
+      blockingFilters: ScheduleGenerationResponse['blockingFilters'] = [],
+    ): ScheduleGenerationResponse => ({
+      combinations: [],
+      total: 0,
+      returned: 0,
+      truncated: false,
+      emptyReason,
+      totalWithoutFilters,
+      blockingFilters,
+      ignoredPinnedOfferingIds,
+    });
+
+    if (
+      preferences.selectedSubjects.every((item) => dropped.has(item.subjectId))
+    ) {
+      return reply(
+        'No queda ninguna materia activa: quitaste todas de esta generación.',
+      );
     }
 
     if (missingSubjects.length > 0) {
-      return this.empty(
+      return reply(
         `No hay ofertas activas para: ${missingSubjects.join(', ')}.`,
       );
     }
 
     if (excludedSubjects.length > 0) {
-      return this.empty(
+      return reply(
         `Ninguna sección de ${excludedSubjects.join(', ')} cumple las exclusiones de profesores.`,
       );
     }
 
-    if (rangeSubjects.length > 0) {
-      return this.empty(
-        `Ninguna sección de ${rangeSubjects.join(', ')} cabe en el rango de horas configurado.`,
-        countCombinations(baseSubjects),
-      );
-    }
+    const filters: PanelFilters = {
+      range: {
+        startMin:
+          preferences.hours.desde === null
+            ? null
+            : parseHalfHour(preferences.hours.desde),
+        endMin:
+          preferences.hours.hasta === null
+            ? null
+            : parseHalfHour(preferences.hours.hasta),
+      },
+      maxFreeMinutes: settings.maxFreeMinutes ?? null,
+      blockedTimes: settings.blockedTimes ?? [],
+      pinned,
+    };
+    const filtered = hasPanelFilters(filters);
+    const { subjects, emptyClaves } = filterSubjects(baseSubjects, filters);
 
-    const allCombinations = sortCombinations(
-      generateCombinations(engineSubjects),
-      sort,
-    );
-    const totalWithoutFilters = rangeActive
-      ? countCombinations(baseSubjects)
-      : allCombinations.length;
+    const allCombinations =
+      emptyClaves.length > 0
+        ? []
+        : sortCombinations(
+            generateCombinations(subjects, {
+              maxFreeMinutes: filters.maxFreeMinutes,
+            }),
+            sort,
+          );
 
     if (allCombinations.length === 0) {
-      return this.empty(
-        'Las condiciones son demasiado estrictas y no producen combinaciones sin empalmes. Ajusta tus filtros o materias.',
-        totalWithoutFilters,
+      const base = filtered ? countCombinations(baseSubjects) : 0;
+
+      if (base === 0) {
+        return reply(
+          'Las condiciones son demasiado estrictas y no producen combinaciones sin empalmes. Ajusta tus filtros o materias.',
+        );
+      }
+
+      const blocking = findBlockingFilters(baseSubjects, filters);
+
+      if (emptyClaves.length > 0) {
+        return reply(
+          `Ninguna sección de ${emptyClaves.join(', ')} cumple los filtros activos (rango de horas, horarios apartados o grupo fijado).`,
+          base,
+          blocking,
+        );
+      }
+
+      return reply(
+        blocking.length > 0
+          ? 'Los filtros activos no dejan ninguna opción. Quitar uno de los señalados devuelve opciones.'
+          : 'Los filtros activos, en conjunto, no dejan ninguna opción. Quita más de uno para ver opciones.',
+        base,
+        blocking,
       );
     }
 
@@ -225,25 +287,11 @@ export class SchedulesService {
       returned: combinations.length,
       truncated: allCombinations.length > max,
       emptyReason: null,
-      totalWithoutFilters,
+      totalWithoutFilters: filtered
+        ? countCombinations(baseSubjects)
+        : allCombinations.length,
       blockingFilters: [],
-      ignoredPinnedOfferingIds: [],
-    };
-  }
-
-  private empty(
-    emptyReason: string,
-    totalWithoutFilters = 0,
-  ): ScheduleGenerationResponse {
-    return {
-      combinations: [],
-      total: 0,
-      returned: 0,
-      truncated: false,
-      emptyReason,
-      totalWithoutFilters,
-      blockingFilters: [],
-      ignoredPinnedOfferingIds: [],
+      ignoredPinnedOfferingIds,
     };
   }
 }

@@ -394,4 +394,239 @@ describe('SchedulesService', () => {
       expect(response.total).toBe(2);
     });
   });
+
+  describe('panel filters', () => {
+    const ALL = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
+    // Cálculo: A on Monday 09:00, B on Monday 15:00.
+    const calculoLate = {
+      ...monCalculo,
+      id: 'offering-3',
+      section: 'B',
+      sessions: [
+        { weekday: 'MONDAY', startMin: 900, endMin: 960, classroom: 'A-2' },
+      ],
+    };
+    // Física: A on Tuesday 10:00, B on Monday 10:00 (right after Cálculo A).
+    const fisicaMonday = {
+      ...tueFisica,
+      id: 'offering-4',
+      section: 'B',
+      sessions: [
+        { weekday: 'MONDAY', startMin: 600, endMin: 660, classroom: 'B-2' },
+      ],
+    };
+
+    beforeEach(() => {
+      preferences.getPreferences.mockResolvedValue(basePreferences);
+      prisma.courseOffering.findMany.mockResolvedValue([
+        monCalculo,
+        calculoLate,
+        tueFisica,
+        fisicaMonday,
+      ]);
+    });
+
+    it('keeps only combinations without a gap for «sin huecos»', async () => {
+      const response = await service.generate('user-1', {
+        maxFreeMinutes: 0,
+      });
+
+      // Física A is on Tuesday, so it leaves no gap with either Cálculo.
+      // Física B (Monday 10:00) is consecutive to Cálculo A but leaves a long
+      // gap before Cálculo B.
+      expect(response.combinations.map((item) => item.id)).toEqual([
+        'offering-2|offering-1',
+        'offering-2|offering-3',
+        'offering-4|offering-1',
+      ]);
+      expect(response.total).toBe(3);
+      expect(response.totalWithoutFilters).toBe(4);
+    });
+
+    it('drops the options that touch a blocked time', async () => {
+      const response = await service.generate('user-1', {
+        blockedTimes: [{ startMin: 900, endMin: 960, weekdays: ALL }],
+      });
+
+      expect(response.total).toBe(2);
+      expect(
+        response.combinations.every((combination) =>
+          combination.sections.every(
+            (section) => section.offeringId !== 'offering-3',
+          ),
+        ),
+      ).toBe(true);
+      expect(response.totalWithoutFilters).toBe(4);
+    });
+
+    it('does not change the result when a blocked time touches nothing', async () => {
+      const response = await service.generate('user-1', {
+        blockedTimes: [{ startMin: 1200, endMin: 1260, weekdays: ALL }],
+      });
+
+      expect(response.total).toBe(4);
+      expect(response.totalWithoutFilters).toBe(4);
+    });
+
+    it('drops a subject from the generation without touching the selection', async () => {
+      const response = await service.generate('user-1', {
+        droppedSubjectIds: ['subject-2'],
+      });
+
+      expect(response.total).toBe(2);
+      expect(
+        response.combinations.every(
+          (combination) => combination.sections.length === 1,
+        ),
+      ).toBe(true);
+      expect(response.totalWithoutFilters).toBe(2);
+    });
+
+    it('ignores a dropped id that is not in the selection', async () => {
+      const response = await service.generate('user-1', {
+        droppedSubjectIds: ['subject-99'],
+      });
+
+      expect(response.total).toBe(4);
+    });
+
+    it('explains that no subject is left when every one is dropped', async () => {
+      const response = await service.generate('user-1', {
+        droppedSubjectIds: ['subject-1', 'subject-2'],
+      });
+
+      expect(response.total).toBe(0);
+      expect(response.emptyReason).toContain('No queda ninguna materia');
+      expect(response.blockingFilters).toEqual([]);
+    });
+
+    it('pins a group and keeps only that one for its subject', async () => {
+      const response = await service.generate('user-1', {
+        pinnedOfferingIds: ['offering-3'],
+      });
+
+      expect(response.total).toBe(2);
+      expect(
+        response.combinations.every((combination) =>
+          combination.sections.some(
+            (section) => section.offeringId === 'offering-3',
+          ),
+        ),
+      ).toBe(true);
+      expect(response.totalWithoutFilters).toBe(4);
+      expect(response.ignoredPinnedOfferingIds).toEqual([]);
+    });
+
+    it('reports a pinned group that is not active and ignores it', async () => {
+      const response = await service.generate('user-1', {
+        pinnedOfferingIds: ['offering-gone'],
+      });
+
+      expect(response.total).toBe(4);
+      expect(response.ignoredPinnedOfferingIds).toEqual(['offering-gone']);
+    });
+
+    it('ignores, without a warning, the pin of a dropped subject', async () => {
+      const response = await service.generate('user-1', {
+        droppedSubjectIds: ['subject-2'],
+        pinnedOfferingIds: ['offering-4'],
+      });
+
+      expect(response.total).toBe(2);
+      expect(response.ignoredPinnedOfferingIds).toEqual([]);
+    });
+
+    it('reports the ignored pins even when nothing is left', async () => {
+      const response = await service.generate('user-1', {
+        droppedSubjectIds: ['subject-1', 'subject-2'],
+        pinnedOfferingIds: ['offering-gone'],
+      });
+
+      expect(response.ignoredPinnedOfferingIds).toEqual(['offering-gone']);
+    });
+
+    it('names the filters that leave zero options and how many there would be', async () => {
+      const response = await service.generate('user-1', {
+        maxFreeMinutes: 0,
+        pinnedOfferingIds: ['offering-3', 'offering-4'],
+      });
+
+      // Cálculo B (15:00) + Física B (Monday 10:00) leaves a gap.
+      expect(response.total).toBe(0);
+      expect(response.totalWithoutFilters).toBe(4);
+      expect(response.emptyReason).toContain('filtros');
+      expect(response.blockingFilters).toEqual([
+        { kind: 'MAX_FREE', index: null, offeringId: null, totalWithout: 1 },
+        {
+          kind: 'PINNED',
+          index: null,
+          offeringId: 'offering-3',
+          totalWithout: 1,
+        },
+        {
+          kind: 'PINNED',
+          index: null,
+          offeringId: 'offering-4',
+          totalWithout: 1,
+        },
+      ]);
+    });
+
+    it('names the hour range as the cause when it empties a subject', async () => {
+      preferences.getPreferences.mockResolvedValue({
+        ...basePreferences,
+        hours: { desde: '16:00', hasta: null },
+      });
+
+      const response = await service.generate('user-1');
+
+      expect(response.total).toBe(0);
+      expect(response.emptyReason).toContain('rango de horas');
+      expect(response.totalWithoutFilters).toBe(4);
+      expect(response.blockingFilters).toEqual([
+        { kind: 'HOURS_FROM', index: null, offeringId: null, totalWithout: 4 },
+      ]);
+    });
+
+    it('names a blocked time by its position', async () => {
+      const response = await service.generate('user-1', {
+        blockedTimes: [
+          { startMin: 1200, endMin: 1260, weekdays: ALL },
+          { startMin: 540, endMin: 1080, weekdays: ALL },
+        ],
+      });
+
+      expect(response.total).toBe(0);
+      expect(response.blockingFilters).toEqual([
+        { kind: 'BLOCKED_TIME', index: 1, offeringId: null, totalWithout: 4 },
+      ]);
+    });
+
+    it('does not blame any filter when the base has no options', async () => {
+      prisma.courseOffering.findMany.mockResolvedValue([
+        monCalculo,
+        {
+          ...tueFisica,
+          sessions: [
+            { weekday: 'MONDAY', startMin: 570, endMin: 630, classroom: 'B-1' },
+          ],
+        },
+      ]);
+
+      const response = await service.generate('user-1', {
+        maxFreeMinutes: 0,
+      });
+
+      expect(response.total).toBe(0);
+      expect(response.totalWithoutFilters).toBe(0);
+      expect(response.emptyReason).toContain('demasiado estrictas');
+      expect(response.blockingFilters).toEqual([]);
+    });
+
+    it('fills no blocking filters when there are options', async () => {
+      const response = await service.generate('user-1', { maxFreeMinutes: 0 });
+
+      expect(response.blockingFilters).toEqual([]);
+    });
+  });
 });
