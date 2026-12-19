@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type {
+  BlockedTime,
   BlockingFilter,
   HourRange,
   ProfessorRef,
@@ -60,6 +61,8 @@ interface GenerationResult {
   response: ScheduleGenerationResponse;
   /** Draft id of each blocked time sent, to name the causes. */
   blockedIds: number[];
+  /** The blocked times sent, drawn on the calendar with this answer. */
+  blockedTimes: BlockedTime[];
 }
 
 function SettingsIcon() {
@@ -146,7 +149,8 @@ export function SchedulesPage() {
 
             loadedOnce.current = true;
             const blockedIds = blockedKey === '' ? [] : blockedKey.split(',').map(Number);
-            setResult({ key: requestKey, response, blockedIds });
+            const sent = JSON.parse(body) as { blockedTimes?: BlockedTime[] };
+            setResult({ key: requestKey, response, blockedIds, blockedTimes: sent.blockedTimes ?? [] });
             setIndex(0);
 
             if (response.combinations.length > 0) {
@@ -726,6 +730,7 @@ export function SchedulesPage() {
             singleDay={narrow}
             label={title}
             overlaps={overlaps}
+            blockedTimes={viewingSaved ? undefined : result?.blockedTimes}
           />
           <SubjectLegend
             sections={sections}

@@ -437,6 +437,24 @@ describe('SchedulesPage', () => {
     expect(screen.getByRole('complementary', { name: 'Ajustes' })).toBeTruthy();
   });
 
+  it('draws a blocked time on the calendar once the answer comes back', async () => {
+    stubWide(true);
+    stubApi();
+    renderPage();
+    await screen.findByRole('heading', { name: 'Opción 1 de 3' });
+    expect(document.querySelector('.cg-calendar__blocked')).toBeNull();
+
+    const panel = screen.getByRole('complementary', { name: 'Ajustes' });
+    fireEvent.click(within(panel).getByRole('button', { name: /^Horas apartadas/ }));
+    fireEvent.click(within(panel).getByRole('button', { name: '+ Apartar un horario' }));
+    fireEvent.change(within(panel).getByLabelText('Desde'), { target: { value: '08:00' } });
+    fireEvent.change(within(panel).getByLabelText('Hasta'), { target: { value: '09:00' } });
+
+    await waitFor(() =>
+      expect(document.querySelector('.cg-calendar__blocked')?.textContent).toBe('Apartado, 8:00 a 9:00'),
+    );
+  });
+
   it('asks only once for several quick changes', async () => {
     stubWide(true);
     const calls = stubApi();

@@ -14,7 +14,9 @@ import {
   overlapSentence,
   subjectOverlapNote,
   toBars,
+  toBlockedBands,
   toLostBands,
+  withoutBlocked,
   toFacts,
   toFreeBands,
   toMinutes,
@@ -352,5 +354,45 @@ describe('overlap marks', () => {
   it('notes the loss under the subject that loses time only', () => {
     expect(subjectOverlapNote('sub-gps', [overlap])).toBe('Pierde 1 h el viernes, de 13:00 a 14:00');
     expect(subjectOverlapNote('sub-so', [overlap])).toBeNull();
+  });
+});
+
+describe('blocked times', () => {
+  const axis = { start: 7 * 60, end: 14 * 60 };
+
+  it('draws a blocked time on every day as one band', () => {
+    expect(toBlockedBands([{ desde: '09:00', hasta: '10:00', dias: [] }], [0, 1, 2, 3, 4], axis)).toEqual([
+      { key: '0-0', startDay: 0, endDay: 4, start: 540, end: 600, label: 'Apartado, 9:00 a 10:00' },
+    ]);
+  });
+
+  it('splits the band at the days left out and clips it to the calendar hours', () => {
+    const bands = toBlockedBands(
+      [{ desde: '13:00', hasta: '15:00', dias: ['Lunes', 'Martes', 'Jueves'] }],
+      [0, 1, 2, 3, 4],
+      axis,
+    );
+
+    expect(bands.map((band) => `${band.startDay}-${band.endDay} ${band.start}-${band.end}`)).toEqual([
+      '0-1 780-840',
+      '3-3 780-840',
+    ]);
+    expect(bands[0].label).toBe('Apartado, 13:00 a 15:00');
+  });
+
+  it('skips a blocked time outside the calendar hours', () => {
+    expect(toBlockedBands([{ desde: '16:00', hasta: '17:00', dias: [] }], [0], axis)).toEqual([]);
+  });
+
+  it('takes the blocked time out of the free gaps', () => {
+    const gaps = { 0: [[480, 660]] as Array<[number, number]>, 1: [[480, 540]] as Array<[number, number]> };
+
+    expect(withoutBlocked(gaps, [{ desde: '09:00', hasta: '10:00', dias: ['Lunes'] }])).toEqual({
+      0: [
+        [480, 540],
+        [600, 660],
+      ],
+      1: [[480, 540]],
+    });
   });
 });

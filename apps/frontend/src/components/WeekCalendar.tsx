@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
-import type { ScheduleOverlap } from '@course-grid/shared';
+import type { BlockedTime, ScheduleOverlap } from '@course-grid/shared';
 import {
   DAY_NAMES,
   DAY_SHORT,
@@ -11,8 +11,10 @@ import {
   hoursAxis,
   toBars,
   toFacts,
+  toBlockedBands,
   toFreeBands,
   toLostBands,
+  withoutBlocked,
   toMinutes,
 } from '../lib/schedule-view';
 import type { CalendarBar, ViewSection } from '../lib/schedule-view';
@@ -35,9 +37,12 @@ export interface WeekCalendarProps {
   label?: string;
   /** Allowed overlaps: both classes side by side, the lost time hatched (FR-032). */
   overlaps?: ScheduleOverlap[];
+  /** Times the student set aside in the panel, drawn as «Apartado» bands. */
+  blockedTimes?: BlockedTime[];
 }
 
 const NO_OVERLAPS: ScheduleOverlap[] = [];
+const NO_BLOCKED: BlockedTime[] = [];
 
 /** «, pierde 1 h por empalme de 13:00 a 14:00» for the bar of a class that loses time. */
 function lossNote(bar: CalendarBar, overlaps: ScheduleOverlap[]): string {
@@ -65,6 +70,7 @@ export function WeekCalendar({
   singleDay = false,
   label = 'Calendario semanal',
   overlaps = NO_OVERLAPS,
+  blockedTimes = NO_BLOCKED,
 }: WeekCalendarProps) {
   const facts = toFacts(sections);
   const bars = toBars(sections, overlaps);
@@ -102,7 +108,8 @@ export function WeekCalendar({
     });
 
   // Free time at the same hour on consecutive days is one band, like the bars.
-  const gaps = mini ? [] : toFreeBands(facts.freeGapsByDay, visibleDays);
+  const gaps = mini ? [] : toFreeBands(withoutBlocked(facts.freeGapsByDay, blockedTimes), visibleDays);
+  const blocked = mini ? [] : toBlockedBands(blockedTimes, visibleDays, axis);
   const lost = toLostBands(overlaps).filter((band) => visibleDays.includes(band.day));
 
   return (
@@ -167,6 +174,19 @@ export function WeekCalendar({
               }}
             >
               <span>Hora libre</span>
+            </div>
+          ))}
+
+          {blocked.map((band) => (
+            <div
+              key={band.key}
+              className="cg-calendar__blocked"
+              style={{
+                gridColumn: `${column(band.startDay)} / ${column(band.endDay) + 1}`,
+                gridRow: `${row(band.start)} / ${row(band.end)}`,
+              }}
+            >
+              <span>{band.label}</span>
             </div>
           ))}
 
