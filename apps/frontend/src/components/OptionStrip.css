@@ -13,6 +13,8 @@
   padding: var(--cg-space-1);
   list-style: none;
   overflow-x: auto;
+  /* A new sort moves the thumbnails; don't let the browser follow the one in view. */
+  overflow-anchor: none;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
 }

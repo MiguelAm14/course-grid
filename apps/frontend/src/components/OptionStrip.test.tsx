@@ -102,6 +102,27 @@ describe('OptionStrip', () => {
     expect(screen.getByRole('button', { name: /Opción 1/ }).textContent).not.toContain('Empalme');
   });
 
+  it('brings the current option back into view when a new list arrives', () => {
+    const scrolled: string[] = [];
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+      scrolled.push(this.getAttribute('aria-label') ?? '');
+    };
+
+    try {
+      const props = { currentIndex: 0, savedSignatures: new Set<string>(), colors: { s1: 0 }, onSelect: () => {} };
+      const { rerender } = render(<OptionStrip {...props} combinations={combinations} />);
+      scrolled.length = 0;
+
+      // Another sort: same index, thumbnails in a new order.
+      rerender(<OptionStrip {...props} combinations={[combinations[1], combinations[0]]} />);
+      expect(scrolled).toHaveLength(1);
+      expect(scrolled[0]).toMatch(/^Opción 1, sales a las 14:00/);
+    } finally {
+      HTMLElement.prototype.scrollIntoView = original;
+    }
+  });
+
   describe('with a very long list', () => {
     const many = Array.from({ length: 600 }, (_, index) => combo(`m${index}`, '14:00'));
     const renderMany = (currentIndex: number) =>
