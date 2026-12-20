@@ -93,7 +93,8 @@ decision of 2026-12-19).
 The `api` prefix is set globally in `main.ts` (`app.setGlobalPrefix('api')`).
 Write and status endpoints require an authenticated administrator: a valid
 session JWT (via the `cg_session` cookie or `Authorization: Bearer <jwt>`) whose
-email is in `SCRAPER_ADMIN_EMAILS`.
+email is in `SCRAPER_ADMIN_EMAILS`. The refresh endpoint also accepts the
+`X-Refresh-Key` header (see [Production](#production)).
 
 ### `POST /api/scraper/refresh`
 
@@ -134,6 +135,9 @@ returns a `ScrapeRunSummary`:
 - `force: false` with a fresh cache returns the last successful run with
   `cached: true` and never calls the portal.
 - `force: true` always queries the portal.
+- With a valid `X-Refresh-Key`, no session is needed. The run is recorded as
+  `SCHEDULED`, or `MANUAL` when `force: true`. A missing or wrong key falls
+  through to the session check.
 - Errors: `400` missing `ddlPlan`, `401` missing/invalid session, `403`
   authenticated non-admin, `409` refresh already in progress for that plan,
   `502` portal/unexpected-empty/parse failure, `500` persistence or internal
@@ -170,6 +174,25 @@ Environment variables (see `apps/backend/.env.example`):
 | `SCRAPER_REFRESH_ENABLED` | `true` | Enables the hourly scheduled refresh. |
 | `SCRAPER_RETRY_ATTEMPTS` | `3` | HTTP attempts per request (including the first). |
 | `SCRAPER_STALE_RUN_MINUTES` | `15` | Age after which a `RUNNING` run is considered orphaned. |
+| `SCRAPER_REFRESH_KEY` | — | Key accepted in `X-Refresh-Key` by the refresh endpoint. Unset or shorter than 32 characters disables it (the server logs a warning). Compared in constant time. |
+
+## Production
+
+In production ([deployment.md](./deployment.md)) the free server sleeps when
+idle, so it cannot run the hourly scheduler:
+
+- `SCRAPER_REFRESH_ENABLED=false` and `SCRAPER_CACHE_TTL_HOURS=70`.
+- The GitHub Actions workflow
+  [`refresh-catalog.yml`](../.github/workflows/refresh-catalog.yml) runs once a
+  day. It wakes the server with `GET /api/health` and calls the refresh with
+  `X-Refresh-Key` for each plan in `SCRAPER_PLANS`. The 70 h window means the
+  portal is contacted about every 3 days, and a failed day is retried the next
+  day.
+- The scheduled run only acts when the repository variable
+  `SCRAPER_SCHEDULE_ENABLED` is `true`. A manual run (`workflow_dispatch`, with
+  an optional `force`) works without it.
+- The key only authorizes the refresh: `/api/scraper/status` still needs an
+  admin session.
 
 ## Shared package
 

@@ -1,7 +1,8 @@
 # Database
 
 Course Grid uses **PostgreSQL 17**, **Prisma ORM 7** and **Docker Compose** for
-local development. This document describes the schema, the conventions and the
+local development. Production runs on Neon (PostgreSQL 18, see
+[Production](#production)). This document describes the schema, the conventions and the
 commands needed to work with the database.
 
 ## Stack
@@ -313,6 +314,33 @@ npm run db:status --workspace=backend
 npm run db:studio --workspace=backend
 ```
 
+## Production
+
+Production uses **Neon** (project `course-grid`, branch `production`, AWS
+us-east-2, PostgreSQL 18). The setup is in [deployment.md](./deployment.md).
+
+- `DATABASE_URL` is Neon's **direct** connection string (no `-pooler` in the
+  host) with `sslmode=require` and without `channel_binding`. The app and
+  `prisma migrate deploy` share it, through the same `@prisma/adapter-pg`
+  driver.
+- Migrations run at the end of every API build on Render
+  (`npm run db:deploy --workspace=backend`). A failed migration fails the
+  build and the previous version keeps serving.
+- The migrations are plain SQL and run unchanged on PostgreSQL 17 (local) and
+  18 (Neon).
+- Production started with a one-time, data-only copy of the six catalog tables
+  (`AcademicPlan`, `Subject`, `Professor`, `CourseOffering`, `ClassSession`,
+  `ScrapeRun`) from the last local scrape, keeping their ids. No `User` or
+  student data was copied.
+- To run Prisma against Neon from your machine, load the string first, since
+  `dotenv` does not override variables that are already set:
+
+  ```bash
+  cd apps/backend
+  set -a && . ./.env.production.local && set +a
+  npx prisma migrate status
+  ```
+
 ## Seed data
 
 No seed is required. Catalog rows are created by the scraper persistence layer
@@ -353,7 +381,10 @@ it has no successful run or when
 
 - The manual endpoint returns the cached run (`cached: true`) while the snapshot
   is fresh, unless `force: true` is sent.
-- `ScrapeSchedulerService` runs every hour and refreshes only stale plans.
+- `ScrapeSchedulerService` runs every hour and refreshes only stale plans. In
+  production it is off (`SCRAPER_REFRESH_ENABLED=false`, 70 h TTL) and a daily
+  GitHub Actions workflow triggers the refresh (see
+  [web-scraper.md](./web-scraper.md#production)).
 - A `RUNNING` run older than `SCRAPER_STALE_RUN_MINUTES` is marked `FAILED`
   before starting a new one.
 
