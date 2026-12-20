@@ -592,6 +592,10 @@ final.
 
 - [X] T085 [P] En `apps/frontend/src/components/WeekCalendar.tsx`, en modo de un día, cambiar de día al deslizar el dedo: a la izquierda el siguiente, a la derecha el anterior, nada en los extremos ni con gestos verticales; el botón del día queda a la vista y el cambio se anima solo sin «reducir movimiento». Pruebas en `WeekCalendar.test.tsx` (FR-036, sesión del 2026-12-20).
 
+## Enmienda 2026-12-20: indicador de carga
+
+- [X] T086 [P] Crear `apps/frontend/src/components/LoadingLine.tsx` (cinco trazos de marcatextos en ola, texto con `role="status"`, aparece a los 300 ms, quieto con «reducir movimiento») y usarlo en Inicio, Mi avance, Materias, Horarios y Guardados con un texto de lo que se carga. Pruebas en `LoadingLine.test.tsx` y en las páginas (FR-042, sesión del 2026-12-20).
+
 ---
 
 ## Dependencies & Execution Order

@@ -30,6 +30,19 @@ comportamiento.
 
 ## Clarifications
 
+### Session 2026-12-20 (indicador de carga)
+
+- Q: Mientras una pantalla espera sus datos solo dice «Cargando…». ¿Se puede
+  mostrar algo más claro sin recargar la vista? → A: Sí (decisión del responsable
+  del producto del 2026-12-20). Una fila de cinco trazos de marcatextos con los
+  colores de las materias que se encienden como una ola, junto a un texto que dice
+  qué se carga («Cargando tu avance…», «Cargando materias…», «Generando
+  horarios…»). Va arriba a la izquierda, donde empieza el contenido, y aparece a
+  los 300 ms para que una carga rápida no parpadee; con movimiento reducido queda
+  quieta. Toda pantalla nueva que espere datos usa el mismo indicador. Se
+  descartaron un esqueleto de cada pantalla (más trabajo de mantener por pantalla)
+  y un subrayado bajo el texto (se notaba poco).
+
 ### Session 2026-12-20 (deslizar entre días)
 
 - Q: En celular el calendario muestra un día a la vez y se cambia con los botones de
@@ -410,6 +423,9 @@ abrir Guardados, eliminar uno y deshacerlo, y seguir la acción de la alerta.
 - **FR-039**: Los avisos, confirmaciones de guardado y errores MUST anunciarse a
   lectores de pantalla.
 - **FR-040**: La interfaz MUST respetar la preferencia de movimiento reducido.
+- **FR-042**: Mientras una pantalla espera sus datos MUST mostrar el indicador de
+  carga con un texto que diga qué se carga, y anunciarlo a lectores de pantalla;
+  las pantallas nuevas MUST usar el mismo indicador (sesión del 2026-12-20).
 
 **Límites**
 
