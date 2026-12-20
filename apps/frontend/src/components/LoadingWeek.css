@@ -1,0 +1,87 @@
+/* The wait for the server: centred on the desk (DE-01, FR-006). */
+.cg-loading--session {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--cg-space-4);
+  min-height: 100vh;
+  text-align: center;
+}
+
+.cg-loading--session .cg-loading__hint {
+  max-width: 22rem;
+}
+
+.cg-loading-week {
+  display: grid;
+  gap: var(--cg-space-2);
+  width: 13rem;
+  padding: var(--cg-space-4);
+  border: 1px solid var(--cg-border);
+  border-radius: var(--cg-radius-lg);
+  background: var(--cg-sheet);
+  box-shadow: var(--cg-shadow);
+  /* A short pause first, so a load that is already fast does not flash it. */
+  animation: cg-loading-week-in 200ms ease-out 300ms both;
+}
+
+.cg-loading-week__days,
+.cg-loading-week__grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+.cg-loading-week__days span {
+  font-size: var(--cg-text-xs);
+  font-weight: 700;
+}
+
+.cg-loading-week__cell {
+  position: relative;
+  height: 1.125rem;
+  border-radius: 4px;
+  background: var(--cg-soft);
+}
+
+/* Each subject's colour drops into its cells, then clears in the same order. */
+.cg-loading-week__cell.is-filled::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--hl);
+  animation: cg-loading-week-fill 4.2s ease-in-out var(--cg-delay) infinite both;
+}
+
+@keyframes cg-loading-week-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes cg-loading-week-fill {
+  0% {
+    opacity: 0;
+    transform: translateY(-40%);
+  }
+
+  8%,
+  78% {
+    opacity: 1;
+    transform: none;
+  }
+
+  90%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Without motion: the full week, still. */
+@media (prefers-reduced-motion: reduce) {
+  .cg-loading-week,
+  .cg-loading-week__cell.is-filled::after {
+    animation: none;
+  }
+}

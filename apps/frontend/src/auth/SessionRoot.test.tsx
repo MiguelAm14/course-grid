@@ -61,6 +61,17 @@ describe('SessionRoot', () => {
     expect(screen.getByText('Cargando…')).toBeTruthy();
   });
 
+  it('builds a decorative week while waiting, outside what is announced', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    const { container } = renderRoot('/');
+
+    const week = container.querySelector('.cg-loading-week');
+    expect(week?.getAttribute('aria-hidden')).toBe('true');
+    expect(week?.querySelectorAll('.cg-loading-week__cell')).toHaveLength(30);
+    expect(week?.querySelectorAll('.cg-loading-week__cell.is-filled')).toHaveLength(21);
+    expect(screen.getByRole('status').textContent).toBe('Cargando…');
+  });
+
   describe('while the server wakes up', () => {
     const hint = 'Estamos encendiendo el servidor; puede tardar hasta un minuto.';
 
