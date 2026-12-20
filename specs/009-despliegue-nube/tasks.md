@@ -189,14 +189,14 @@ que se escribe en la fase 5 o con las notas del PR B.
 - [X] T023 [US3] Crear el proyecto en Neon, región AWS us-east-2, y copiar la cadena de conexión **directa** con `sslmode=require` (research R4). Hecho el 2026-12-20: el proyecto quedó en PostgreSQL 18 y las migraciones corren sin cambios.
 - [X] T024 [US3] En Render, crear el Blueprint desde el repositorio. Llenar las variables `sync: false` del web service ([data-model.md](./data-model.md)). `JWT_SECRET` y `SCRAPER_REFRESH_KEY` los genera Render; la llave se copia al secreto de GitHub en T026. Esperar a que ambos servicios estén en vivo y que el log del build termine con `prisma migrate deploy` exitoso. Si Render asignó otro nombre al web service, corregir el destino de la reescritura `/api/*`.
 - [X] T037 [US1] Copiar una sola vez a Neon la oferta del último scraping local (FR-001a, [data-model.md](./data-model.md)): solo datos de `AcademicPlan`, `Subject`, `Professor`, `CourseOffering`, `ClassSession` y `ScrapeRun`, después de que el primer despliegue aplicó las migraciones. Nunca `User` ni tablas de alumnos. Validar quickstart §2b.
-- [ ] T025 [US1] En Google Cloud Console, en el cliente OAuth existente:
+- [X] T025 [US1] En Google Cloud Console, en el cliente OAuth existente:
   - agregar `https://<web>.onrender.com` a los orígenes autorizados;
   - agregar `https://<web>.onrender.com/api/auth/google/callback` a las URI de redirección;
   - mientras no esté el aviso de privacidad (T039), dejar la pantalla de consentimiento en **Testing** y agregar como usuarios de prueba a quienes prueben la app; pasarla a **In production** en T040.
 - [ ] T026 [US2] En GitHub, crear el secreto `SCRAPER_REFRESH_KEY` y las variables `APP_URL=https://<web>.onrender.com` y `SCRAPER_PLANS=1`. Cuando el portal vuelva, correr `gh workflow run refresh-catalog.yml -f force=true` (quickstart §3). **Puerta definitiva**: si falla dos veces por error del portal, detener y decidir con el responsable.
 - [ ] T027 [US1] Validar quickstart §4, inicio de sesión y mismo sitio, en Chrome, Firefox, Safari de iPhone e incógnito. Si falla el regreso de Google o la cookie, aplicar el plan alternativo de R2: el backend sirve el SPA. Eso agrega una tarea de código antes de seguir.
 - [ ] T028 [US1] Validar quickstart §5 (arranque en frío) y §6, pasos 1 y 2 (vigencia y llave equivocada).
-- [ ] T040 [US1] Cuando T039 esté desplegado, en Google Cloud Console → Branding: página de inicio `https://<web>.onrender.com`, política de privacidad `https://<web>.onrender.com/privacidad`, dominio autorizado `<web>.onrender.com`, sin logo. Luego en Audience, **Publish app** para pasar a **In production** (FR-020).
+- [X] T040 [US1] Cuando T039 esté desplegado, en Google Cloud Console → Branding: página de inicio `https://<web>.onrender.com`, política de privacidad `https://<web>.onrender.com/privacidad`, dominio autorizado `<web>.onrender.com`, sin logo. Luego en Audience, **Publish app** para pasar a **In production** (FR-020).
 - [ ] T038 [US2] Cuando pasen T002, T026 y T040, crear la variable `SCRAPER_SCHEDULE_ENABLED=true` en GitHub. Desde ese momento la app se puede anunciar a los alumnos (FR-001).
 
 **Checkpoint**: la app funciona en la dirección pública y la oferta está cargada.
@@ -216,7 +216,7 @@ que se escribe en la fase 5 o con las notas del PR B.
 **Goal**: cualquier persona reconstruye el despliegue solo con la guía (FR-018,
 SC-006).
 
-- [ ] T029 [US3] Escribir `docs/deployment.md`:
+- [X] T029 [US3] Escribir `docs/deployment.md`:
   - arquitectura en producción: sitio estático con reescritura, web service y Neon;
   - tabla de variables de [data-model.md](./data-model.md);
   - pasos en Neon, Render (Blueprint), Google Cloud y GitHub, con lo aprendido en la fase 4;
@@ -225,14 +225,14 @@ SC-006).
   - cómo revisar las cuotas gratuitas;
   - qué pasa si una migración falla (R5);
   - el arranque en frío.
-- [ ] T030 [P] [US2] Actualizar `docs/web-scraper.md`: en producción el refresh lo dispara el workflow una vez al día, con vigencia de 70 h y la llave `X-Refresh-Key`, y el cron interno está apagado.
-- [ ] T031 [P] [US1] Actualizar `docs/auth.md`: en producción la cookie es del sitio estático gracias a la reescritura, y la URL de regreso de Google apunta a ese dominio.
-- [ ] T032 [P] [US3] Actualizar `docs/database.md` (Neon, conexión directa, `migrate deploy` en el build) y `README.md` (enlace a la guía y dirección pública).
-- [ ] T033 [P] Actualizar `CLAUDE.md`:
+- [X] T030 [P] [US2] Actualizar `docs/web-scraper.md`: en producción el refresh lo dispara el workflow una vez al día, con vigencia de 70 h y la llave `X-Refresh-Key`, y el cron interno está apagado.
+- [X] T031 [P] [US1] Actualizar `docs/auth.md`: en producción la cookie es del sitio estático gracias a la reescritura, y la URL de regreso de Google apunta a ese dominio.
+- [X] T032 [P] [US3] Actualizar `docs/database.md` (Neon, conexión directa, `migrate deploy` en el build) y `README.md` (enlace a la guía y dirección pública).
+- [X] T033 [P] Actualizar `CLAUDE.md`:
   - una línea de despliegue en la arquitectura;
   - `GET /api/health`;
   - la llave del refresh en la descripción de `scraper/`.
-- [ ] T034 Revisar los enlaces y abrir el PR C.
+- [X] T034 Revisar los enlaces y abrir el PR C.
 
 ---
 

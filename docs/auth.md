@@ -97,6 +97,28 @@ el correo esté en `SCRAPER_ADMIN_EMAILS`:
    `http://localhost:3000/api/auth/google/callback`.
 4. Copia `Client ID` y `Client Secret` en `apps/backend/.env`.
 
+Producción usa el mismo cliente, con la dirección pública agregada a sus
+orígenes y URI de redirección (ver [Producción](#producción)).
+
+## Producción
+
+La app publicada ([deployment.md](./deployment.md)) tiene dos servicios en
+Render: el sitio estático (`https://course-grid-rde6.onrender.com`) y la API. El
+sitio estático reescribe `/api/*` hacia la API, así que para el navegador ambos
+son el mismo sitio:
+
+- La cookie `cg_session` es del dominio del **sitio estático**. Sigue siendo
+  `SameSite=Lax` y funciona en navegadores que bloquean cookies de terceros.
+- `GOOGLE_CALLBACK_URL` apunta al sitio estático:
+  `https://course-grid-rde6.onrender.com/api/auth/google/callback`. Google
+  regresa ahí, la reescritura lo entrega a la API y la cookie queda en el
+  dominio correcto.
+- `FRONTEND_URL` es la dirección del sitio estático y `COOKIE_SECURE=true`.
+- `JWT_SECRET` lo genera Render y nunca es el de desarrollo.
+- La pantalla de consentimiento está publicada («In production»), con la página
+  de inicio y el aviso de privacidad (`/privacidad`) que Google exige. No tiene
+  logo: subirlo obliga a pasar la verificación de Google.
+
 ## Pruebas
 
 ```bash
@@ -115,6 +137,7 @@ Los tests **no llaman a Google**: siembran usuarios y firman JWT con
 - Sin restricción de dominio: cualquier cuenta de Google puede entrar.
 - Si el usuario revoca el acceso desde Google, las sesiones existentes siguen
   válidas hasta expirar; los próximos inicios de sesión fallarán.
-- Frontend y API deben estar en el mismo sitio (`SameSite=Lax`). Para sitios
-  distintos habría que usar `SameSite=None` + `Secure`.
+- Frontend y API deben estar en el mismo sitio (`SameSite=Lax`). En producción
+  lo resuelve la reescritura `/api/*` del sitio estático. Para sitios distintos
+  habría que usar `SameSite=None` + `Secure`.
 - Los logs nunca incluyen tokens, cookies ni códigos de autorización.
