@@ -1,0 +1,55 @@
+# Throwaway gate for DE-01 (T001): does the ITLaguna portal answer from a cloud
+# network? Runs only on pushes to this branch, which is deleted afterwards.
+name: Portal probe
+
+on:
+  push:
+    branches: [chore/portal-probe]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Request the portal form
+        run: |
+          set +e
+          code=$(curl -sS -A "Mozilla/5.0" --max-time 60 -o page.html -w "%{http_code}" \
+            https://apps2.itlalaguna.edu.mx/horarios/login.aspx)
+          status=$?
+          set -e
+          echo "curl exit: $status, HTTP: $code"
+          ip=$(curl -s --max-time 10 https://api.ipify.org || true)
+          echo "Runner public IP: $ip"
+          count=$(grep -c __VIEWSTATE page.html 2>/dev/null || echo 0)
+          echo "__VIEWSTATE matches: $count"
+          {
+            echo "### Portal probe"
+            echo "- curl exit: $status"
+            echo "- HTTP: $code"
+            echo "- __VIEWSTATE matches: $count"
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$count" -gt 0
+      - name: Submit the plan query (same two-step flow as the scraper)
+        run: |
+          jar=$(mktemp)
+          curl -sS -A "Mozilla/5.0" --max-time 60 -c "$jar" -o form.html \
+            https://apps2.itlalaguna.edu.mx/horarios/login.aspx
+          field() { grep -o "id=\"$1\" value=\"[^\"]*\"" form.html | sed 's/.*value="//; s/"$//'; }
+          code=$(curl -sS -A "Mozilla/5.0" --max-time 90 -b "$jar" -o result.html -w "%{http_code}" \
+            --data-urlencode "__VIEWSTATE=$(field __VIEWSTATE)" \
+            --data-urlencode "__VIEWSTATEGENERATOR=$(field __VIEWSTATEGENERATOR)" \
+            --data-urlencode "__EVENTVALIDATION=$(field __EVENTVALIDATION)" \
+            --data-urlencode "ddlPlan=1" \
+            --data-urlencode "btnConsultar=Consultar" \
+            https://apps2.itlalaguna.edu.mx/horarios/login.aspx)
+          rows=$(grep -o "<tr" result.html | wc -l)
+          echo "POST HTTP: $code, table rows: $rows"
+          {
+            echo "- POST HTTP: $code"
+            echo "- Result rows (<tr>): $rows"
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$rows" -gt 1
