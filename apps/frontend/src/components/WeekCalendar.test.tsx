@@ -150,6 +150,71 @@ describe('WeekCalendar', () => {
     expect(screen.getAllByRole('button', { name: /salón/ })).toHaveLength(1);
     expect(screen.getByRole('button', { name: /^Cálculo/ })).toBeTruthy();
   });
+  describe('swiping in single-day mode', () => {
+    /**
+     * A one-finger gesture over the calendar grid, from (200, 300) by (dx, dy).
+     * The grid is looked up each time: it is mounted again for every new day.
+     */
+    function swipe(container: Element, dx: number, dy = 0) {
+      const grid = container.querySelector('.cg-calendar__grid')!;
+      fireEvent.touchStart(grid, { touches: [{ clientX: 200, clientY: 300 }] });
+      fireEvent.touchEnd(grid, { changedTouches: [{ clientX: 200 + dx, clientY: 300 + dy }] });
+    }
+
+    function shownDay() {
+      const picker = screen.getByRole('group', { name: 'Día' });
+      return within(picker)
+        .getAllByRole('button')
+        .find((button) => button.getAttribute('aria-pressed') === 'true')?.textContent;
+    }
+
+    function renderSingle() {
+      return render(<WeekCalendar sections={sections} colors={colors} singleDay />).container;
+    }
+
+    it('shows the next day on a swipe to the left and the previous one to the right', () => {
+      const calendar = renderSingle();
+      expect(shownDay()).toBe('Lunes');
+
+      swipe(calendar, -80);
+      expect(shownDay()).toBe('Martes');
+      expect(screen.getAllByRole('button', { name: /salón/ })).toHaveLength(1);
+
+      swipe(calendar, 80);
+      expect(shownDay()).toBe('Lunes');
+    });
+
+    it('stays on the first and the last day', () => {
+      const calendar = renderSingle();
+
+      swipe(calendar, 80);
+      expect(shownDay()).toBe('Lunes');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Viernes' }));
+      swipe(calendar, -80);
+      expect(shownDay()).toBe('Viernes');
+    });
+
+    it('ignores short and mostly vertical gestures', () => {
+      const calendar = renderSingle();
+
+      swipe(calendar, -20);
+      expect(shownDay()).toBe('Lunes');
+
+      swipe(calendar, -80, 120);
+      expect(shownDay()).toBe('Lunes');
+    });
+
+    it('does not switch days in the full week view', () => {
+      const { container } = render(<WeekCalendar sections={sections} colors={colors} />);
+
+      swipe(container, -80);
+
+      expect(screen.queryByRole('group', { name: 'Día' })).toBeNull();
+      expect(screen.getAllByRole('button', { name: /salón/ })).toHaveLength(2);
+    });
+  });
+
   it('draws the blocked times instead of the free time they take', () => {
     const { container } = render(
       <WeekCalendar
