@@ -26,6 +26,14 @@ describe('LoginPage', () => {
     ).toBe('http://localhost:3000/api/auth/google');
   });
 
+  it('links to the privacy notice', () => {
+    renderLogin();
+
+    expect(
+      screen.getByRole('link', { name: 'Aviso de privacidad' }).getAttribute('href'),
+    ).toBe('/privacidad');
+  });
+
   it('says what the app does and lets the student switch theme', () => {
     renderLogin();
 

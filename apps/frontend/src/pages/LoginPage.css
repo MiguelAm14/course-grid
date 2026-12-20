@@ -78,3 +78,14 @@
     padding: var(--cg-space-6) var(--cg-space-5);
   }
 }
+
+/* Google asks the landing page to link the privacy notice (DE-01, FR-020). */
+.cg-login__privacy {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cg-touch);
+  margin-top: calc(var(--cg-space-3) * -1);
+  font-size: var(--cg-text-sm);
+  color: var(--cg-muted);
+  text-underline-offset: 0.2em;
+}
