@@ -61,3 +61,5 @@ export type {
   SavedScheduleResponse,
   SavedScheduleSection,
 } from './saved-schedules.js';
+
+export type { HealthResponse } from './health.js';
