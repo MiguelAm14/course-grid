@@ -14,6 +14,7 @@ import { ProfessorPicker } from '../components/ProfessorPicker';
 import { SaveStatus } from '../components/SaveStatus';
 import type { SaveState } from '../components/SaveStatus';
 import { SubjectCombobox } from '../components/SubjectCombobox';
+import { LoadingLine } from '../components/LoadingLine';
 import { updateExclusions } from '../data/exclusions';
 import { useStudentData } from '../data/student-data-context';
 import { apiFetch } from '../lib/api';
@@ -226,7 +227,7 @@ export function PreferencesPage() {
     loading.plan || loading.preferences || (planCode !== null && catalog === null && !catalogError);
 
   if (waiting) {
-    return <p className="cg-loading">Cargando…</p>;
+    return <LoadingLine label="Cargando materias…" />;
   }
 
   const loadError =

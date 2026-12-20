@@ -8,6 +8,7 @@ import { formatFreeTime, toFacts } from '../lib/schedule-view';
 import { rangePhrase } from '../lib/hour-range';
 import { useSubjectColors } from '../lib/subject-colors';
 import { BookmarkIcon } from '../components/Button';
+import { LoadingLine } from '../components/LoadingLine';
 import './HomePage.css';
 
 const dateFormat = new Intl.DateTimeFormat('es-MX', { dateStyle: 'long' });
@@ -89,7 +90,7 @@ export function HomePage() {
   const selectionColors = useSubjectColors(selected);
 
   if (loading.preferences || loading.saved || loading.progress) {
-    return <p className="cg-loading">Cargando…</p>;
+    return <LoadingLine label="Cargando tu resumen…" />;
   }
 
   const excludedCount = (preferences?.exclusions ?? []).reduce(

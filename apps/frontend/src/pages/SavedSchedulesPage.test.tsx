@@ -83,6 +83,14 @@ afterEach(() => {
 });
 
 describe('SavedSchedulesPage', () => {
+  it('says what it is loading while the schedules arrive', async () => {
+    stubApi();
+    renderPage();
+
+    expect(screen.getByText('Cargando tus horarios guardados…').getAttribute('role')).toBe('status');
+    expect(await screen.findByRole('heading', { level: 1, name: '2 horarios guardados' })).toBeTruthy();
+  });
+
   it('counts the saved schedules and shows the key facts of each card', async () => {
     stubApi();
     renderPage();

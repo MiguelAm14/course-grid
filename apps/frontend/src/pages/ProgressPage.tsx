@@ -3,6 +3,7 @@ import type { ProgressSubject } from '@course-grid/shared';
 import { SaveStatus } from '../components/SaveStatus';
 import type { SaveState } from '../components/SaveStatus';
 import { SegmentedControl } from '../components/SegmentedControl';
+import { LoadingLine } from '../components/LoadingLine';
 import { useStudentData } from '../data/student-data-context';
 import { apiFetch } from '../lib/api';
 import { runLimited } from '../lib/run-limited';
@@ -94,7 +95,7 @@ export function ProgressPage() {
   }
 
   if (loading.progress && progress === null) {
-    return <p className="cg-loading">Cargando…</p>;
+    return <LoadingLine label="Cargando tu avance…" />;
   }
 
   if (progress === null) {
