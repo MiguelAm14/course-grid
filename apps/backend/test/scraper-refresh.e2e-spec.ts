@@ -27,6 +27,10 @@ const describeDb = hasDatabase ? describe : describe.skip;
 const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const planCode = `e2e-refresh-${suffix}`;
 const concurrentPlanCode = `e2e-refresh-concurrent-${suffix}`;
+const keyPlanCode = `e2e-refresh-key-${suffix}`;
+const keyClave = `REF-K-${suffix}`;
+const keyProfessorName = `Profesor Refresh K ${suffix}`;
+const refreshKey = `e2e-refresh-key-${'k'.repeat(32)}`;
 const clave = `REF-${suffix}`;
 const concurrentClave = `REF-C-${suffix}`;
 const professorName = `Profesor Refresh ${suffix}`;
@@ -105,6 +109,7 @@ describeDb('Scraper refresh API (e2e)', () => {
   async function cleanup(): Promise<void> {
     await cleanupPlan(planCode, professorName);
     await cleanupPlan(concurrentPlanCode, concurrentProfessorName);
+    await cleanupPlan(keyPlanCode, keyProfessorName);
   }
 
   beforeAll(async () => {
@@ -123,6 +128,7 @@ describeDb('Scraper refresh API (e2e)', () => {
               SCRAPER_CACHE_TTL_HOURS: '24',
               SCRAPER_STALE_RUN_MINUTES: '15',
               SCRAPER_RETRY_ATTEMPTS: '1',
+              SCRAPER_REFRESH_KEY: refreshKey,
             }),
           ],
         }),
@@ -316,4 +322,59 @@ describeDb('Scraper refresh API (e2e)', () => {
       1,
     );
   }, 20_000);
+
+  describe('with the refresh key', () => {
+    const keyHtml = () => ({
+      html: resultsFor(keyClave, keyProfessorName, 'Materia Llave'),
+      cookies: new Map<string, string>(),
+    });
+
+    it('refreshes without a session and records a scheduled run', async () => {
+      portal.postForm.mockImplementationOnce(async () => keyHtml());
+
+      const response = await request(app.getHttpServer())
+        .post('/api/scraper/refresh')
+        .set('X-Refresh-Key', refreshKey)
+        .send({ ddlPlan: keyPlanCode })
+        .expect(200);
+
+      expect(response.body).toMatchObject({
+        plan: keyPlanCode,
+        status: 'SUCCESS',
+        triggeredBy: 'SCHEDULED',
+        cached: false,
+      });
+    });
+
+    it('records a forced refresh as manual', async () => {
+      portal.postForm.mockImplementationOnce(async () => keyHtml());
+
+      const response = await request(app.getHttpServer())
+        .post('/api/scraper/refresh')
+        .set('X-Refresh-Key', refreshKey)
+        .send({ ddlPlan: keyPlanCode, force: true })
+        .expect(200);
+
+      expect(response.body).toMatchObject({
+        triggeredBy: 'MANUAL',
+        cached: false,
+      });
+    });
+
+    it('rejects a wrong key without a session', async () => {
+      await request(app.getHttpServer())
+        .post('/api/scraper/refresh')
+        .set('X-Refresh-Key', `wrong-${refreshKey}`)
+        .send({ ddlPlan: keyPlanCode })
+        .expect(401);
+    });
+
+    it('does not open the status endpoint', async () => {
+      await request(app.getHttpServer())
+        .get('/api/scraper/status')
+        .query({ plan: keyPlanCode })
+        .set('X-Refresh-Key', refreshKey)
+        .expect(401);
+    });
+  });
 });

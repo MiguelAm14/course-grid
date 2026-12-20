@@ -12,7 +12,15 @@ export interface ScraperConfig {
   retryAttempts: number;
   /** Minutes after which a RUNNING run is considered orphaned. */
   staleRunMinutes: number;
+  /**
+   * Shared secret that lets a scheduled job refresh the catalog without a
+   * session (`X-Refresh-Key`). Null when unset or too short.
+   */
+  refreshKey: string | null;
 }
+
+/** Shortest refresh key accepted; a shorter one disables the key. */
+export const MIN_REFRESH_KEY_LENGTH = 32;
 
 const DEFAULTS = {
   cacheTtlHours: 24,
@@ -45,6 +53,11 @@ function parseEmails(value: string | undefined): string[] {
     .filter((email) => email.includes('@'));
 }
 
+function toRefreshKey(value: string | undefined): string | null {
+  const key = value?.trim() ?? '';
+  return key.length >= MIN_REFRESH_KEY_LENGTH ? key : null;
+}
+
 /** Reads the scraper settings from the environment with safe defaults. */
 export function loadScraperConfig(config: ConfigService): ScraperConfig {
   return {
@@ -65,5 +78,6 @@ export function loadScraperConfig(config: ConfigService): ScraperConfig {
       config.get<string>('SCRAPER_STALE_RUN_MINUTES'),
       DEFAULTS.staleRunMinutes,
     ),
+    refreshKey: toRefreshKey(config.get<string>('SCRAPER_REFRESH_KEY')),
   };
 }
