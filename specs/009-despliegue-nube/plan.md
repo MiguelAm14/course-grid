@@ -25,8 +25,11 @@ by product-owner decision, decides whether the portal is contacted.
 Migrations run with `prisma migrate deploy` at the end of the Render build, so a
 failed migration aborts the deploy and the previous version keeps serving.
 
-The first step is a gate: check that the ITLaguna portal answers from cloud
-networks. If it does not, the phase stops (FR-001).
+A gate checks that the ITLaguna portal answers from cloud networks. Since the
+amendment of 2026-12-19, when the portal was down for the holidays, the gate
+blocks announcing the app and turning on the scheduled refresh, not the code or a
+private trial deployment (FR-001). Production starts with a one-time copy of the
+local catalog, without student data (FR-001a).
 
 There are no schema changes and no new runtime dependencies.
 
@@ -145,12 +148,15 @@ from `main`, so merges deploy automatically (FR-015).
 Small PRs, in this order. Each one is verified with lint, tests and build in the
 affected workspaces.
 
-0. **Gate (before any code).** A throwaway workflow on a branch requests the
-   portal page from a GitHub runner (US cloud network) and checks for
-   `__VIEWSTATE`. It is a strong early signal, but not proof for Render's
-   network. The final gate is step 3 of the quickstart: a real refresh from the
-   deployed backend. If the portal blocks cloud networks, stop and return to the
-   product owner.
+0. **Gate.** A throwaway workflow on a branch requests the portal page from a
+   GitHub runner (US cloud network) and checks for `__VIEWSTATE`. It is a strong
+   early signal, but not proof for Render's network. The final gate is a real
+   refresh from the deployed backend. The first probe (2026-12-19) was
+   inconclusive because the portal was down from everywhere. The gate is rerun
+   when the portal is back, and it blocks only announcing the app and setting
+   `SCRAPER_SCHEDULE_ENABLED=true`. If the portal blocks cloud networks, the
+   product owner decides. The fallback is a refresh run from a computer in
+   Mexico against the production database.
 1. **PR A — refresh key, health, workflow** (backend + CI):
    - `ScraperAccessGuard`;
    - `SCRAPER_REFRESH_KEY` in the config;
@@ -164,10 +170,12 @@ affected workspaces.
    - the loading hint while the server wakes up.
 
    After merge, the product owner:
-   1. creates the Blueprint;
+   1. creates the Neon project and the Blueprint;
    2. fills in the secrets;
-   3. adds the URLs to Google Cloud;
-   4. runs the workflow by hand. This is the real gate (quickstart §3).
+   3. loads the one-time catalog copy into Neon (quickstart §3a);
+   4. adds the URLs to Google Cloud;
+   5. once the portal is back, runs the workflow by hand. This is the real gate
+      (quickstart §3); only then is the daily schedule turned on.
 3. **PR C — documentation**:
    - `docs/deployment.md` (FR-018);
    - production notes in `docs/web-scraper.md`, `docs/auth.md`, `docs/database.md`

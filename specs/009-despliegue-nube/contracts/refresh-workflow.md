@@ -16,6 +16,7 @@ File: `.github/workflows/refresh-catalog.yml`.
 | `secrets.SCRAPER_REFRESH_KEY` | secret | `X-Refresh-Key` header |
 | `vars.APP_URL` | variable | Public URL of the static site; calls go to `${APP_URL}/api/...` |
 | `vars.SCRAPER_PLANS` | variable | Default plan list (`1`) |
+| `vars.SCRAPER_SCHEDULE_ENABLED` | variable | `true` turns the scheduled run on. It stays unset until the portal gate passes (FR-001). Manual runs ignore it. |
 
 Other settings:
 
@@ -41,3 +42,6 @@ Other settings:
   cache was fresh, and the database has no new `ScrapeRun` row.
 - Run it with `force=true`: a new `MANUAL` run appears.
 - Run it with a wrong secret: the job fails with `401`.
+- Without `APP_URL` or the secret, the job ends green with a note that there is
+  nothing to refresh yet.
+- With `SCRAPER_SCHEDULE_ENABLED` unset, the scheduled run is skipped.

@@ -42,6 +42,7 @@ then `/*` to `/index.html`.
 | `SCRAPER_REFRESH_KEY` | secret | same value as the backend variable | `refresh-catalog.yml` |
 | `APP_URL` | variable | `https://<web>.onrender.com` | `refresh-catalog.yml`. Calls go through the same public URL as the students. |
 | `SCRAPER_PLANS` | variable | `1` | Plans refreshed by the schedule (R9). |
+| `SCRAPER_SCHEDULE_ENABLED` | variable | unset until the portal gate passes, then `true` | Turns the daily run on (FR-001). Manual runs work without it. |
 
 ## Refresh key: lifecycle
 
@@ -52,6 +53,20 @@ then `/*` to `/index.html`.
 4. Requests with a missing or wrong key fall through to the admin session check.
    Without a session they get `401` (contract
    [refresh-key.md](./contracts/refresh-key.md)).
+
+## One-time catalog copy (FR-001a)
+
+Production starts with the catalog of the last successful local scrape. It is
+copied once, data only, after `migrate deploy` has created the schema in Neon:
+
+- copied: `AcademicPlan`, `Subject`, `Professor`, `CourseOffering`,
+  `ClassSession`, `ScrapeRun`;
+- never copied: `User` and every table that belongs to a student (approved
+  subjects, selections, exclusions, saved schedules).
+
+The copy keeps the ids, so later refreshes update these rows instead of
+duplicating them. `ScrapeRun` comes along so the cache window knows when the
+offering was last refreshed.
 
 ## Existing records involved
 

@@ -40,7 +40,19 @@ Expected:
 2. `200` with `cached: true` if the cache is fresh.
 3. `401`.
 
+## 2b. One-time catalog copy (FR-001a)
+
+After the first deploy has run `migrate deploy` on Neon, copy the catalog tables
+listed in [data-model.md](./data-model.md), data only, from the local database to
+Neon. The exact commands go in `docs/deployment.md`. Then check:
+
+- `GET https://<web>.onrender.com/api/catalog/plans` lists plan `1`;
+- Neon has no rows in `User`.
+
 ## 3. Real gate: refresh from Render (after PR B and the Blueprint)
+
+This step waits until the portal loads again in a browser. Until then, the app
+runs as a private trial on the copied catalog.
 
 1. Create the Blueprint from `render.yaml`, fill in the secrets
    ([data-model.md](./data-model.md)), and wait for both services to go live.
@@ -54,6 +66,8 @@ Expected:
 3. Expected: the job is green, and its summary shows plan `1` refreshed with
    several hundred groups. If it fails with a portal error, run it once more.
    If it fails again, **stop** and report to the product owner (R1).
+4. If it passes, set the repository variable `SCRAPER_SCHEDULE_ENABLED=true`.
+   Only then may the app be announced to students.
 
 ## 4. Sign-in and same site
 
