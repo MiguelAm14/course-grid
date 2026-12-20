@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AppLayout } from '../components/AppLayout';
 import { StudentDataProvider } from '../data/StudentDataProvider';
@@ -6,9 +6,36 @@ import { LoginPage } from '../pages/LoginPage';
 import { useAuth } from './auth-context';
 
 const RETURN_KEY = 'cg-return-to';
+/** After this long the session check is probably waiting for the server to wake up. */
+export const WAKE_HINT_DELAY_MS = 5_000;
 
 function isInternalPath(path: string): boolean {
   return path.startsWith('/') && !path.startsWith('//');
+}
+
+/**
+ * «Cargando…» while the session is checked. On the free hosting plan the server
+ * sleeps and takes about a minute to wake, so a slow check gets a line that
+ * explains the wait (spec 009, FR-006).
+ */
+function SessionLoading() {
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), WAKE_HINT_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return (
+    <div className="cg-loading" role="status">
+      <p>Cargando…</p>
+      {slow && (
+        <p className="cg-loading__hint">
+          Estamos encendiendo el servidor; puede tardar hasta un minuto.
+        </p>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -53,7 +80,7 @@ export function SessionRoot() {
   }, [status, pathname, navigate]);
 
   if (status === 'loading') {
-    return <p className="cg-loading">Cargando…</p>;
+    return <SessionLoading />;
   }
 
   if (status === 'anonymous') {
