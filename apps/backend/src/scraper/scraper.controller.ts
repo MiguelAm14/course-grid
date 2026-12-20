@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import type {
@@ -17,6 +18,10 @@ import { ScrapeTrigger } from '../generated/prisma/client.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RefreshCatalogDto } from './dto/refresh-catalog.dto.js';
 import { ScraperStatusQueryDto } from './dto/scraper-status-query.dto.js';
+import {
+  ScraperAccessGuard,
+  type RefreshKeyRequest,
+} from './guards/scraper-access.guard.js';
 import { ScraperAdminGuard } from './guards/scraper-admin.guard.js';
 import { toHttpException } from './scrape-error.js';
 import { ScrapeRunService } from './scrape-run.service.js';
@@ -31,17 +36,27 @@ export class ScraperController {
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(JwtAuthGuard, ScraperAdminGuard)
-  async refresh(@Body() dto: RefreshCatalogDto): Promise<ScrapeRunSummary> {
+  @UseGuards(ScraperAccessGuard)
+  async refresh(
+    @Body() dto: RefreshCatalogDto,
+    @Req() request: RefreshKeyRequest,
+  ): Promise<ScrapeRunSummary> {
     const planCode = dto?.ddlPlan?.trim();
     if (!planCode) {
       throw new BadRequestException('El parámetro ddlPlan es obligatorio.');
     }
 
+    const force = dto.force === true;
+    // The scheduled job uses the key; a forced run is always someone's choice.
+    const triggeredBy =
+      request.refreshKeyAuth === true && !force
+        ? ScrapeTrigger.SCHEDULED
+        : ScrapeTrigger.MANUAL;
+
     try {
       return await this.refreshService.refresh(planCode, {
-        triggeredBy: ScrapeTrigger.MANUAL,
-        force: dto.force === true,
+        triggeredBy,
+        force,
       });
     } catch (error) {
       throw toHttpException(error);

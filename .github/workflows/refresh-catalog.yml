@@ -1,0 +1,100 @@
+# Refreshes the portal offering in production (DE-01, specs/009-despliegue-nube).
+#
+# The free Render instance sleeps and runs no in-process cron, so this workflow
+# wakes it and asks for a refresh with the refresh key. The server's cache window
+# (70 h in production) decides whether the portal is contacted, so a daily check
+# refreshes every 3 days.
+#
+# Configuration (Settings > Secrets and variables > Actions):
+#   secret   SCRAPER_REFRESH_KEY       same value as the Render variable
+#   variable APP_URL                   public URL of the static site
+#   variable SCRAPER_PLANS             plans to refresh, comma-separated (1)
+#   variable SCRAPER_SCHEDULE_ENABLED  'true' turns the daily run on; it stays
+#                                      off until the portal gate passes
+name: Refresh catalog
+
+on:
+  schedule:
+    # 06:15 in La Laguna (UTC-6).
+    - cron: '15 12 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Refresh even if the cache is still valid
+        type: boolean
+        default: false
+      plans:
+        description: Plans to refresh, comma-separated (empty = SCRAPER_PLANS)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-catalog
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Refresh
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event_name == 'workflow_dispatch' || vars.SCRAPER_SCHEDULE_ENABLED == 'true'
+    env:
+      APP_URL: ${{ vars.APP_URL }}
+      REFRESH_KEY: ${{ secrets.SCRAPER_REFRESH_KEY }}
+      PLANS: ${{ inputs.plans || vars.SCRAPER_PLANS || '1' }}
+      FORCE: ${{ inputs.force == true }}
+    steps:
+      - name: Check configuration
+        id: config
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$REFRESH_KEY" ]; then
+            echo "APP_URL or SCRAPER_REFRESH_KEY is not set; nothing to refresh yet." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Wake the server
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          curl --fail --silent --show-error --retry 3 --retry-all-errors \
+            --max-time 120 "${APP_URL%/}/api/health"
+
+      - name: Refresh each plan
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          echo "### Actualización de la oferta" >> "$GITHUB_STEP_SUMMARY"
+          # The key goes to curl through a file, never as a command-line argument.
+          header="$RUNNER_TEMP/refresh-key-header"
+          printf 'X-Refresh-Key: %s\n' "$REFRESH_KEY" > "$header"
+          failed=0
+          IFS=',' read -ra plans <<< "$PLANS"
+          for raw in "${plans[@]}"; do
+            plan=$(echo "$raw" | xargs)
+            [ -z "$plan" ] && continue
+            rm -f response.json
+            body=$(jq -cn --arg plan "$plan" --argjson force "$FORCE" '{ddlPlan: $plan, force: $force}')
+            code=$(curl --silent --show-error --max-time 300 -o response.json -w '%{http_code}' \
+              -X POST "${APP_URL%/}/api/scraper/refresh" \
+              -H 'Content-Type: application/json' \
+              -H @"$header" \
+              -d "$body") || code=000
+            if [ "$code" -ge 200 ] && [ "$code" -lt 300 ]; then
+              if [ "$(jq -r '.cached' response.json)" = "true" ]; then
+                line="$plan: vigente, no hacía falta"
+              else
+                line="$plan: actualizado ($(jq -r '.status' response.json), $(jq -r '.counts.offeringsFound' response.json) grupos)"
+              fi
+            else
+              failed=1
+              message=$(jq -r '.message // empty' response.json 2>/dev/null || true)
+              line="$plan: falló (HTTP $code) $message"
+            fi
+            echo "$line"
+            echo "- $line" >> "$GITHUB_STEP_SUMMARY"
+          done
+          rm -f "$header"
+          exit $failed

@@ -22,6 +22,12 @@ documentation (Render, Neon).
 - **Alternatives**: deploying everything first and finding out at the end was
   rejected, because it wastes the work if the portal blocks the host. A paid
   proxy in Mexico is out of scope.
+- **Amendment (2026-12-19)**: the first probe was inconclusive, because the
+  portal did not answer from GitHub nor from Mexico (likely a holiday shutdown).
+  The product owner approved going on without waiting. If the portal blocks
+  cloud networks, the deployment is still useful: a refresh run from a computer
+  in Mexico can write to Neon, which accepts connections from anywhere. So the
+  gate now blocks only announcing the app and enabling the daily schedule.
 
 ## R2. One site for the page and the API
 
@@ -149,6 +155,9 @@ documentation (Render, Neon).
     3. Print the summary (`cached`, `status`, counts) to the job summary.
     4. Fail the job on a non-2xx response.
   - `concurrency: refresh-catalog` keeps two runs from overlapping.
+  - The scheduled run only does something when the repository variable
+    `SCRAPER_SCHEDULE_ENABLED` is `true`, so it stays off until the gate passes.
+    A manual run always works.
   - In production:
     - `SCRAPER_CACHE_TTL_HOURS=70` (a 3-day window, product-owner decision
       of 2026-12-19);

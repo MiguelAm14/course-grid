@@ -29,9 +29,12 @@ El plan gratuito impone dos condiciones que la fase acepta y resuelve:
   hoy corre dentro del servidor no basta, así que un proceso programado externo
   la dispara.
 
-**Orden de entrega**: antes de cualquier otro paso se comprueba que el portal del
-Tec responde desde la región donde correrá el servidor. Si no responde, la fase
-se detiene y el responsable del producto decide cómo seguir.
+**Orden de entrega**: se comprueba que el portal del Tec responde desde la región
+donde correrá el servidor. Esa comprobación ya no bloquea el código ni un
+despliegue de prueba privado: bloquea anunciar la app a los alumnos y encender la
+actualización programada. Si el portal no responde desde fuera de México, el
+responsable del producto decide cómo seguir (ver Clarifications, sesión del
+portal caído).
 
 **Fuera de alcance**: dominio propio, planes de pago, varios planes de estudio
 (pendiente para una fase futura), el comando local para actualizar la oferta,
@@ -54,6 +57,27 @@ gratuito de la base de datos.
   cuenta al entrar.
 - El responsable del producto aprobó la spec y el plan técnico con estas
   decisiones.
+
+### Session 2026-12-19 (portal caído)
+
+El portal no respondió el 2026-12-19 ni desde un servidor de GitHub ni desde
+México (la última actualización buena fue el 2026-12-18 a las 18:33, hora local),
+probablemente por el periodo vacacional. El responsable del producto aprobó tres
+cambios:
+
+- Q: ¿Se espera al portal para escribir código? → A: no. La comprobación del
+  portal bloquea anunciar la app y encender la actualización programada, no el
+  código ni un despliegue de prueba privado (FR-001). Si el portal bloquea
+  servidores de fuera de México, la app publicada sigue sirviendo: la
+  actualización se puede hacer desde una computadora en México que escriba en la
+  base de producción.
+- Q: ¿La base de producción empieza vacía? → A: no. Se copia una sola vez la
+  oferta del último scraping (planes, materias, grupos, sesiones, profesores y
+  registro de actualizaciones). Nunca se copian datos de alumnos, tampoco los del
+  responsable. Reemplaza la respuesta de la sesión de aprobación.
+- Q: ¿La actualización programada corre desde el primer despliegue? → A: no.
+  Queda apagada hasta que pase la comprobación del portal, para no acumular
+  corridas fallidas; correrla a mano sí se puede (FR-008, FR-010).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -156,9 +180,10 @@ la app publicada la tiene aplicada.
 
 ### Edge Cases
 
-- **El portal no responde desde la región del servidor**: se detecta antes de
-  publicar (es el primer paso de la fase). La fase se detiene y el responsable
-  decide; no se publica una app que no puede actualizar su oferta.
+- **El portal no responde desde la región del servidor**: se detecta con la
+  comprobación del portal. La app no se anuncia ni se enciende la actualización
+  programada hasta que el responsable decida; el despliegue de prueba privado
+  puede seguir con la oferta copiada.
 - **El servidor despierta justo cuando corre la actualización programada**: el
   proceso espera a que despierte; si no despierta a tiempo, lo reintenta y, si
   aun así falla, queda marcado como fallido.
@@ -180,9 +205,12 @@ la app publicada la tiene aplicada.
 
 **Comprobación previa**
 
-- **FR-001**: Antes de publicar, el sistema MUST comprobar que el portal del Tec
-  responde y entrega la oferta desde la región donde correrá el servidor. Si no la
-  entrega, la fase se detiene hasta que el responsable del producto decida.
+- **FR-001**: Antes de anunciar la app y de encender la actualización programada,
+  el sistema MUST comprobar que el portal del Tec responde y entrega la oferta
+  desde la región donde corre el servidor. Si no la entrega, ninguna de las dos
+  cosas ocurre hasta que el responsable del producto decida.
+- **FR-001a**: La base de producción MUST empezar con una copia única de la
+  oferta del último scraping exitoso y sin ningún dato de alumnos.
 
 **App publicada**
 
@@ -202,7 +230,8 @@ la app publicada la tiene aplicada.
 
 **Actualización de la oferta**
 
-- **FR-008**: Un proceso programado, externo al servidor, MUST disparar la
+- **FR-008**: Una vez pasada la comprobación del portal, un proceso programado,
+  externo al servidor, MUST disparar la
   actualización de la oferta de todos los planes guardados cada 3 días, aunque el
   servidor esté dormido. Decisión del responsable del producto del 2026-12-19:
   la oferta cambia poco y así se carga menos al portal.
@@ -281,9 +310,9 @@ la app publicada la tiene aplicada.
 - La dirección pública es la que asigna el proveedor (sin dominio propio).
 - El uso esperado es el de los alumnos de un plan de estudios del Tec, dentro de
   las cuotas del plan gratuito.
-- La app publicada arranca con la base de datos vacía: la primera actualización
-  carga la oferta y los alumnos crean sus cuentas al entrar. No se migran los
-  datos de la base local.
+- La app publicada arranca con una copia de la oferta del último scraping
+  (FR-001a). Los alumnos crean sus cuentas al entrar; no se migran datos de
+  alumnos de la base local.
 - El proyecto de Google Cloud que hoy da el inicio de sesión se reutiliza,
   agregando la dirección pública a sus orígenes y direcciones de regreso
   autorizados.

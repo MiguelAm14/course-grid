@@ -15,8 +15,10 @@ implementación y deben fallar primero.
 **Organización**: el orden de entrega lo aprobó el responsable del producto el
 2026-12-19:
 
-1. **Paso 0, puerta**: prueba del portal desde un runner de GitHub (fase 1). Si
-   falla, todo se detiene.
+1. **Paso 0, puerta**: prueba del portal desde un runner de GitHub (fase 1).
+   Desde la enmienda del 2026-12-19 (portal caído por vacaciones), la puerta ya
+   no bloquea el código. Bloquea anunciar la app y encender la actualización
+   programada (FR-001).
 2. **PR A** (`feat/refresh-key`): la llave de actualización, la ruta de salud,
    `no-store` y el workflow (fase 2).
 3. **PR B** (`feat/render-deploy`): `render.yaml`, la URL del API para
@@ -52,8 +54,8 @@ historia.
 **Purpose**: saber antes de escribir código si el portal del Tec atiende a
 servidores fuera de México (research R1).
 
-- [ ] T001 Crear la rama `chore/portal-probe` con `.github/workflows/portal-probe.yml`, que corre en `push` a esa rama. Hace `curl -sS -A "Mozilla/5.0" --max-time 60 https://apps2.itlalaguna.edu.mx/horarios/login.aspx`, imprime el código HTTP y cuenta las apariciones de `__VIEWSTATE`. El job falla si son 0 (quickstart §1).
-- [ ] T002 Subir la rama, revisar el resultado con `gh run watch` y reportarlo al responsable. Si falla o se agota el tiempo, **detener la fase** y esperar su decisión. Si pasa, borrar la rama local y remota sin mergearla.
+- [X] T001 (2026-12-19: primera corrida no concluyente, el portal no respondía ni desde México) Crear la rama `chore/portal-probe` con `.github/workflows/portal-probe.yml`, que corre en `push` a esa rama. Hace `curl -sS -A "Mozilla/5.0" --max-time 60 https://apps2.itlalaguna.edu.mx/horarios/login.aspx`, imprime el código HTTP y cuenta las apariciones de `__VIEWSTATE`. El job falla si son 0 (quickstart §1).
+- [ ] T002 Cuando el portal vuelva a cargar en el navegador, volver a correr la prueba (`gh run rerun` o un push a la rama) y reportar el resultado al responsable. Si pasa, borrar la rama local y remota sin mergearla. Si falla mientras el portal sí carga desde México, no anunciar la app ni encender el horario, y esperar la decisión del responsable (alternativa: actualizar desde una computadora en México contra Neon).
 
 **Checkpoint**: el runner obtuvo la página del portal con `__VIEWSTATE`.
 
@@ -69,41 +71,41 @@ configurada.
 
 ### Tests (escribir primero; deben fallar)
 
-- [ ] T003 [P] [US2] Escribir pruebas unitarias en `apps/backend/src/scraper/guards/scraper-access.guard.spec.ts` (contrato [refresh-key.md](./contracts/refresh-key.md)):
+- [X] T003 [P] [US2] Escribir pruebas unitarias en `apps/backend/src/scraper/guards/scraper-access.guard.spec.ts` (contrato [refresh-key.md](./contracts/refresh-key.md)):
   - una llave válida pasa sin sesión;
   - una llave equivocada, o de otra longitud, cae en la revisión de sesión y administrador;
   - una llave configurada de menos de 32 caracteres se ignora;
   - sin llave configurada se comporta como hoy;
   - la comparación no lanza error con longitudes distintas.
-- [ ] T004 [P] [US2] Crear `apps/backend/src/scraper/scraper.config.spec.ts` (hoy no existe) con los casos de `refreshKey`:
+- [X] T004 [P] [US2] Crear `apps/backend/src/scraper/scraper.config.spec.ts` (hoy no existe) con los casos de `refreshKey`:
   - se lee de `SCRAPER_REFRESH_KEY` y se recorta;
   - vale `null` si falta o mide menos de 32 caracteres.
-- [ ] T005 [P] [US2] Agregar a `apps/backend/test/scraper-refresh.e2e-spec.ts`:
+- [X] T005 [P] [US2] Agregar a `apps/backend/test/scraper-refresh.e2e-spec.ts`:
   - con `X-Refresh-Key` válida y sin sesión → `200`, y la corrida queda `SCHEDULED`;
   - con `force: true` → `MANUAL`;
   - con una llave equivocada y sin sesión → `401`;
   - `GET /api/scraper/status` con la llave y sin sesión → `401`.
-- [ ] T006 [P] [US1] Escribir `apps/backend/test/health.e2e-spec.ts` (contrato [health.md](./contracts/health.md)): `GET /api/health` → `200`, cuerpo `{ "status": "ok" }` y encabezado `Cache-Control: no-store`. Además, una ruta existente (`GET /api/catalog/plans`) también trae `Cache-Control: no-store` (research R7).
+- [X] T006 [P] [US1] Escribir `apps/backend/test/health.e2e-spec.ts` (contrato [health.md](./contracts/health.md)): `GET /api/health` → `200`, cuerpo `{ "status": "ok" }` y encabezado `Cache-Control: no-store`. Además, una ruta existente (`GET /api/catalog/plans`) también trae `Cache-Control: no-store` (research R7).
 
 ### Implementation
 
-- [ ] T007 [P] [US1] Agregar `HealthResponse { status: 'ok' }` en `packages/shared/src/health.ts`, exportarlo desde `packages/shared/src/index.ts` y ejecutar `npm run build:shared`.
-- [ ] T008 [US1] Extraer la configuración de la app de `apps/backend/src/main.ts` a `configureApp(app)` en `apps/backend/src/app.setup.ts`: prefijo global `api`, cookie parser, CORS y lo que haya hoy. Agregar un middleware que pone `Cache-Control: no-store` en toda respuesta. Usarla en `main.ts` y en los e2e nuevos (T005, T006), para que las pruebas vean el mismo encabezado que producción.
-- [ ] T009 [US1] Crear `apps/backend/src/health/health.controller.ts` y `health.module.ts`: `GET /health` sin guard y sin tocar Prisma, que devuelve `HealthResponse`. Registrar el módulo en `apps/backend/src/app.module.ts`.
-- [ ] T010 [US2] Agregar `refreshKey: string | null` a `apps/backend/src/scraper/scraper.config.ts`: se lee de `SCRAPER_REFRESH_KEY` y se exige un mínimo de 32 caracteres, si no, `null`. Al arrancar, registrar un aviso cuando la variable existe pero es demasiado corta, sin imprimir su valor.
-- [ ] T011 [US2] Crear `apps/backend/src/scraper/guards/scraper-access.guard.ts`:
+- [X] T007 [P] [US1] Agregar `HealthResponse { status: 'ok' }` en `packages/shared/src/health.ts`, exportarlo desde `packages/shared/src/index.ts` y ejecutar `npm run build:shared`.
+- [X] T008 [US1] Extraer la configuración de la app de `apps/backend/src/main.ts` a `configureApp(app)` en `apps/backend/src/app.setup.ts`: prefijo global `api`, cookie parser, CORS y lo que haya hoy. Agregar un middleware que pone `Cache-Control: no-store` en toda respuesta. Usarla en `main.ts` y en los e2e nuevos (T005, T006), para que las pruebas vean el mismo encabezado que producción.
+- [X] T009 [US1] Crear `apps/backend/src/health/health.controller.ts` y `health.module.ts`: `GET /health` sin guard y sin tocar Prisma, que devuelve `HealthResponse`. Registrar el módulo en `apps/backend/src/app.module.ts`.
+- [X] T010 [US2] Agregar `refreshKey: string | null` a `apps/backend/src/scraper/scraper.config.ts`: se lee de `SCRAPER_REFRESH_KEY` y se exige un mínimo de 32 caracteres, si no, `null`. Al arrancar, registrar un aviso cuando la variable existe pero es demasiado corta, sin imprimir su valor.
+- [X] T011 [US2] Crear `apps/backend/src/scraper/guards/scraper-access.guard.ts`:
   - si `refreshKey` no es `null` y el encabezado `x-refresh-key` coincide, comparado con `crypto.timingSafeEqual` sobre buffers de igual longitud, permite la petición y marca `request.refreshKeyAuth = true`;
   - si no, delega en `JwtAuthGuard` y luego en `ScraperAdminGuard`.
-- [ ] T012 [US2] En `apps/backend/src/scraper/scraper.controller.ts`:
+- [X] T012 [US2] En `apps/backend/src/scraper/scraper.controller.ts`:
   - `POST refresh` usa `ScraperAccessGuard` en lugar de `JwtAuthGuard, ScraperAdminGuard`;
   - el disparador es `SCHEDULED` cuando la petición vino con llave y sin `force`, y `MANUAL` en los demás casos;
   - `GET status` queda igual;
   - registrar el guard en `apps/backend/src/scraper/scraper.module.ts`.
-- [ ] T013 [P] [US2] Documentar `SCRAPER_REFRESH_KEY` en `apps/backend/.env.example`: opcional, ≥ 32 caracteres, cómo generarla con `openssl rand -hex 32`, y que vacía deshabilita la llave.
+- [X] T013 [P] [US2] Documentar `SCRAPER_REFRESH_KEY` en `apps/backend/.env.example`: opcional, ≥ 32 caracteres, cómo generarla con `openssl rand -hex 32`, y que vacía deshabilita la llave.
 
 ### Workflow de actualización (contrato [refresh-workflow.md](./contracts/refresh-workflow.md))
 
-- [ ] T014 [US2] Crear `.github/workflows/refresh-catalog.yml`:
+- [X] T014 [US2] Crear `.github/workflows/refresh-catalog.yml`:
   - `schedule`: `15 12 * * *`, una vez al día;
   - `workflow_dispatch` con `force` (boolean, por defecto `false`) y `plans` (texto opcional);
   - `permissions: contents: read`, `concurrency: refresh-catalog` sin cancelar, `timeout-minutes: 15`;
@@ -113,11 +115,12 @@ configurada.
     3. escribir una línea por plan en `$GITHUB_STEP_SUMMARY` («actualizado» con estado y número de grupos, o «vigente, no hacía falta»);
     4. fallar si algún plan respondió fuera de 2xx.
   - Si `APP_URL` o el secreto faltan, el job termina con un mensaje claro y en verde, para no fallar mientras no hay despliegue.
-- [ ] T015 [US2] Revisar el workflow con `actionlint`, si está disponible, o con `gh workflow view` después del push. Confirmar que ningún paso imprime el secreto.
+  - La corrida programada solo hace algo si la variable `SCRAPER_SCHEDULE_ENABLED` vale `true` (enmienda del 2026-12-19). La manual siempre corre.
+- [X] T015 [US2] Revisar el workflow con `actionlint`, si está disponible, o con `gh workflow view` después del push. Confirmar que ningún paso imprime el secreto. (`actionlint` no estaba instalado: se validó el YAML y se corrió el paso del refresh en un contenedor Alpine con `bash`, `curl` y `jq` contra el backend compilado. Con la llave correcta reporta «vigente» y sale con 0; con una equivocada reporta 401 y sale con 1; en ambos casos borra el archivo de la llave.)
 
 ### Checks del PR A
 
-- [ ] T016 Ejecutar `npm run lint:check`, `npm test`, `npm run test:e2e` y `npm run build`, todos con `--workspace=backend`. Comprobar quickstart §2 en local y abrir el PR A (inglés, plantilla Summary / Changes / Verification / Notes).
+- [X] T016 Ejecutar `npm run lint:check`, `npm test`, `npm run test:e2e` y `npm run build`, todos con `--workspace=backend`. Comprobar quickstart §2 en local y abrir el PR A (inglés, plantilla Summary / Changes / Verification / Notes).
 
 **Checkpoint**: PR A mergeado. El workflow existe en `main` y termina en verde sin
 hacer nada mientras `APP_URL` no esté definida.
@@ -183,13 +186,15 @@ que se escribe en la fase 5 o con las notas del PR B.
 
 - [ ] T023 [US3] Crear el proyecto en Neon, región AWS us-east-2, y copiar la cadena de conexión **directa** con `sslmode=require` (research R4).
 - [ ] T024 [US3] En Render, crear el Blueprint desde el repositorio. Llenar las variables `sync: false` del web service ([data-model.md](./data-model.md)), generando `JWT_SECRET` y `SCRAPER_REFRESH_KEY` con `openssl rand -hex 32`. Esperar a que ambos servicios estén en vivo y que el log del build termine con `prisma migrate deploy` exitoso. Si Render asignó otro nombre al web service, corregir el destino de la reescritura `/api/*`.
+- [ ] T037 [US1] Copiar una sola vez a Neon la oferta del último scraping local (FR-001a, [data-model.md](./data-model.md)): solo datos de `AcademicPlan`, `Subject`, `Professor`, `CourseOffering`, `ClassSession` y `ScrapeRun`, después de que el primer despliegue aplicó las migraciones. Nunca `User` ni tablas de alumnos. Validar quickstart §2b.
 - [ ] T025 [US1] En Google Cloud Console, en el cliente OAuth existente:
   - agregar `https://<web>.onrender.com` a los orígenes autorizados;
   - agregar `https://<web>.onrender.com/api/auth/google/callback` a las URI de redirección;
   - poner la pantalla de consentimiento en **In production**.
-- [ ] T026 [US2] En GitHub, crear el secreto `SCRAPER_REFRESH_KEY` y las variables `APP_URL=https://<web>.onrender.com` y `SCRAPER_PLANS=1`. Correr `gh workflow run refresh-catalog.yml -f force=true` (quickstart §3). **Puerta definitiva**: si falla dos veces por error del portal, detener y decidir con el responsable.
+- [ ] T026 [US2] En GitHub, crear el secreto `SCRAPER_REFRESH_KEY` y las variables `APP_URL=https://<web>.onrender.com` y `SCRAPER_PLANS=1`. Cuando el portal vuelva, correr `gh workflow run refresh-catalog.yml -f force=true` (quickstart §3). **Puerta definitiva**: si falla dos veces por error del portal, detener y decidir con el responsable.
 - [ ] T027 [US1] Validar quickstart §4, inicio de sesión y mismo sitio, en Chrome, Firefox, Safari de iPhone e incógnito. Si falla el regreso de Google o la cookie, aplicar el plan alternativo de R2: el backend sirve el SPA. Eso agrega una tarea de código antes de seguir.
 - [ ] T028 [US1] Validar quickstart §5 (arranque en frío) y §6, pasos 1 y 2 (vigencia y llave equivocada).
+- [ ] T038 [US2] Cuando pasen T002 y T026, crear la variable `SCRAPER_SCHEDULE_ENABLED=true` en GitHub. Desde ese momento la app se puede anunciar a los alumnos (FR-001).
 
 **Checkpoint**: la app funciona en la dirección pública y la oferta está cargada.
 
@@ -229,7 +234,7 @@ SC-006).
 
 ## Dependencies & Execution Order
 
-- **Fase 1 (puerta)** bloquea todo. Si falla, no se escribe código.
+- **Fase 1 (puerta)**: desde la enmienda del 2026-12-19 bloquea solo T038 (encender el horario y anunciar la app). El código y el despliegue de prueba privado siguen sin esperarla.
 - **Fase 2 (PR A)** y **fase 3 (PR B)** son independientes entre sí y pueden ir en paralelo, pero se mergean en orden A → B para mantener PRs chicos.
 - **Fase 4** necesita A y B en `main`. T026 es la puerta definitiva: si falla, se detiene antes de anunciar la app.
 - **Fase 5 (PR C)** necesita la fase 4, porque la guía recoge lo aprendido al desplegar.
