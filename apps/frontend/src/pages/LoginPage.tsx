@@ -1,4 +1,4 @@
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { OptionsTeaser } from "../components/OptionsTeaser";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { buildLoginUrl } from "../lib/api";
@@ -51,6 +51,10 @@ export function LoginPage() {
           <a className="cg-button cg-button--primary" href={buildLoginUrl()}>
             Iniciar sesión con Google
           </a>
+
+          <Link className="cg-login__privacy" to="/privacidad">
+            Aviso de privacidad
+          </Link>
         </div>
 
         <OptionsTeaser />

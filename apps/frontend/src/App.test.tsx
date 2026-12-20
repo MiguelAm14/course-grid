@@ -61,6 +61,25 @@ afterEach(() => {
 });
 
 describe('App routes', () => {
+  it('opens the privacy notice without waiting for the session', () => {
+    // The session check never answers, like a server that is still waking up.
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => {})));
+
+    renderApp(['/privacidad']);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Aviso de privacidad' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Iniciar sesión con Google' })).toBeNull();
+  });
+
+  it('opens the privacy notice for a signed-in student too', async () => {
+    stubAuthenticatedApi();
+
+    renderApp(['/privacidad']);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Aviso de privacidad' })).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: 'Principal' })).toBeNull();
+  });
+
   it('redirects anonymous visitors from /profile to the landing page', async () => {
     vi.stubGlobal(
       'fetch',

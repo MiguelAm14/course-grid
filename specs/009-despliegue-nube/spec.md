@@ -79,6 +79,26 @@ cambios:
   Queda apagada hasta que pase la comprobación del portal, para no acumular
   corridas fallidas; correrla a mano sí se puede (FR-008, FR-010).
 
+### Session 2026-12-20 (privacidad)
+
+Para pasar la pantalla de consentimiento de Google a «In production», Google pide
+una página de inicio y un enlace a una política de privacidad, aunque la app solo
+pida el correo y el perfil básico. Mientras tanto la app queda en «Testing», con
+usuarios de prueba. El responsable del producto aprobó:
+
+- Q: ¿Cómo se cumple el requisito de Google? → A: con una página pública «Aviso
+  de privacidad» dentro de la app y un enlace a ella desde la página de inicio de
+  sesión (FR-020). Es informativa: no agrega funciones (FR-007).
+- Q: ¿Qué dice? → A: que Course Grid no es un servicio oficial del Instituto
+  Tecnológico de La Laguna; qué datos guarda y para qué; que se guardan en
+  servidores de proveedores en la nube en Estados Unidos, sin nombrarlos; que la
+  única cookie es la de sesión; y cómo pedir que se borren los datos.
+- Q: ¿Cómo se borran los datos? → A: a petición, escribiendo a
+  mayent.dev@gmail.com desde el correo de la cuenta. Se borran en un plazo de 7
+  días. No hay un botón para borrar la cuenta dentro de la app.
+- La pantalla de consentimiento queda sin logo: subirlo obliga a pasar la
+  verificación de Google.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Usar Course Grid desde internet (Priority: P1)
@@ -226,7 +246,12 @@ la app publicada la tiene aplicada.
 - **FR-006**: Mientras el servidor despierta, la página MUST mostrar un estado de
   carga en lugar de una página en blanco o un error.
 - **FR-007**: La app publicada MUST ofrecer las mismas funciones que la versión
-  local; esta fase no agrega ni quita funciones para el alumno.
+  local; esta fase no agrega ni quita funciones para el alumno. El aviso de
+  privacidad (FR-020) es una página informativa, no una función.
+- **FR-020**: La app MUST tener una página pública «Aviso de privacidad», que se
+  abre con o sin sesión, y la página de inicio de sesión MUST enlazarla. El aviso
+  dice qué datos se guardan, para qué, dónde, qué cookies se usan y cómo pedir que
+  se borren (ver Clarifications, sesión de privacidad).
 
 **Actualización de la oferta**
 
@@ -332,3 +357,5 @@ la app publicada la tiene aplicada.
   actualización.
 - Queda pendiente para otra fase: elegir el plan de estudios por alumno y el
   comando local de actualización.
+- Enmienda del 2026-12-20: el aviso de privacidad (FR-020), aprobado por el
+  responsable del producto para publicar la pantalla de consentimiento de Google.

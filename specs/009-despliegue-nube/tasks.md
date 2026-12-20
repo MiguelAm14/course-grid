@@ -186,19 +186,28 @@ contra la documentación de Blueprints. El despliegue real es la fase 5.
 puerta definitiva (research R1). Estos pasos los hace el responsable, con la guía
 que se escribe en la fase 5 o con las notas del PR B.
 
-- [ ] T023 [US3] Crear el proyecto en Neon, región AWS us-east-2, y copiar la cadena de conexión **directa** con `sslmode=require` (research R4).
-- [ ] T024 [US3] En Render, crear el Blueprint desde el repositorio. Llenar las variables `sync: false` del web service ([data-model.md](./data-model.md)). `JWT_SECRET` y `SCRAPER_REFRESH_KEY` los genera Render; la llave se copia al secreto de GitHub en T026. Esperar a que ambos servicios estén en vivo y que el log del build termine con `prisma migrate deploy` exitoso. Si Render asignó otro nombre al web service, corregir el destino de la reescritura `/api/*`.
-- [ ] T037 [US1] Copiar una sola vez a Neon la oferta del último scraping local (FR-001a, [data-model.md](./data-model.md)): solo datos de `AcademicPlan`, `Subject`, `Professor`, `CourseOffering`, `ClassSession` y `ScrapeRun`, después de que el primer despliegue aplicó las migraciones. Nunca `User` ni tablas de alumnos. Validar quickstart §2b.
+- [X] T023 [US3] Crear el proyecto en Neon, región AWS us-east-2, y copiar la cadena de conexión **directa** con `sslmode=require` (research R4). Hecho el 2026-12-20: el proyecto quedó en PostgreSQL 18 y las migraciones corren sin cambios.
+- [X] T024 [US3] En Render, crear el Blueprint desde el repositorio. Llenar las variables `sync: false` del web service ([data-model.md](./data-model.md)). `JWT_SECRET` y `SCRAPER_REFRESH_KEY` los genera Render; la llave se copia al secreto de GitHub en T026. Esperar a que ambos servicios estén en vivo y que el log del build termine con `prisma migrate deploy` exitoso. Si Render asignó otro nombre al web service, corregir el destino de la reescritura `/api/*`.
+- [X] T037 [US1] Copiar una sola vez a Neon la oferta del último scraping local (FR-001a, [data-model.md](./data-model.md)): solo datos de `AcademicPlan`, `Subject`, `Professor`, `CourseOffering`, `ClassSession` y `ScrapeRun`, después de que el primer despliegue aplicó las migraciones. Nunca `User` ni tablas de alumnos. Validar quickstart §2b.
 - [ ] T025 [US1] En Google Cloud Console, en el cliente OAuth existente:
   - agregar `https://<web>.onrender.com` a los orígenes autorizados;
   - agregar `https://<web>.onrender.com/api/auth/google/callback` a las URI de redirección;
-  - poner la pantalla de consentimiento en **In production**.
+  - mientras no esté el aviso de privacidad (T039), dejar la pantalla de consentimiento en **Testing** y agregar como usuarios de prueba a quienes prueben la app; pasarla a **In production** en T040.
 - [ ] T026 [US2] En GitHub, crear el secreto `SCRAPER_REFRESH_KEY` y las variables `APP_URL=https://<web>.onrender.com` y `SCRAPER_PLANS=1`. Cuando el portal vuelva, correr `gh workflow run refresh-catalog.yml -f force=true` (quickstart §3). **Puerta definitiva**: si falla dos veces por error del portal, detener y decidir con el responsable.
 - [ ] T027 [US1] Validar quickstart §4, inicio de sesión y mismo sitio, en Chrome, Firefox, Safari de iPhone e incógnito. Si falla el regreso de Google o la cookie, aplicar el plan alternativo de R2: el backend sirve el SPA. Eso agrega una tarea de código antes de seguir.
 - [ ] T028 [US1] Validar quickstart §5 (arranque en frío) y §6, pasos 1 y 2 (vigencia y llave equivocada).
-- [ ] T038 [US2] Cuando pasen T002 y T026, crear la variable `SCRAPER_SCHEDULE_ENABLED=true` en GitHub. Desde ese momento la app se puede anunciar a los alumnos (FR-001).
+- [ ] T040 [US1] Cuando T039 esté desplegado, en Google Cloud Console → Branding: página de inicio `https://<web>.onrender.com`, política de privacidad `https://<web>.onrender.com/privacidad`, dominio autorizado `<web>.onrender.com`, sin logo. Luego en Audience, **Publish app** para pasar a **In production** (FR-020).
+- [ ] T038 [US2] Cuando pasen T002, T026 y T040, crear la variable `SCRAPER_SCHEDULE_ENABLED=true` en GitHub. Desde ese momento la app se puede anunciar a los alumnos (FR-001).
 
 **Checkpoint**: la app funciona en la dirección pública y la oferta está cargada.
+
+---
+
+## Phase 4b: PR de privacidad (US1, enmienda del 2026-12-20)
+
+**Goal**: Google pide un aviso de privacidad para publicar la pantalla de consentimiento (FR-020).
+
+- [X] T039 [US1] Agregar la página pública `/privacidad` en `apps/frontend/src/pages/PrivacyPage.tsx` y `PrivacyPage.css`, con el texto aprobado (spec, sesión de privacidad), fuera de `SessionRoot` en `apps/frontend/src/App.tsx` para que abra con o sin sesión. Enlazarla desde `apps/frontend/src/pages/LoginPage.tsx`. Pruebas en `PrivacyPage.test.tsx`, `LoginPage.test.tsx` y `App.test.tsx` (la ruta abre sin pedir la sesión). Verificar con Playwright en claro y oscuro, 1280 px y 375 px.
 
 ---
 
@@ -239,6 +248,7 @@ SC-006).
 - **Fase 1 (puerta)**: desde la enmienda del 2026-12-19 bloquea solo T038 (encender el horario y anunciar la app). El código y el despliegue de prueba privado siguen sin esperarla.
 - **Fase 2 (PR A)** y **fase 3 (PR B)** son independientes entre sí y pueden ir en paralelo, pero se mergean en orden A → B para mantener PRs chicos.
 - **Fase 4** necesita A y B en `main`. T026 es la puerta definitiva: si falla, se detiene antes de anunciar la app.
+- **Fase 4b (privacidad)** solo necesita B en `main`. T040 necesita T039 desplegado, y T038 necesita T040: no se anuncia la app mientras Google la tenga en «Testing».
 - **Fase 5 (PR C)** necesita la fase 4, porque la guía recoge lo aprendido al desplegar.
 - **Fase 6** necesita que pasen 9 días desde T026.
 
