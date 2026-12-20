@@ -195,7 +195,12 @@ documentation (Render, Neon).
     - `staticPublishPath`: `apps/frontend/dist`
     - `VITE_API_URL=/api`
     - the two `routes` of R2.
-  - Auto-deploy from `main`.
+  - Auto-deploy from `main` with `autoDeployTrigger: checksPass`, so Render
+    deploys only after the CI checks pass.
+  - `buildFilter` per service, so a frontend-only change does not rebuild the
+    API and the other way round.
+  - `JWT_SECRET` and `SCRAPER_REFRESH_KEY` use `generateValue: true`: Render
+    creates a 256-bit value once and keeps it on later syncs.
 - **Rationale**:
   - The backend `prebuild` already builds `@course-grid/shared` and runs
     `prisma generate`.

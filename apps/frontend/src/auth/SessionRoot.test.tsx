@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../theme/ThemeProvider';
@@ -59,6 +59,46 @@ describe('SessionRoot', () => {
     renderRoot('/');
 
     expect(screen.getByText('Cargando…')).toBeTruthy();
+  });
+
+  describe('while the server wakes up', () => {
+    const hint = 'Estamos encendiendo el servidor; puede tardar hasta un minuto.';
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('adds a wake-up hint after a few seconds of waiting', () => {
+      vi.useFakeTimers();
+      vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+      renderRoot('/');
+
+      expect(screen.getByText('Cargando…')).toBeTruthy();
+      expect(screen.queryByText(hint)).toBeNull();
+
+      act(() => {
+        vi.advanceTimersByTime(4_999);
+      });
+      expect(screen.queryByText(hint)).toBeNull();
+
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(screen.getByText(hint)).toBeTruthy();
+      expect(screen.getByRole('status').textContent).toContain(hint);
+    });
+
+    it('never shows the hint when the session answers in time', async () => {
+      stubApi(false);
+      renderRoot('/');
+
+      expect(await screen.findByRole('link', { name: 'Iniciar sesión con Google' })).toBeTruthy();
+      vi.useFakeTimers();
+      act(() => {
+        vi.advanceTimersByTime(10_000);
+      });
+      expect(screen.queryByText(hint)).toBeNull();
+    });
   });
 
   it('shows the sign-in, without bars or tabs, to a visitor on /', async () => {

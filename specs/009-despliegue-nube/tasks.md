@@ -137,19 +137,19 @@ contra la documentación de Blueprints. El despliegue real es la fase 5.
 
 ### Tests (escribir primero; deben fallar)
 
-- [ ] T017 [P] [US1] En `apps/frontend/src/auth/SessionRoot.test.tsx`:
+- [X] T017 [P] [US1] En `apps/frontend/src/auth/SessionRoot.test.tsx`:
   - mientras la sesión carga se ve «Cargando…» y aún no se ve el aviso;
   - con temporizadores falsos, después de 5 s aparece «Estamos encendiendo el servidor; puede tardar hasta un minuto.»;
   - si la sesión termina antes, el aviso nunca aparece.
 
 ### Implementation
 
-- [ ] T018 [US1] En `apps/frontend/src/auth/SessionRoot.tsx`:
+- [X] T018 [US1] En `apps/frontend/src/auth/SessionRoot.tsx`:
   - mostrar el aviso de T017 después de 5 s de carga, con un temporizador que se limpia al desmontar;
   - el texto va en un `<p>` dentro de la misma región de carga, con `role="status"` para que el lector de pantalla lo anuncie;
   - el estilo, en el CSS existente con el prefijo `cg-`, sin cambiar el diseño.
-- [ ] T019 [P] [US1] Documentar en `apps/frontend/.env.example` que en producción `VITE_API_URL=/api`, el mismo sitio a través de la reescritura de Render. Confirmar que `apps/frontend/src/lib/api.ts` funciona con una URL relativa, tanto en `apiFetch` como en `googleLoginUrl`.
-- [ ] T020 [US3] Crear `render.yaml` en la raíz (research R10, [data-model.md](./data-model.md)):
+- [X] T019 [P] [US1] Documentar en `apps/frontend/.env.example` que en producción `VITE_API_URL=/api`, el mismo sitio a través de la reescritura de Render. Confirmar que `apps/frontend/src/lib/api.ts` funciona con una URL relativa, tanto en `apiFetch` como en `googleLoginUrl`.
+- [X] T020 [US3] Crear `render.yaml` en la raíz (research R10, [data-model.md](./data-model.md)):
   - **web service** `course-grid-api`:
     - `runtime: node`, `plan: free`, `region: ohio`, `branch: main`, `autoDeploy: true`;
     - `buildCommand: npm ci --include=dev && npm run build --workspace=backend && npm run db:deploy --workspace=backend`;
@@ -159,7 +159,9 @@ contra la documentación de Blueprints. El despliegue real es la fase 5.
       - `NODE_VERSION=24`, `COOKIE_SECURE=true`, `JWT_EXPIRES_IN=7d`;
       - `SCRAPER_CACHE_TTL_HOURS=70`, `SCRAPER_REFRESH_ENABLED=false`;
       - `SCRAPER_RETRY_ATTEMPTS=3`, `SCRAPER_STALE_RUN_MINUTES=15`;
-      - con `sync: false`: `DATABASE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`, `JWT_SECRET`, `FRONTEND_URL`, `SCRAPER_ADMIN_EMAILS` y `SCRAPER_REFRESH_KEY`.
+      - con `sync: false`: `DATABASE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`, `FRONTEND_URL` y `SCRAPER_ADMIN_EMAILS`;
+      - con `generateValue: true`, al revisar la documentación de Render: `JWT_SECRET` y `SCRAPER_REFRESH_KEY`.
+    - `autoDeployTrigger: checksPass` en lugar de `autoDeploy: true` (campo vigente: despliega solo si pasa el CI) y un `buildFilter` por servicio.
   - **static site** `course-grid`:
     - `buildCommand: npm ci --include=dev && npm run build --workspace=frontend`;
     - `staticPublishPath: apps/frontend/dist`;
@@ -168,11 +170,11 @@ contra la documentación de Blueprints. El despliegue real es la fase 5.
       1. `rewrite /api/*` → `https://course-grid-api.onrender.com/api/*`;
       2. `rewrite /*` → `/index.html`.
   - Un comentario dice que el destino de la primera regla se corrige si Render asigna otro nombre al servicio.
-- [ ] T021 [US3] Comprobar que `render.yaml` es YAML válido y que usa solo campos de la especificación de Blueprints de Render (consultar la documentación vigente). Comprobar también que `npm ci --include=dev && npm run build --workspace=frontend` con `VITE_API_URL=/api` produce `apps/frontend/dist/index.html`.
+- [X] T021 [US3] Comprobar que `render.yaml` es YAML válido y que usa solo campos de la especificación de Blueprints de Render (consultar la documentación vigente). Comprobar también que `npm ci --include=dev && npm run build --workspace=frontend` con `VITE_API_URL=/api` produce `apps/frontend/dist/index.html`.
 
 ### Checks del PR B
 
-- [ ] T022 Ejecutar `npm run lint`, `npm test` y `npm run build`, todos con `--workspace=frontend`. Verificar con Playwright que, con el backend apagado, se ve «Cargando…» y a los 5 s el aviso, en claro y oscuro y en escritorio y celular, sin errores de axe. Abrir el PR B.
+- [X] T022 Ejecutar `npm run lint`, `npm test` y `npm run build`, todos con `--workspace=frontend`. Verificar con Playwright que, con el backend apagado, se ve «Cargando…» y a los 5 s el aviso, en claro y oscuro y en escritorio y celular, sin errores de axe. Abrir el PR B.
 
 **Checkpoint**: PR B mergeado. `render.yaml` está en `main`.
 
@@ -185,7 +187,7 @@ puerta definitiva (research R1). Estos pasos los hace el responsable, con la gu�
 que se escribe en la fase 5 o con las notas del PR B.
 
 - [ ] T023 [US3] Crear el proyecto en Neon, región AWS us-east-2, y copiar la cadena de conexión **directa** con `sslmode=require` (research R4).
-- [ ] T024 [US3] En Render, crear el Blueprint desde el repositorio. Llenar las variables `sync: false` del web service ([data-model.md](./data-model.md)), generando `JWT_SECRET` y `SCRAPER_REFRESH_KEY` con `openssl rand -hex 32`. Esperar a que ambos servicios estén en vivo y que el log del build termine con `prisma migrate deploy` exitoso. Si Render asignó otro nombre al web service, corregir el destino de la reescritura `/api/*`.
+- [ ] T024 [US3] En Render, crear el Blueprint desde el repositorio. Llenar las variables `sync: false` del web service ([data-model.md](./data-model.md)). `JWT_SECRET` y `SCRAPER_REFRESH_KEY` los genera Render; la llave se copia al secreto de GitHub en T026. Esperar a que ambos servicios estén en vivo y que el log del build termine con `prisma migrate deploy` exitoso. Si Render asignó otro nombre al web service, corregir el destino de la reescritura `/api/*`.
 - [ ] T037 [US1] Copiar una sola vez a Neon la oferta del último scraping local (FR-001a, [data-model.md](./data-model.md)): solo datos de `AcademicPlan`, `Subject`, `Professor`, `CourseOffering`, `ClassSession` y `ScrapeRun`, después de que el primer despliegue aplicó las migraciones. Nunca `User` ni tablas de alumnos. Validar quickstart §2b.
 - [ ] T025 [US1] En Google Cloud Console, en el cliente OAuth existente:
   - agregar `https://<web>.onrender.com` a los orígenes autorizados;
