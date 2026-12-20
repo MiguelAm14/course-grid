@@ -19,6 +19,7 @@ Spec Kit.
 | US-05 | Algoritmo de generación sin empalmes | [#9](https://github.com/MiguelAm14/course-grid/issues/9) | 2 | Done | [005-algoritmo-sin-empalmes](./005-algoritmo-sin-empalmes/spec.md) |
 | US-06 | Guardado de horarios favoritos | [#11](https://github.com/MiguelAm14/course-grid/issues/11) | 3 | Done | [006-horarios-favoritos](./006-horarios-favoritos/spec.md) |
 | UX-01 | Refinamiento de la experiencia de usuario (post-MVP) | [#52](https://github.com/MiguelAm14/course-grid/issues/52) | 4 | Done | [007-refinamiento-ux](./007-refinamiento-ux/spec.md) |
+| FO-01 | Filtros de opciones de horario (post-MVP) | [#83](https://github.com/MiguelAm14/course-grid/issues/83) | 5 | Done | [008-filtros-horarios](./008-filtros-horarios/spec.md) |
 | FO-01 | Filtros de opciones de horario (post-MVP) | — | — | Done | [008-filtros-horarios](./008-filtros-horarios/spec.md) |
 | DE-01 | Despliegue en la nube con plan gratuito (post-MVP) | — | — | Approved | [009-despliegue-nube](./009-despliegue-nube/spec.md) |
 
@@ -30,6 +31,7 @@ Spec Kit.
 | Épica 2 — Preferencias y Motor de Generación de Horarios | [#6](https://github.com/MiguelAm14/course-grid/issues/6) | US-03, US-04, US-05 |
 | Épica 3 — Gestión de Horarios | [#10](https://github.com/MiguelAm14/course-grid/issues/10) | US-06 |
 | Épica 4 — Refinamiento de la experiencia de usuario | [#52](https://github.com/MiguelAm14/course-grid/issues/52) | UX-01 (historias UX-1…UX-6: [#53](https://github.com/MiguelAm14/course-grid/issues/53)–[#58](https://github.com/MiguelAm14/course-grid/issues/58)) |
+| Épica 5 — Filtros de opciones de horario | [#83](https://github.com/MiguelAm14/course-grid/issues/83) | FO-01 (historias 1–6 de la spec 008; PRs #75–#82) |
 
 Project: [Course Grid #1](https://github.com/users/MiguelAm14/projects/1)
 
