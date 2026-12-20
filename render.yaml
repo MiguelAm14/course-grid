@@ -1,0 +1,104 @@
+# Render Blueprint for Course Grid (DE-01, specs/009-despliegue-nube).
+#
+# Two free services from this repository:
+# - course-grid-api: the NestJS API (web service).
+# - course-grid: the React SPA (static site). It rewrites /api/* to the API, so
+#   the browser sees one site and the SameSite=Lax session cookie keeps working.
+#
+# The database is Neon PostgreSQL; DATABASE_URL is entered in the dashboard.
+# Values marked `sync: false` are asked for when the Blueprint is created and
+# never live in this file. See docs/deployment.md.
+
+services:
+  - type: web
+    runtime: node
+    name: course-grid-api
+    plan: free
+    region: ohio
+    branch: main
+    # Deploy only after the CI checks on main pass.
+    autoDeployTrigger: checksPass
+    # Migrations run last: if one fails, the build fails and the previous
+    # version keeps serving. Pre-deploy commands are paid-only.
+    buildCommand: npm ci --include=dev && npm run build --workspace=backend && npm run db:deploy --workspace=backend
+    startCommand: npm run start:prod --workspace=backend
+    healthCheckPath: /api/health
+    buildFilter:
+      paths:
+        - apps/backend/**
+        - packages/shared/**
+        - package.json
+        - package-lock.json
+        - render.yaml
+      ignoredPaths:
+        - apps/backend/test/**
+        - apps/backend/**/*.spec.ts
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: DATABASE_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # https://<static site>/api/auth/google/callback
+      - key: GOOGLE_CALLBACK_URL
+        sync: false
+      # https://<static site>
+      - key: FRONTEND_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: COOKIE_SECURE
+        value: 'true'
+      - key: SCRAPER_ADMIN_EMAILS
+        sync: false
+      # Copy this generated value to the GitHub secret of the same name.
+      - key: SCRAPER_REFRESH_KEY
+        generateValue: true
+      # A 3-day cache window; the GitHub workflow checks once a day.
+      - key: SCRAPER_CACHE_TTL_HOURS
+        value: '70'
+      # The workflow is the only scheduler: a sleeping instance runs no cron.
+      - key: SCRAPER_REFRESH_ENABLED
+        value: 'false'
+      - key: SCRAPER_RETRY_ATTEMPTS
+        value: '3'
+      - key: SCRAPER_STALE_RUN_MINUTES
+        value: '15'
+
+  - type: web
+    runtime: static
+    name: course-grid
+    branch: main
+    autoDeployTrigger: checksPass
+    buildCommand: npm ci --include=dev && npm run build --workspace=frontend
+    staticPublishPath: apps/frontend/dist
+    buildFilter:
+      paths:
+        - apps/frontend/**
+        - packages/shared/**
+        - package.json
+        - package-lock.json
+        - render.yaml
+      ignoredPaths:
+        - apps/frontend/**/*.test.ts
+        - apps/frontend/**/*.test.tsx
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      # Same-site API calls through the rewrite below.
+      - key: VITE_API_URL
+        value: /api
+    routes:
+      # If Render gives the API another name, fix this destination.
+      - type: rewrite
+        source: /api/*
+        destination: https://course-grid-api.onrender.com/api/*
+      # Single-page app: every other path serves index.html.
+      - type: rewrite
+        source: /*
+        destination: /index.html
