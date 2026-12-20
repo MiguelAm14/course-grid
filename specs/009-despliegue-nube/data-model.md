@@ -17,7 +17,7 @@ in GitHub (FR-012, FR-017). The repository holds names, never values.
 | `JWT_EXPIRES_IN` | `7d` | no | Unchanged. |
 | `FRONTEND_URL` | `https://<web>.onrender.com` | no | Redirect after login and CORS origin. |
 | `COOKIE_SECURE` | `true` | no | HTTPS only. |
-| `SCRAPER_CACHE_TTL_HOURS` | `22` | no | R9. |
+| `SCRAPER_CACHE_TTL_HOURS` | `70` | no | A 3-day window (R9). |
 | `SCRAPER_REFRESH_ENABLED` | `false` | no | The workflow is the only scheduler (R9). |
 | `SCRAPER_RETRY_ATTEMPTS` | `3` | no | Unchanged. |
 | `SCRAPER_STALE_RUN_MINUTES` | `15` | no | Unchanged. |

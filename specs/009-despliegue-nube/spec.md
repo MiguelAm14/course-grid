@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-19
 
-**Status**: Draft
+**Status**: Approved
 
 **Input**: User description: "Despliegue en la nube con plan gratuito (fase post-MVP, decisión del responsable del producto del 2026-12-19). Objetivo: que los alumnos usen Course Grid desde internet sin que el responsable tenga su computadora encendida. Proveedores elegidos por el responsable: Render (backend y frontend, plan gratis) y Neon (PostgreSQL, plan gratis). Alcance: la app en una URL pública con HTTPS e inicio de sesión con Google; la oferta del portal se sigue actualizando sola aunque el servidor gratis se duerma, con un workflow programado de GitHub Actions que usa una llave secreta propia y respeta la vigencia de 24 h, y que también se puede correr a mano; migraciones en cada despliegue; comprobar antes de todo que el portal del Tec responde desde la región del servidor; guía de despliegue en docs. Se acepta que la primera visita tras un rato sin uso tarde alrededor de un minuto, con un estado de carga visible. Fuera de alcance: dominio propio, planes de pago, varios planes de estudio, el comando local de refresh, monitoreo y alertas, copias de seguridad más allá de lo que ofrece Neon gratis."
 
@@ -37,6 +37,23 @@ se detiene y el responsable del producto decide cómo seguir.
 (pendiente para una fase futura), el comando local para actualizar la oferta,
 monitoreo y alertas, y copias de seguridad más allá de las que ofrece el plan
 gratuito de la base de datos.
+
+## Clarifications
+
+### Session 2026-12-19 (aprobación)
+
+- Q: ¿Cada cuánto se actualiza la oferta en producción? → A: cada 3 días. El
+  proceso programado revisa una vez al día y solo actualiza cuando vence la
+  vigencia; un fallo se reintenta al día siguiente (FR-008, FR-009, SC-003,
+  SC-004).
+- Q: ¿Qué ve el alumno mientras el servidor despierta? → A: «Cargando…» y, tras
+  unos segundos, «Estamos encendiendo el servidor; puede tardar hasta un
+  minuto.» Solo texto, sin cambiar el diseño (FR-006).
+- Q: ¿Se copian los datos locales a producción? → A: no. La base de producción
+  empieza vacía, la primera actualización carga la oferta y los alumnos crean su
+  cuenta al entrar.
+- El responsable del producto aprobó la spec y el plan técnico con estas
+  decisiones.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -77,29 +94,29 @@ navegador y volver a entrar desde otra computadora: el horario sigue guardado.
 
 ### User Story 2 - La oferta se actualiza sola (Priority: P1)
 
-Aunque el servidor pase horas dormido, la oferta del portal se actualiza al menos
-una vez al día sin que nadie intervenga. El responsable del producto también
+Aunque el servidor pase días dormido, la oferta del portal se actualiza cada 3
+días sin que nadie intervenga. El responsable del producto también
 puede pedir una actualización en el momento, sin iniciar sesión en la app.
 
-**Why this priority**: Sin una oferta al día, los horarios que genera la app
+**Why this priority**: Sin una oferta reciente, los horarios que genera la app
 pueden incluir grupos que ya no existen o faltar grupos nuevos, y el alumno
 tomaría decisiones con datos viejos.
 
-**Independent Test**: Dejar la app sin visitas durante más de un día y comprobar,
-en el historial de actualizaciones, que hubo al menos una actualización exitosa
-en las últimas 24 horas; luego lanzar una actualización a mano y verla terminar.
+**Independent Test**: Dejar la app sin visitas durante más de 3 días y comprobar,
+en el historial de actualizaciones, que hubo una actualización exitosa en los
+últimos 3 días; luego lanzar una actualización a mano y verla terminar.
 
 **Acceptance Scenarios**:
 
-1. **Given** la app sin visitas durante un día completo, **When** se revisa el
+1. **Given** la app sin visitas durante 3 días completos, **When** se revisa el
    historial de actualizaciones, **Then** cada plan guardado tiene una
-   actualización exitosa de las últimas 24 horas.
-2. **Given** una actualización hecha hace menos de 24 horas, **When** el proceso
+   actualización exitosa de los últimos 3 días.
+2. **Given** una actualización hecha hace menos de 3 días, **When** el proceso
    programado vuelve a correr, **Then** no se le pide la oferta al portal otra vez
    y queda registrado que no hacía falta.
 3. **Given** el responsable del producto, **When** lanza la actualización a mano
    desde el repositorio, **Then** puede pedir que se haga aunque no hayan pasado
-   24 horas, y ve si terminó bien o mal.
+   3 días, y ve si terminó bien o mal.
 4. **Given** alguien sin la llave secreta, **When** intenta disparar la
    actualización, **Then** se rechaza y no se le pide nada al portal.
 5. **Given** que el portal falla o devuelve una oferta vacía, **When** corre la
@@ -186,16 +203,17 @@ la app publicada la tiene aplicada.
 **Actualización de la oferta**
 
 - **FR-008**: Un proceso programado, externo al servidor, MUST disparar la
-  actualización de la oferta de todos los planes guardados al menos una vez al
-  día, aunque el servidor esté dormido.
-- **FR-009**: La actualización programada MUST respetar la vigencia de la oferta
-  (hoy 24 horas): si la última actualización exitosa de un plan está dentro de la
-  vigencia, no se le pide la oferta al portal. En producción la vigencia se puede
-  fijar un poco por debajo de 24 horas para absorber los retrasos del programador,
-  sin pasar de una petición por plan al día.
+  actualización de la oferta de todos los planes guardados cada 3 días, aunque el
+  servidor esté dormido. Decisión del responsable del producto del 2026-12-19:
+  la oferta cambia poco y así se carga menos al portal.
+- **FR-009**: La actualización programada MUST respetar la vigencia de la oferta:
+  si la última actualización exitosa de un plan está dentro de la vigencia, no se
+  le pide la oferta al portal. En producción la vigencia es de 3 días, fijada un
+  poco por debajo de 72 horas para absorber los retrasos del programador. En
+  desarrollo local sigue siendo de 24 horas.
 - **FR-010**: El responsable del producto MUST poder lanzar el mismo proceso a mano
-  desde el repositorio, con la opción de forzar la actualización aunque no hayan
-  pasado 24 horas.
+  desde el repositorio, con la opción de forzar la actualización aunque no haya
+  vencido la vigencia.
 - **FR-011**: El proceso MUST identificarse ante el servidor con una llave secreta
   propia, distinta de la sesión de Google. Sin la llave correcta, la petición se
   rechaza.
@@ -243,10 +261,10 @@ la app publicada la tiene aplicada.
 - **SC-002**: Con el servidor despierto, cada pantalla de la app publicada responde
   en menos de 3 segundos; con el servidor dormido, la app queda lista en menos de
   2 minutos y el alumno ve un estado de carga desde el primer segundo.
-- **SC-003**: Durante 7 días seguidos sin intervención, cada plan guardado tiene al
-  menos una actualización exitosa por día.
-- **SC-004**: El portal recibe como máximo una petición de oferta por plan al día,
-  salvo las actualizaciones forzadas a mano.
+- **SC-003**: Durante 9 días seguidos sin intervención, cada plan guardado tiene al
+  una actualización exitosa al menos cada 3 días.
+- **SC-004**: El portal recibe como máximo una petición de oferta por plan cada 3
+  días, salvo las actualizaciones forzadas a mano.
 - **SC-005**: El inicio de sesión funciona en Chrome, Firefox, Safari (incluido el
   de iPhone) y en ventanas de incógnito.
 - **SC-006**: Siguiendo solo la guía, el despliegue completo se reconstruye desde
@@ -271,8 +289,9 @@ la app publicada la tiene aplicada.
   autorizados.
 - El proceso programado corre en GitHub Actions, que es gratis para este
   repositorio.
-- La frecuencia del proceso programado (al menos una vez al día) se fija en el
-  plan técnico, siempre respetando la vigencia de 24 horas.
+- El proceso programado revisa una vez al día y solo actualiza cuando vence la
+  vigencia de 3 días; si una actualización falla, la revisión del día siguiente
+  la reintenta. El detalle se fija en el plan técnico.
 
 ## Traceability
 

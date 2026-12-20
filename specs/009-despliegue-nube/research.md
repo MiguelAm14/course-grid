@@ -137,8 +137,8 @@ documentation (Render, Neon).
 ## R9. Scheduled refresh: when and which plans
 
 - **Decision**:
-  - `.github/workflows/refresh-catalog.yml`, triggered by `schedule` at `15 0`
-    and `15 12` UTC (18:15 and 06:15 in La Laguna) and by `workflow_dispatch`
+  - `.github/workflows/refresh-catalog.yml`, triggered by `schedule` once a day
+    at `15 12` UTC (06:15 in La Laguna) and by `workflow_dispatch`
     with two inputs:
     - `force` (boolean, default false);
     - `plans` (text, default: the repository variable `SCRAPER_PLANS`, which
@@ -150,15 +150,20 @@ documentation (Render, Neon).
     4. Fail the job on a non-2xx response.
   - `concurrency: refresh-catalog` keeps two runs from overlapping.
   - In production:
-    - `SCRAPER_CACHE_TTL_HOURS=22`;
+    - `SCRAPER_CACHE_TTL_HOURS=70` (a 3-day window, product-owner decision
+      of 2026-12-19);
     - `SCRAPER_REFRESH_ENABLED=false`, so the workflow is the only scheduler.
 - **Rationale**:
-  - Two runs a day give one retry if the portal fails.
-  - GitHub's scheduled runs often start late. With a 24 h window and 12 h
-    spacing, a late run would see 23 h 59 min and skip, which leaves a 36 h gap
-    (SC-003 fails). With 22 h, the run 24 h after the last success always
-    refreshes, and the one 12 h after always skips. The portal still gets at most
-    one request per plan per day (SC-004).
+  - The product owner asked for a refresh every 3 days: the offering changes
+    little, and the portal gets fewer requests.
+  - A daily check with a 70 h window refreshes on the third day: the runs 24 h
+    and 48 h after a success skip, and the run 72 h after refreshes.
+  - GitHub's scheduled runs often start late. With a 72 h window, a run that
+    starts a few minutes earlier relative to the last success would see 71 h 59
+    min and skip, which leaves a 4-day gap. The 2 h margin absorbs that. The
+    portal still gets at most one request per plan every 3 days (SC-004).
+  - A failed refresh is retried by the next day's check. The offering is then
+    at most 4 days old, and the previous one stays in place meanwhile.
   - The production database starts empty, so the plan list cannot come from the
     catalog. A repository variable is explicit and easy to change.
 - **Alternatives**:

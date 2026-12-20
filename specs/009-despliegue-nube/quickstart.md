@@ -86,9 +86,9 @@ Switch to the R2 fallback (the backend serves the SPA).
    summary says the cache is fresh, and the portal is not contacted (FR-009).
 2. Set the secret to a wrong value and run it again. The job fails with `401`
    (FR-011). Restore the secret.
-3. Over the next 7 days, check the Actions tab daily. Each day has one run that
-   refreshed and one that found the cache fresh. None failed twice in a row
-   (SC-003, SC-004).
+3. Over the next 9 days, check the Actions tab. There is one run per day. Every
+   third day one of them refreshed, and the others found the cache fresh. None
+   failed two days in a row (SC-003, SC-004).
 
 ## 7. Deploy and migrations
 

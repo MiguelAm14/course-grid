@@ -17,10 +17,10 @@ site, so the `SameSite=Lax` session cookie keeps working, even with third-party
 cookies blocked (FR-004).
 
 A sleeping free web service runs no in-process cron. A **scheduled GitHub Actions
-workflow** therefore wakes the backend and calls `POST /api/scraper/refresh` with a
+workflow** therefore checks once a day, wakes the backend and calls `POST /api/scraper/refresh` with a
 new **refresh key** (`X-Refresh-Key` header, secret `SCRAPER_REFRESH_KEY`). It does
-not use a Google session. The existing cache window decides whether the portal is
-contacted.
+not use a Google session. The existing cache window, set to 3 days in production
+by product-owner decision, decides whether the portal is contacted.
 
 Migrations run with `prisma migrate deploy` at the end of the Render build, so a
 failed migration aborts the deploy and the previous version keeps serving.
@@ -67,7 +67,7 @@ The app uses Neon's pooled connection string. `migrate deploy` uses the direct o
   - 750 instance-hours per month;
   - no pre-deploy command and no shell on free instances.
 - Neon free autosuspends after 5 min.
-- The portal must receive at most one offering request per plan per day (SC-004).
+- The portal must receive at most one offering request per plan every 3 days (SC-004).
 - Monthly cost is zero (SC-007).
 
 **Scale/Scope**: students of one study plan (code `1`); tens to a few hundred users.
@@ -173,7 +173,7 @@ affected workspaces.
    - production notes in `docs/web-scraper.md`, `docs/auth.md`, `docs/database.md`
      and `README.md`;
    - `CLAUDE.md` architecture line;
-   - `specs/README.md` row set to Done after the 7-day check (SC-003).
+   - `specs/README.md` row set to Done after the 9-day check (SC-003).
 
 ## Complexity Tracking
 

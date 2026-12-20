@@ -6,7 +6,7 @@ File: `.github/workflows/refresh-catalog.yml`.
 
 | Trigger | When | Inputs |
 | --- | --- | --- |
-| `schedule` | `15 0 * * *` and `15 12 * * *` (UTC) | none: `force=false`, plans from `vars.SCRAPER_PLANS` |
+| `schedule` | `15 12 * * *` (UTC), once a day; it refreshes only when the 3-day window has passed | none: `force=false`, plans from `vars.SCRAPER_PLANS` |
 | `workflow_dispatch` | by hand, from the Actions tab or `gh workflow run refresh-catalog.yml` | `force` (boolean, default `false`); `plans` (text, optional, comma-separated; empty means `vars.SCRAPER_PLANS`) |
 
 ## Configuration
