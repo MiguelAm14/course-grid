@@ -588,6 +588,12 @@ final.
 
 ---
 
+## Enmienda 2026-12-20: deslizar entre días
+
+- [X] T085 [P] En `apps/frontend/src/components/WeekCalendar.tsx`, en modo de un día, cambiar de día al deslizar el dedo: a la izquierda el siguiente, a la derecha el anterior, nada en los extremos ni con gestos verticales; el botón del día queda a la vista y el cambio se anima solo sin «reducir movimiento». Pruebas en `WeekCalendar.test.tsx` (FR-036, sesión del 2026-12-20).
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
