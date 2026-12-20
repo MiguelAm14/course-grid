@@ -12,7 +12,7 @@
 }
 
 .cg-home h1 {
-  font-size: 2.5rem;
+  font-size: var(--cg-title);
   line-height: 1.1;
   font-weight: 800;
   letter-spacing: -0.025em;
@@ -150,6 +150,10 @@
 }
 
 .cg-home__aside > a {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--cg-touch);
   font-size: var(--cg-text-sm);
   font-weight: 700;
 }
@@ -183,7 +187,7 @@
 }
 
 .cg-steps .cg-button--primary {
-  min-height: 3rem;
+  min-height: var(--cg-control-lg);
   padding: 0 var(--cg-space-5);
   font-size: var(--cg-text-md);
 }
@@ -195,10 +199,6 @@
 }
 
 @media (max-width: 639px) {
-  .cg-home h1 {
-    font-size: 1.875rem;
-  }
-
   .cg-home__summary {
     grid-template-columns: minmax(0, 1fr);
   }

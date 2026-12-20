@@ -24,7 +24,7 @@
 .cg-combobox__input {
   width: 100%;
   box-sizing: border-box;
-  min-height: 3.25rem;
+  min-height: var(--cg-control-lg);
   padding: 0 var(--cg-space-4) 0 2.75rem;
   border: 1px solid var(--cg-border);
   border-radius: var(--cg-radius-md);
@@ -93,7 +93,7 @@
   grid-row: 1 / span 2;
   align-self: center;
   padding: 0 var(--cg-space-2);
-  border-radius: 999px;
+  border-radius: var(--cg-radius-pill);
   background: var(--cg-soft);
   font-size: var(--cg-text-xs);
   font-weight: 600;

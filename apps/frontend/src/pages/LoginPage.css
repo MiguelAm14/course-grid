@@ -59,21 +59,21 @@
 }
 
 .cg-login__copy .cg-button {
-  min-height: 3rem;
+  min-height: var(--cg-control-lg);
   margin-top: var(--cg-space-2);
   padding: 0 var(--cg-space-5);
-  font-size: var(--cg-text-lg);
+  font-size: var(--cg-text-md);
   text-decoration: none;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 899px) {
   .cg-login__sheet {
     grid-template-columns: minmax(0, 1fr);
     justify-items: start;
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
   .cg-login__sheet {
     padding: var(--cg-space-6) var(--cg-space-5);
   }

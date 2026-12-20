@@ -3,6 +3,11 @@
  * desk, highlighter colours for subjects and a yellow bookmark for "saved".
  * Components read only these variables; the theme is chosen with
  * `data-theme` on <html> (set before the first paint in index.html).
+ *
+ * Breakpoints (media queries cannot read variables, so they are constants):
+ *   phone   max-width: 639px  (also `useNarrow` in lib/use-narrow.ts)
+ *   tablet  max-width: 899px
+ *   panel   min-width: 1024px (the docked settings panel in Horarios)
  */
 
 :root {
@@ -28,9 +33,14 @@
   --cg-radius-sm: 4px;
   --cg-radius-md: 8px;
   --cg-radius-lg: 14px;
+  --cg-radius-pill: 999px;
 
+  /* Controls: 44 px for every control and touch target, 48 px for the main action of a page. */
   --cg-touch: 44px;
+  --cg-control-lg: 48px;
   --cg-sheet-max: 1180px;
+  /* Page title: 36 px on wide screens, 28 px below 640 px (--cg-text-2xl). */
+  --cg-title: var(--cg-text-3xl);
   --cg-bottom-bar: 76px;
 }
 
@@ -96,4 +106,10 @@
   --cg-on-saved: #141618;
 
   --cg-gap-stripe: rgba(236, 238, 240, 0.06);
+}
+
+@media (max-width: 639px) {
+  :root {
+    --cg-title: var(--cg-text-2xl);
+  }
 }

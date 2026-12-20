@@ -48,9 +48,11 @@ export function OptionStrip({
     [combinations],
   );
 
+  // Also on a new list (another sort or setting): the current option keeps its
+  // index but the thumbnails moved, so bring it back into view.
   useEffect(() => {
     refs.current[currentIndex]?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
-  }, [currentIndex]);
+  }, [currentIndex, combinations]);
 
   const last = combinations.length - 1;
   const virtual = combinations.length > VIRTUALIZE_ABOVE;

@@ -157,6 +157,15 @@ svg {
   color: var(--cg-muted);
 }
 
+.cg-loading p {
+  margin: 0;
+}
+
+.cg-loading .cg-loading__hint {
+  margin-top: var(--cg-space-2);
+  font-size: var(--cg-text-sm);
+}
+
 input[type='checkbox'],
 input[type='radio'] {
   accent-color: var(--cg-ink);

@@ -5,6 +5,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
+import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { PreferencesModule } from './preferences/preferences.module.js';
 import { ProgressModule } from './progress/progress.module.js';
@@ -17,6 +18,7 @@ import { ScraperModule } from './scraper/scraper.module.js';
     ConfigModule.forRoot({ isGlobal: true }),
     ScheduleModule.forRoot(),
     PrismaModule,
+    HealthModule,
     AuthModule,
     ScraperModule,
     CatalogModule,

@@ -7,6 +7,11 @@
   color: var(--cg-muted);
 }
 
+/* Idle: no line of its own, but still a live region for the next change. */
+.cg-save-status:empty {
+  min-height: 0;
+}
+
 .cg-save-status--saved {
   color: var(--cg-ok);
 }

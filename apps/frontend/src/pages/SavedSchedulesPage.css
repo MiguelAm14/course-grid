@@ -4,7 +4,7 @@
 }
 
 .cg-saved h1 {
-  font-size: 2.5rem;
+  font-size: var(--cg-title);
   line-height: 1.1;
   font-weight: 800;
   letter-spacing: -0.025em;
@@ -31,6 +31,13 @@
   color: var(--cg-muted);
 }
 
+/* The way out of an empty list is the page's main action. */
+.cg-saved__empty .cg-button {
+  min-height: var(--cg-control-lg);
+  padding: 0 var(--cg-space-5);
+  font-size: var(--cg-text-md);
+}
+
 .cg-saved__error {
   padding: var(--cg-space-3) var(--cg-space-4);
   border-radius: var(--cg-radius-md);
@@ -39,17 +46,13 @@
   font-weight: 600;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 899px) {
   .cg-saved__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 640px) {
-  .cg-saved h1 {
-    font-size: 2rem;
-  }
-
+@media (max-width: 639px) {
   .cg-saved__grid {
     grid-template-columns: minmax(0, 1fr);
   }

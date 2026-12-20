@@ -125,14 +125,17 @@ describe('OptionsPanel', () => {
     await user.click(screen.getByRole('button', { name: '+ Apartar un horario' }));
     expect(onSettings).toHaveBeenLastCalledWith({
       ...NO_SETTINGS,
-      blockedTimes: [
-        { id: 1, desde: '14:00', hasta: '15:00', dias: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'] },
-      ],
+      blockedTimes: [{ id: 1, desde: '14:00', hasta: '15:00', dias: [] }],
     });
-    expect(row(/^Horas apartadas/).textContent).toContain('14:00 a 15:00');
+    // No day picked yet: a plain note, not an error, and nothing is set aside.
+    expect(screen.getByText('Elige los días.').className).toBe('cg-panel__hint');
+    expect(screen.queryByText(/No lo tomamos en cuenta/)).toBeNull();
+    expect(row(/^Horas apartadas/).textContent).toContain('Ninguna');
 
     await user.click(screen.getByRole('button', { name: 'Martes' }));
-    expect(screen.getByRole('button', { name: 'Martes' }).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('button', { name: 'Martes' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByText('Elige los días.')).toBeNull();
+    expect(row(/^Horas apartadas/).textContent).toContain('14:00 a 15:00');
 
     await user.selectOptions(screen.getByLabelText('Desde'), '16:00');
     expect(screen.getByText(/La hora de inicio tiene que ser antes que la de fin/)).toBeTruthy();
@@ -165,6 +168,8 @@ describe('OptionsPanel', () => {
     );
     expect(onSettings).toHaveBeenLastCalledWith({ ...NO_SETTINGS, droppedSubjectIds: ['s2'] });
     expect(screen.getByText('Quitada por ahora')).toBeTruthy();
+    const back = screen.getByRole('button', { name: 'Incluir Gestión de Proyectos de Software' });
+    expect(back.closest('.cg-chip')?.className).toContain('is-dropped');
 
     await user.click(row(/^Empalme/));
     const box = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Estructura de Datos' });

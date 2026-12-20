@@ -13,7 +13,7 @@
 }
 
 .cg-layout__sheet {
-  padding: 2.5rem 2.75rem 3rem;
+  padding: var(--cg-space-6);
   border: 1px solid var(--cg-border);
   border-radius: var(--cg-radius-lg);
   background: var(--cg-sheet);
@@ -22,7 +22,7 @@
 }
 
 .cg-layout__sheet--desk {
-  padding: 2.5rem 0.25rem 3rem;
+  padding: var(--cg-space-6) 0;
   border-width: 1px 0 0;
   border-radius: 0;
   background: transparent;
@@ -59,6 +59,6 @@
   }
 
   .cg-layout__sheet--desk {
-    padding: var(--cg-space-5) 0.25rem var(--cg-space-6);
+    padding: var(--cg-space-5) 0 var(--cg-space-6);
   }
 }
