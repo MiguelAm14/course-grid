@@ -4,6 +4,9 @@ Web app that generates valid student schedules. Pick your courses, set the hours
 
 [![CI](https://github.com/MiguelAm14/course-grid/actions/workflows/ci.yml/badge.svg)](https://github.com/MiguelAm14/course-grid/actions/workflows/ci.yml)
 
+**Live:** <https://course-grid-rde6.onrender.com> (Render + Neon, free plans).
+The first visit after a while may take about a minute while the server wakes up.
+
 ## Monorepo Structure
 
 Uses **npm workspaces** with strict TypeScript.
@@ -30,6 +33,8 @@ course-grid/
 - **Database** — [docs/database.md](docs/database.md).
 - **Authentication** — [docs/auth.md](docs/auth.md).
 - **Web scraper** — [docs/web-scraper.md](docs/web-scraper.md).
+- **Deployment** — [docs/deployment.md](docs/deployment.md): Render, Neon,
+  Google OAuth, the refresh workflow and the free quotas.
 
 ## Requirements
 
@@ -83,7 +88,9 @@ One command runs both services with auto-reload.
 ## Scraper Cache and Catalog
 
 The backend keeps the academic catalog in PostgreSQL. The first manual refresh
-seeds it and the hourly scheduler keeps it fresh (24 h TTL). The refresh and
+seeds it and the hourly scheduler keeps it fresh (24 h TTL). In production a
+daily GitHub Actions workflow triggers the refresh instead, with a 70 h TTL and
+the `X-Refresh-Key` header (see [docs/deployment.md](docs/deployment.md)). The refresh and
 status endpoints require an authenticated administrator: a valid session (JWT
 in the `cg_session` cookie or an `Authorization: Bearer <jwt>` header) whose
 email is listed in `SCRAPER_ADMIN_EMAILS`.
@@ -165,5 +172,6 @@ npm run lint --workspace=frontend
 | Data       | Web scraper with cache        |
 | Database   | PostgreSQL 17 + Prisma ORM 7  |
 | Local DB   | Docker Compose                |
+| Hosting    | Render (API + static site), Neon PostgreSQL 18 |
 | Monorepo   | npm workspaces + concurrently |
 | Testing    | Vitest                        |
