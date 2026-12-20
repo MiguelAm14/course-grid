@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AppLayout } from '../components/AppLayout';
+import { LoadingWeek } from '../components/LoadingWeek';
 import { StudentDataProvider } from '../data/StudentDataProvider';
 import { LoginPage } from '../pages/LoginPage';
 import { useAuth } from './auth-context';
@@ -14,9 +15,10 @@ function isInternalPath(path: string): boolean {
 }
 
 /**
- * «Cargando…» while the session is checked. On the free hosting plan the server
- * sleeps and takes about a minute to wake, so a slow check gets a line that
- * explains the wait (spec 009, FR-006).
+ * «Cargando…» while the session is checked, under a week that fills itself in.
+ * On the free hosting plan the server sleeps and takes about a minute to wake,
+ * so a slow check gets a line that explains the wait (spec 009, FR-006). Only
+ * the texts are announced: the week is decorative.
  */
 function SessionLoading() {
   const [slow, setSlow] = useState(false);
@@ -27,13 +29,16 @@ function SessionLoading() {
   }, []);
 
   return (
-    <div className="cg-loading" role="status">
-      <p>Cargando…</p>
-      {slow && (
-        <p className="cg-loading__hint">
-          Estamos encendiendo el servidor; puede tardar hasta un minuto.
-        </p>
-      )}
+    <div className="cg-loading cg-loading--session">
+      <LoadingWeek />
+      <div role="status">
+        <p>Cargando…</p>
+        {slow && (
+          <p className="cg-loading__hint">
+            Estamos encendiendo el servidor; puede tardar hasta un minuto.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

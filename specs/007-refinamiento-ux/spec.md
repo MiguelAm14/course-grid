@@ -30,6 +30,31 @@ comportamiento.
 
 ## Clarifications
 
+### Session 2026-12-20 (indicador de carga)
+
+- Q: Mientras una pantalla espera sus datos solo dice «Cargando…». ¿Se puede
+  mostrar algo más claro sin recargar la vista? → A: Sí (decisión del responsable
+  del producto del 2026-12-20). Una fila de cinco trazos de marcatextos con los
+  colores de las materias que se encienden como una ola, junto a un texto que dice
+  qué se carga («Cargando tu avance…», «Cargando materias…», «Generando
+  horarios…»). Va arriba a la izquierda, donde empieza el contenido, y aparece a
+  los 300 ms para que una carga rápida no parpadee; con movimiento reducido queda
+  quieta. Toda pantalla nueva que espere datos usa el mismo indicador. Se
+  descartaron un esqueleto de cada pantalla (más trabajo de mantener por pantalla)
+  y un subrayado bajo el texto (se notaba poco).
+
+### Session 2026-12-20 (deslizar entre días)
+
+- Q: En celular el calendario muestra un día a la vez y se cambia con los botones de
+  día. ¿Se puede cambiar también deslizando el dedo? → A: Sí (decisión del
+  responsable del producto del 2026-12-20). Deslizar a la izquierda muestra el día
+  siguiente y a la derecha el anterior; en el primer o el último día no pasa nada.
+  Solo cuenta un gesto claramente horizontal, así que el desplazamiento vertical de
+  la página no cambia. Los botones de día siguen siendo la forma principal y
+  accesible, y el botón del día mostrado queda a la vista. Se descartó dibujar todos
+  los días en una franja con desplazamiento horizontal: partiría las barras de las
+  materias que van varios días seguidos (FR-036).
+
 ### Session 2026-12-19 (créditos)
 
 - Q: ¿Se muestran los créditos si el portal no los publica? → A: No (decisión del
@@ -388,7 +413,9 @@ abrir Guardados, eliminar uno y deshacerlo, y seguir la acción de la alerta.
 
 - **FR-036**: Todas las pantallas MUST funcionar desde 360 px de ancho; en pantallas
   angostas la acción principal queda fija abajo, las pestañas se desplazan de lado
-  y el calendario permite ver un día a la vez.
+  y el calendario permite ver un día a la vez. El día se cambia con los botones de
+  día o deslizando el dedo a la izquierda o a la derecha sobre el calendario
+  (sesión del 2026-12-20).
 - **FR-037**: Todas las acciones MUST poder realizarse con teclado, con foco visible
   en ambos temas.
 - **FR-038**: El texto y los controles MUST cumplir contraste AA en ambos temas, y
@@ -396,6 +423,9 @@ abrir Guardados, eliminar uno y deshacerlo, y seguir la acción de la alerta.
 - **FR-039**: Los avisos, confirmaciones de guardado y errores MUST anunciarse a
   lectores de pantalla.
 - **FR-040**: La interfaz MUST respetar la preferencia de movimiento reducido.
+- **FR-042**: Mientras una pantalla espera sus datos MUST mostrar el indicador de
+  carga con un texto que diga qué se carga, y anunciarlo a lectores de pantalla;
+  las pantallas nuevas MUST usar el mismo indicador (sesión del 2026-12-20).
 
 **Límites**
 

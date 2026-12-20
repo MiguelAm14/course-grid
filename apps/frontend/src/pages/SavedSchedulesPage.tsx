@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import type { RenameScheduleRequest, SavedScheduleResponse } from '@course-grid/shared';
 import { SavedScheduleCard } from '../components/SavedScheduleCard';
 import { useToast } from '../components/toast-context';
+import { LoadingLine } from '../components/LoadingLine';
 import { useStudentData } from '../data/student-data-context';
 import { apiFetch } from '../lib/api';
 import { useSubjectColors } from '../lib/subject-colors';
@@ -66,7 +67,7 @@ export function SavedSchedulesPage() {
   }
 
   if (loading.saved && saved === null) {
-    return <p className="cg-loading">Cargando…</p>;
+    return <LoadingLine label="Cargando tus horarios guardados…" />;
   }
 
   if (saved === null) {

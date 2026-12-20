@@ -270,3 +270,38 @@ button.cg-calendar__bar {
   border-color: var(--cg-ink);
   color: var(--cg-on-ink);
 }
+
+/* One day at a time: a horizontal swipe changes the day (FR-036), so the
+   browser keeps only vertical scrolling and zoom on the grid. */
+.cg-calendar__grid--single {
+  touch-action: pan-y pinch-zoom;
+}
+
+.cg-calendar:has(.cg-calendar__grid--single) {
+  overflow-x: clip;
+  overflow-clip-margin: var(--cg-space-1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cg-calendar__grid--from-next {
+    animation: cg-day-from-next 180ms ease-out;
+  }
+
+  .cg-calendar__grid--from-prev {
+    animation: cg-day-from-prev 180ms ease-out;
+  }
+}
+
+@keyframes cg-day-from-next {
+  from {
+    opacity: 0.4;
+    transform: translateX(1.5rem);
+  }
+}
+
+@keyframes cg-day-from-prev {
+  from {
+    opacity: 0.4;
+    transform: translateX(-1.5rem);
+  }
+}

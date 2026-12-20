@@ -209,6 +209,8 @@ que se escribe en la fase 5 o con las notas del PR B.
 
 - [X] T039 [US1] Agregar la página pública `/privacidad` en `apps/frontend/src/pages/PrivacyPage.tsx` y `PrivacyPage.css`, con el texto aprobado (spec, sesión de privacidad), fuera de `SessionRoot` en `apps/frontend/src/App.tsx` para que abra con o sin sesión. Enlazarla desde `apps/frontend/src/pages/LoginPage.tsx`. Pruebas en `PrivacyPage.test.tsx`, `LoginPage.test.tsx` y `App.test.tsx` (la ruta abre sin pedir la sesión). Verificar con Playwright en claro y oscuro, 1280 px y 375 px.
 
+- [X] T041 [US1] Animación de la espera del servidor (sesión «animación de carga»): componente `apps/frontend/src/components/LoadingWeek.tsx` y `LoadingWeek.css`, usado por `SessionLoading` en `apps/frontend/src/auth/SessionRoot.tsx`. Decorativo (`aria-hidden`), aparece tras 300 ms y queda fijo con «reducir movimiento». Pruebas en `SessionRoot.test.tsx` y verificación con Playwright en claro y oscuro, 1280 px y 375 px (FR-006).
+
 ---
 
 ## Phase 5: PR C: documentación (US3)

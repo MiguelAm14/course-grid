@@ -19,6 +19,7 @@ import { SubjectLegend } from '../components/SubjectLegend';
 import type { LegendSection } from '../components/SubjectLegend';
 import { useToast } from '../components/toast-context';
 import { WeekCalendar } from '../components/WeekCalendar';
+import { LoadingLine } from '../components/LoadingLine';
 import { updateExclusions } from '../data/exclusions';
 import { useStudentData } from '../data/student-data-context';
 import { apiFetch, ApiError } from '../lib/api';
@@ -509,7 +510,7 @@ export function SchedulesPage() {
       </section>
     );
   } else if (!response) {
-    return <p className="cg-schedules__note">Generando horarios…</p>;
+    return <LoadingLine label="Generando horarios…" />;
   }
 
   const total = response?.total ?? 0;

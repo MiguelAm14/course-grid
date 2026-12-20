@@ -1,0 +1,69 @@
+/* Starts where the page's content starts; a long text wraps beside the row. */
+.cg-loading-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cg-space-3);
+  margin: 0;
+  padding: var(--cg-space-2) 0;
+  color: var(--cg-muted);
+  animation: cg-loading-line-in 200ms ease-out 300ms both;
+}
+
+.cg-loading-line__row {
+  display: inline-grid;
+  flex: none;
+  grid-template-columns: repeat(5, 1rem);
+  gap: 5px;
+  /* Centred on the first line of text. */
+  margin-top: calc((1lh - 0.5rem) / 2);
+}
+
+.cg-loading-line__stroke {
+  position: relative;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--cg-soft);
+}
+
+/* The colour runs along the row as a wave, two or three strokes at a time. */
+.cg-loading-line__stroke::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--hl);
+  transform-origin: left;
+  animation: cg-loading-line-wave 1.5s ease-in-out var(--cg-delay) infinite both;
+}
+
+@keyframes cg-loading-line-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes cg-loading-line-wave {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.3);
+  }
+
+  18%,
+  40% {
+    opacity: 1;
+    transform: none;
+  }
+
+  62%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Without motion: the five strokes, still. */
+@media (prefers-reduced-motion: reduce) {
+  .cg-loading-line,
+  .cg-loading-line__stroke::after {
+    animation: none;
+  }
+}
