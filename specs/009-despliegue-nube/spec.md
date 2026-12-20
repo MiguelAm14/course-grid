@@ -99,6 +99,18 @@ usuarios de prueba. El responsable del producto aprobó:
 - La pantalla de consentimiento queda sin logo: subirlo obliga a pasar la
   verificación de Google.
 
+### Session 2026-12-20 (animación de carga)
+
+- Q: ¿La espera mientras despierta el servidor puede tener una animación? → A: Sí
+  (decisión del responsable del producto del 2026-12-20). Reemplaza el «solo
+  texto» de la sesión de aprobación. Al centro de la pantalla, una tarjeta con una
+  semana en miniatura que se arma sola: cada materia cae en sus casillas con su
+  color de marcatextos, una tras otra; con la semana llena se borra en el mismo
+  orden y vuelve a empezar. Abajo siguen «Cargando…» y, a los 5 s, el aviso del
+  servidor. La tarjeta aparece tras una pausa corta para no parpadear cuando la
+  carga es instantánea; con «reducir movimiento» se ve la semana llena y fija; es
+  decorativa, así que los lectores de pantalla solo anuncian los textos (FR-006).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Usar Course Grid desde internet (Priority: P1)
@@ -244,7 +256,9 @@ la app publicada la tiene aplicada.
   de horas y horarios guardados) MUST conservarse entre visitas, dispositivos y
   despliegues.
 - **FR-006**: Mientras el servidor despierta, la página MUST mostrar un estado de
-  carga en lugar de una página en blanco o un error.
+  carga en lugar de una página en blanco o un error. Ese estado lleva una semana
+  en miniatura que se arma sola (ver Clarifications, sesión de la animación de
+  carga).
 - **FR-007**: La app publicada MUST ofrecer las mismas funciones que la versión
   local; esta fase no agrega ni quita funciones para el alumno. El aviso de
   privacidad (FR-020) es una página informativa, no una función.
