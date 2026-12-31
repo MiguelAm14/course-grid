@@ -46,7 +46,7 @@ function renderLayout(url = '/progress') {
     <MemoryRouter initialEntries={[url]}>
       <ThemeProvider>
         <AuthProvider>
-          <StudentDataProvider>
+          <StudentDataProvider plan="1">
             <Routes>
               <Route element={<AppLayout />}>
                 <Route path="/" element={<p>Pantalla Inicio</p>} />

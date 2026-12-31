@@ -203,3 +203,16 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* The career, over the title: uppercase, small, muted. */
+.cg-home__eyebrow {
+  color: var(--cg-muted);
+  font-size: var(--cg-text-sm);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cg-home__notice {
+  grid-column: 1 / -1;
+}

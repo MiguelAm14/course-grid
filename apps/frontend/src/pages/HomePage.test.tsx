@@ -12,11 +12,12 @@ const section = (active: boolean) => ({
 
 function stubApi(options: {
   approved?: boolean; selected?: boolean; saved?: boolean; inactive?: boolean; lastSuccessAt?: string | null;
+  planName?: string | null; activeOfferings?: number;
 }) {
   vi.stubGlobal('fetch', vi.fn((url: string) => {
     const path = url.replace(/^.*\/api/, '');
     const body = path === '/catalog/plans'
-      ? [{ code: '1', name: 'Plan', subjects: 1, activeOfferings: 1, lastSuccessAt: options.lastSuccessAt ?? null }]
+      ? [{ code: '1', name: options.planName === undefined ? 'INGENIERIA INDUSTRIAL' : options.planName, subjects: 1, activeOfferings: options.activeOfferings ?? 1, lastSuccessAt: options.lastSuccessAt ?? null }]
       : path.startsWith('/progress/subjects')
         ? { plan: '1', subjects: [{ subjectId: 's1', clave: 'MAT101', materia: 'Cálculo', creditos: 4, approved: !!options.approved }] }
         : path === '/preferences'
@@ -33,7 +34,7 @@ function stubApi(options: {
 function renderHome() {
   return render(
     <MemoryRouter>
-      <StudentDataProvider>
+      <StudentDataProvider plan="1">
         <HomePage />
       </StudentDataProvider>
     </MemoryRouter>,
@@ -117,7 +118,24 @@ describe('HomePage', () => {
     stubApi({ lastSuccessAt: '2026-12-15T10:00:00Z' });
     renderHome();
 
-    expect(await screen.findByText('Oferta del portal actualizada el 15 de diciembre de 2026.')).toBeTruthy();
+    expect(await screen.findByText('Oferta de Ingeniería Industrial actualizada el 15 de diciembre de 2026.')).toBeTruthy();
+  });
+
+  it('shows the career over the title', async () => {
+    stubApi({});
+    renderHome();
+
+    const title = await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByText('Ingeniería Industrial', { selector: 'p' })).toBeTruthy();
+    expect(title.textContent).toBe('Tu próximo semestre');
+  });
+
+  it('tells a career without groups that none are loaded yet, as information', async () => {
+    stubApi({ activeOfferings: 0, planName: 'INGENIERIA QUIMICA' });
+    renderHome();
+
+    const notice = await screen.findByText('Aún no hay grupos cargados para Ingeniería Química.');
+    expect(notice.getAttribute('role')).toBe('status');
   });
 
   it('says so when there is no update date', async () => {

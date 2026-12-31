@@ -1,0 +1,84 @@
+.cg-plan-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cg-space-2) var(--cg-space-4);
+}
+
+.cg-plan-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--cg-space-3);
+  min-height: var(--cg-touch);
+  padding: var(--cg-space-2) var(--cg-space-4);
+  border: 1px solid var(--cg-border);
+  border-radius: var(--cg-radius-md);
+  background: var(--cg-sheet);
+  color: var(--cg-ink);
+  cursor: pointer;
+}
+
+.cg-plan-option:hover {
+  background: var(--cg-soft);
+}
+
+.cg-plan-option.is-picked {
+  border: 2px solid var(--cg-ink);
+  padding: calc(var(--cg-space-2) - 1px) calc(var(--cg-space-4) - 1px);
+  background: var(--cg-soft);
+}
+
+/* The real radio stays in the page for the keyboard and screen readers. */
+.cg-plan-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.cg-plan-option:has(input:focus-visible) {
+  outline: 3px solid var(--cg-ink);
+  outline-offset: 2px;
+}
+
+.cg-plan-option__dot {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--cg-ink);
+  border-radius: var(--cg-radius-pill);
+  background: var(--cg-sheet);
+}
+
+.cg-plan-option.is-picked .cg-plan-option__dot {
+  background: radial-gradient(var(--cg-ink) 0 40%, var(--cg-sheet) 45%);
+}
+
+.cg-plan-option__text {
+  display: grid;
+  min-width: 0;
+}
+
+.cg-plan-option__text span {
+  color: var(--cg-muted);
+  font-size: var(--cg-text-sm);
+}
+
+.cg-plan-option__badge {
+  margin-left: auto;
+  padding: 2px var(--cg-space-2);
+  border-radius: var(--cg-radius-pill);
+  background: var(--cg-ink);
+  color: var(--cg-on-ink);
+  font-size: var(--cg-text-xs);
+  font-weight: 700;
+}
+
+@media (max-width: 639px) {
+  .cg-plan-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

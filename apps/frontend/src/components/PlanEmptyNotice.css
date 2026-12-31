@@ -1,0 +1,15 @@
+.cg-plan-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--cg-space-3);
+  padding: var(--cg-space-3) var(--cg-space-4);
+  border: 1px solid var(--cg-border);
+  border-radius: var(--cg-radius-md);
+  background: var(--cg-soft);
+  color: var(--cg-ink);
+  font-weight: 600;
+}
+
+.cg-plan-empty svg {
+  flex: none;
+}

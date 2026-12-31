@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StudentDataProvider } from '../data/StudentDataProvider';
 import { PreferencesPage } from './PreferencesPage';
 
-const plans = [{ code: '1', name: 'Plan A', subjects: 3, activeOfferings: 0, lastSuccessAt: null }];
+const plans = [{ code: '1', name: 'Plan A', subjects: 3, activeOfferings: 3, lastSuccessAt: null }];
 
 const catalog = {
   plan: '1',
@@ -61,7 +61,7 @@ function stubApi(options: { preferences?: unknown; fail?: (method: string, path:
 function renderPage() {
   return render(
     <MemoryRouter initialEntries={['/preferences']}>
-      <StudentDataProvider>
+      <StudentDataProvider plan="1">
         <Routes>
           <Route path="/preferences" element={<PreferencesPage />} />
           <Route path="/schedules" element={<p>Pantalla Horarios</p>} />

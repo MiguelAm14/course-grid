@@ -142,7 +142,7 @@ function renderPage(url = '/schedules') {
   return render(
     <MemoryRouter initialEntries={[url]}>
       <ToastProvider>
-        <StudentDataProvider>
+        <StudentDataProvider plan="1">
           <Routes>
             <Route path="/schedules" element={<SchedulesPage />} />
             <Route path="/saved-schedules" element={<p>Pantalla Guardados</p>} />
