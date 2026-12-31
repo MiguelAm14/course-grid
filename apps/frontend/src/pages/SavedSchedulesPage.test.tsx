@@ -67,7 +67,7 @@ function renderPage() {
   return render(
     <MemoryRouter initialEntries={['/saved-schedules']}>
       <ToastProvider>
-        <StudentDataProvider>
+        <StudentDataProvider plan="1">
           <SavedSchedulesPage />
           <Where />
         </StudentDataProvider>

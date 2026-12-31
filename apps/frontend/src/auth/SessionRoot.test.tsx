@@ -10,13 +10,13 @@ const session = {
   expiresAt: '2027-01-01T00:00:00.000Z',
 };
 
-function stubApi(authenticated: boolean) {
+function stubApi(authenticated: boolean, plan: string | null = '1') {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) => {
       const path = url.replace(/^.*\/api/, '');
       const body = path === '/auth/me'
-        ? authenticated ? session : null
+        ? authenticated ? { ...session, user: { ...session.user, plan } } : null
         : path === '/catalog/plans' ? []
         : path === '/preferences' ? { selectedSubjects: [], exclusions: [], hours: { desde: null, hasta: null } }
         : path === '/saved-schedules' ? [] : {};
@@ -153,5 +153,25 @@ describe('SessionRoot', () => {
 
     expect(await screen.findByRole('navigation', { name: 'Principal' })).toBeTruthy();
     expect(screen.getByText('Pantalla Inicio')).toBeTruthy();
+  });
+
+  it('asks a student without a career to pick one before any tab', async () => {
+    stubApi(true, null);
+    const fetchMock = vi.mocked(fetch);
+    renderRoot('/');
+
+    expect(await screen.findByRole('heading', { name: '¿Qué carrera estudias?' })).toBeTruthy();
+    expect(screen.queryByText('Pantalla Inicio')).toBeNull();
+
+    // The tabs are there but switched off, and the account menu still works.
+    const tabs = screen.getByRole('navigation', { name: 'Principal' });
+    expect(tabs.querySelectorAll('a')).toHaveLength(0);
+    expect(tabs.querySelectorAll('[aria-disabled="true"]')).toHaveLength(4);
+    expect(screen.getByRole('button', { name: /Cuenta de Ana/ })).toBeTruthy();
+
+    // No student data is requested before the career is known.
+    const paths = fetchMock.mock.calls.map(([url]) => String(url).replace(/^.*\/api/, ''));
+    expect(paths).not.toContain('/preferences');
+    expect(paths).not.toContain('/saved-schedules');
   });
 });

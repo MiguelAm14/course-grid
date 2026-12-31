@@ -4,6 +4,7 @@ import { SaveStatus } from '../components/SaveStatus';
 import type { SaveState } from '../components/SaveStatus';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { LoadingLine } from '../components/LoadingLine';
+import { PlanEmptyNotice } from '../components/PlanEmptyNotice';
 import { useStudentData } from '../data/student-data-context';
 import { apiFetch } from '../lib/api';
 import { runLimited } from '../lib/run-limited';
@@ -29,7 +30,7 @@ function CheckIcon() {
 
 /** Which subjects the student already passed (US-02, refined by UX-01). */
 export function ProgressPage() {
-  const { progress, loading, errors, setProgress } = useStudentData();
+  const { plan, progress, loading, errors, setProgress } = useStudentData();
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [saveState, setSaveState] = useState<SaveState>('idle');
@@ -130,7 +131,11 @@ export function ProgressPage() {
       </header>
 
       {subjects.length === 0 ? (
-        <p className="cg-progress__empty">Este plan no tiene materias registradas.</p>
+        plan && plan.activeOfferings === 0 ? (
+          <PlanEmptyNotice plan={plan} />
+        ) : (
+          <p className="cg-progress__empty">Este plan no tiene materias registradas.</p>
+        )
       ) : (
         <>
           <div className="cg-progress__filters">

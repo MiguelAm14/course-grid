@@ -11,7 +11,10 @@ export type StudentResource = 'plan' | 'progress' | 'preferences' | 'saved';
 type Updater<T> = (current: T) => T;
 
 export interface StudentDataValue {
+  /** The career of the account. */
   plan: CatalogPlanSummary | null;
+  /** Every known career, in the order the API sends them. */
+  plans: CatalogPlanSummary[];
   progress: ProgressSubject[] | null;
   preferences: PreferencesResponse | null;
   saved: SavedScheduleResponse[] | null;

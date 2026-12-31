@@ -10,7 +10,14 @@ export interface FolderTab {
 }
 
 /** Folder-style tabs in the order of the flow (FR-001, FR-002). */
-export function FolderTabs({ tabs }: { tabs: FolderTab[] }) {
+export function FolderTabs({
+  tabs,
+  disabled = false,
+}: {
+  tabs: FolderTab[];
+  /** Shown switched off while the student has not picked a career. */
+  disabled?: boolean;
+}) {
   const navRef = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
   /** The counters arrive after the tabs and make them wider. */
@@ -48,6 +55,11 @@ export function FolderTabs({ tabs }: { tabs: FolderTab[] }) {
       <ul>
         {tabs.map((tab) => (
           <li key={tab.to}>
+            {disabled ? (
+              <span className="cg-tabs__tab" aria-disabled="true">
+                {tab.label}
+              </span>
+            ) : (
             <NavLink to={tab.to} className="cg-tabs__tab">
               {tab.label}
               {tab.count ? (
@@ -58,6 +70,7 @@ export function FolderTabs({ tabs }: { tabs: FolderTab[] }) {
                 </span>
               ) : null}
             </NavLink>
+            )}
           </li>
         ))}
       </ul>

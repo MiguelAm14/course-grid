@@ -9,12 +9,17 @@ import { rangePhrase } from '../lib/hour-range';
 import { useSubjectColors } from '../lib/subject-colors';
 import { BookmarkIcon } from '../components/Button';
 import { LoadingLine } from '../components/LoadingLine';
+import { PlanEmptyNotice } from '../components/PlanEmptyNotice';
+import { formatPlanName } from '../lib/plan-names';
 import './HomePage.css';
 
 const dateFormat = new Intl.DateTimeFormat('es-MX', { dateStyle: 'long' });
 const dayFormat = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long' });
 
-function offerText(lastSuccessAt: string | null | undefined): string {
+function offerText(
+  career: string | null,
+  lastSuccessAt: string | null | undefined,
+): string {
   if (!lastSuccessAt) {
     return 'Todavía no hay una actualización de la oferta del portal.';
   }
@@ -23,10 +28,15 @@ function offerText(lastSuccessAt: string | null | undefined): string {
 
   if (date.toDateString() === new Date().toDateString()) {
     const minutes = String(date.getMinutes()).padStart(2, '0');
-    return `Oferta del portal actualizada hoy a las ${date.getHours()}:${minutes}.`;
+    return `${offerOf(career)} actualizada hoy a las ${date.getHours()}:${minutes}.`;
   }
 
-  return `Oferta del portal actualizada el ${dateFormat.format(date)}.`;
+  return `${offerOf(career)} actualizada el ${dateFormat.format(date)}.`;
+}
+
+/** «Oferta de Ingeniería Industrial», or the generic text without a career. */
+function offerOf(career: string | null): string {
+  return career ? `Oferta de ${career}` : 'Oferta del portal';
 }
 
 const STEP_TEXT: Record<
@@ -121,7 +131,8 @@ export function HomePage() {
         : 'Aún no guardas ningún horario.',
   };
 
-  const offer = offerText(plan?.lastSuccessAt);
+  const careerName = plan ? formatPlanName(plan.name, plan.code) : null;
+  const offer = offerText(careerName, plan?.lastSuccessAt);
   const inactiveCount = (saved ?? []).filter((schedule) =>
     schedule.sections.some((section) => !section.isActive),
   ).length;
@@ -149,7 +160,14 @@ export function HomePage() {
         </div>
       )}
 
+      {plan && plan.activeOfferings === 0 && (
+        <div className="cg-home__notice">
+          <PlanEmptyNotice plan={plan} />
+        </div>
+      )}
+
       <section aria-labelledby="home-title" className="cg-home__main">
+        {careerName && <p className="cg-home__eyebrow">{careerName}</p>}
         <h1 id="home-title">{summary ? 'Todo listo para tu próximo semestre' : 'Tu próximo semestre'}</h1>
         <p className="cg-home__lead">
           {summary

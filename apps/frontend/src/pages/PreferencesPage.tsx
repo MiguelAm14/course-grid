@@ -15,6 +15,7 @@ import { SaveStatus } from '../components/SaveStatus';
 import type { SaveState } from '../components/SaveStatus';
 import { SubjectCombobox } from '../components/SubjectCombobox';
 import { LoadingLine } from '../components/LoadingLine';
+import { PlanEmptyNotice } from '../components/PlanEmptyNotice';
 import { updateExclusions } from '../data/exclusions';
 import { useStudentData } from '../data/student-data-context';
 import { apiFetch } from '../lib/api';
@@ -254,6 +255,8 @@ export function PreferencesPage() {
 
         {plan === null ? (
           <p>No hay planes disponibles.</p>
+        ) : plan.activeOfferings === 0 ? (
+          <PlanEmptyNotice plan={plan} />
         ) : (
           catalog && (
             <section className="cg-materias__search" aria-label="Agregar materias">

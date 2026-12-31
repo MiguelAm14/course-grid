@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AppLayout } from '../components/AppLayout';
+import { OnboardingLayout } from '../components/OnboardingLayout';
 import { LoadingWeek } from '../components/LoadingWeek';
 import { StudentDataProvider } from '../data/StudentDataProvider';
+import { ChoosePlanPage } from '../pages/ChoosePlanPage';
 import { LoginPage } from '../pages/LoginPage';
 import { useAuth } from './auth-context';
 
@@ -49,7 +51,7 @@ function SessionLoading() {
  * session expires while using the app). Signed-in students get the layout.
  */
 export function SessionRoot() {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
 
@@ -92,8 +94,18 @@ export function SessionRoot() {
     return pathname === '/' ? <LoginPage /> : null;
   }
 
+  // No career yet: pick one before any tab (spec 010, FR-012).
+  if (user?.plan === null) {
+    return (
+      <OnboardingLayout>
+        <ChoosePlanPage />
+      </OnboardingLayout>
+    );
+  }
+
+  // Keyed by the career: changing it reloads every tab's data from scratch.
   return (
-    <StudentDataProvider>
+    <StudentDataProvider key={user?.plan} plan={user?.plan ?? ''}>
       <AppLayout />
     </StudentDataProvider>
   );
