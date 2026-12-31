@@ -29,7 +29,7 @@ const TIME_RANGE = /^(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})$/;
 export class HorariosHtmlParser {
   /**
    * Reads the careers of `select#plan`: the option value is the code (case is
-   * kept) and the text is the name. Empty values are skipped and a repeated
+   * kept) and the text is the name, without the «(code)» the portal appends. Empty values are skipped and a repeated
    * code keeps its first option. A page without the select gives `[]`.
    */
   parsePlanOptions(html: string): PortalPlanOption[] {
@@ -38,7 +38,12 @@ export class HorariosHtmlParser {
 
     $('select#plan option[value]').each((_, element) => {
       const code = ($(element).attr('value') ?? '').trim();
-      const name = $(element).text().trim();
+      // The portal writes the code at the end of the text: «INGENIERIA … (2)».
+      const name = $(element)
+        .text()
+        .trim()
+        .replace(/\s*\(\s*[^()]*\s*\)$/, '')
+        .trim();
 
       if (code && !plans.has(code)) {
         plans.set(code, { code, name });
