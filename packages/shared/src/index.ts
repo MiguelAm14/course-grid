@@ -1,4 +1,8 @@
-export type { CourseOffering, CourseSession, DiaSemana } from "./scraper.js";
+export type {
+  CourseOffering,
+  CourseSession,
+  DiaSemana,
+} from './scraper.js';
 
 export type {
   CatalogOffering,
@@ -10,20 +14,20 @@ export type {
   ScrapeStatus,
   ScrapeStatusResponse,
   ScrapeTrigger,
-} from "./catalog.js";
+} from './catalog.js';
 
 export type {
   AuthRedirectError,
   AuthSessionResponse,
   AuthUser,
-} from "./auth.js";
+} from './auth.js';
 
 export type {
   ApprovalResponse,
   ProgressResponse,
   ProgressSubject,
   UpdateApprovalRequest,
-} from "./progress.js";
+} from './progress.js';
 
 export type {
   ExclusionResponse,
@@ -36,7 +40,7 @@ export type {
   SubjectExclusions,
   SubjectSearchResponse,
   SubjectSearchResult,
-} from "./preferences.js";
+} from './preferences.js';
 
 export type {
   BlockedTime,
@@ -48,13 +52,13 @@ export type {
   ScheduleOverlap,
   ScheduleSection,
   ScheduleSort,
-} from "./schedules.js";
+} from './schedules.js';
 
 export type {
   RenameScheduleRequest,
   SaveScheduleRequest,
   SavedScheduleResponse,
   SavedScheduleSection,
-} from "./saved-schedules.js";
+} from './saved-schedules.js';
 
-export type { HealthResponse } from "./health.js";
+export type { HealthResponse } from './health.js';

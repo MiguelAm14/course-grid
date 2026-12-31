@@ -1,5 +1,5 @@
-import type { ScheduleOverlap } from "./schedules.js";
-import type { CourseSession } from "./scraper.js";
+import type { ScheduleOverlap } from './schedules.js';
+import type { CourseSession } from './scraper.js';
 
 /** Una sección reconstruida de un horario guardado. */
 export interface SavedScheduleSection {

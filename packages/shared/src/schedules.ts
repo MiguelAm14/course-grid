@@ -1,4 +1,4 @@
-import type { CourseSession, DiaSemana } from "./scraper.js";
+import type { CourseSession, DiaSemana } from './scraper.js';
 
 /** Una sección dentro de una combinación de horario. */
 export interface ScheduleSection {
@@ -42,7 +42,7 @@ export interface ScheduleCombination {
 }
 
 /** Criterio para ordenar las combinaciones antes de limitarlas. */
-export type ScheduleSort = "EARLIEST_EXIT" | "LATEST_ENTRY" | "LEAST_FREE";
+export type ScheduleSort = 'EARLIEST_EXIT' | 'LATEST_ENTRY' | 'LEAST_FREE';
 
 /** Tramo de horas que el alumno quiere libre. */
 export interface BlockedTime {
@@ -76,7 +76,11 @@ export interface GenerateSchedulesRequest {
 
 /** Filtro del panel cuya sola eliminación devolvería opciones. */
 export type BlockingFilterKind =
-  "HOURS_FROM" | "HOURS_TO" | "MAX_FREE" | "BLOCKED_TIME" | "PINNED";
+  | 'HOURS_FROM'
+  | 'HOURS_TO'
+  | 'MAX_FREE'
+  | 'BLOCKED_TIME'
+  | 'PINNED';
 
 /** Un filtro activo que deja cero opciones y cuántas habría sin él. */
 export interface BlockingFilter {
