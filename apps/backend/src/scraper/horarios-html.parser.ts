@@ -7,6 +7,12 @@ import type {
 } from '@course-grid/shared';
 import { HORARIOS_ROW_SELECTOR } from './constants.js';
 
+/** A career listed in the portal's `<select id="plan">`. */
+export interface PortalPlanOption {
+  code: string;
+  name: string;
+}
+
 /** Weekday of each `td.c-dia` cell, in column order. */
 const DIAS: readonly DiaSemana[] = [
   'Lunes',
@@ -21,6 +27,27 @@ const TIME_RANGE = /^(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})$/;
 /** Pure HTML-to-model transformation. Holds no state and performs no I/O. */
 @Injectable()
 export class HorariosHtmlParser {
+  /**
+   * Reads the careers of `select#plan`: the option value is the code (case is
+   * kept) and the text is the name. Empty values are skipped and a repeated
+   * code keeps its first option. A page without the select gives `[]`.
+   */
+  parsePlanOptions(html: string): PortalPlanOption[] {
+    const $ = load(html);
+    const plans = new Map<string, PortalPlanOption>();
+
+    $('select#plan option[value]').each((_, element) => {
+      const code = ($(element).attr('value') ?? '').trim();
+      const name = $(element).text().trim();
+
+      if (code && !plans.has(code)) {
+        plans.set(code, { code, name });
+      }
+    });
+
+    return [...plans.values()];
+  }
+
   /**
    * Maps every row of `#tablaHorarios` to a `CourseOffering`. Rows sharing
    * the same clave + sección are merged into a single offering.

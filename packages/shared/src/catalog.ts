@@ -9,6 +9,8 @@ export type ScrapeTrigger = 'MANUAL' | 'SCHEDULED';
 /** Stable error codes for scraping and cache operations. */
 export type ScrapeErrorCode =
   | 'PORTAL_UNAVAILABLE'
+  /** The portal answered 403, 429 or a traffic check page. Never retried. */
+  | 'PORTAL_BLOCKED'
   | 'EMPTY_RESULT'
   | 'PARSE_FAILED'
   | 'PERSISTENCE_FAILED'

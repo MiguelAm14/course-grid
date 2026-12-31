@@ -114,7 +114,18 @@ export class ScraperRefreshService {
     let finishedRun: ScrapeRun | null = null;
 
     try {
-      const rawOfferings = await this.scraper.fetchOfferings(plan.code);
+      const page = await this.scraper.fetchPage(plan.code);
+      const rawOfferings = page.offerings;
+
+      try {
+        await this.persistence.upsertPlanNames(page.plans);
+      } catch (nameError) {
+        // The career list is a bonus: the offering still gets saved.
+        this.logger.warn(
+          `Could not save the career names: ${String(nameError)}`,
+        );
+      }
+
       const normalized = normalizeOfferings(rawOfferings);
 
       this.logger.log(

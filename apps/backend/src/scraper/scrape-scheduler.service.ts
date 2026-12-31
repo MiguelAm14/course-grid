@@ -4,6 +4,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { ScrapeStatus, ScrapeTrigger } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { isCacheStale } from './cache-policy.js';
+import { ScrapeError } from './scrape-error.js';
 import { ScraperRefreshService } from './scraper-refresh.service.js';
 import { loadScraperConfig } from './scraper.config.js';
 
@@ -35,14 +36,64 @@ export class ScrapeSchedulerService {
       return 0;
     }
 
+    const attempted = new Set<string>();
+    let refreshed = 0;
+
+    // The list is read again after every refresh: reading a page can teach the
+    // service new careers, which then join this same run.
+    for (;;) {
+      const next = (
+        await this.findStalePlans(settings.cacheTtlHours, now)
+      ).find((plan) => !attempted.has(plan.code));
+
+      if (!next) {
+        break;
+      }
+
+      attempted.add(next.code);
+
+      try {
+        await this.refresh.refresh(next.code, {
+          triggeredBy: ScrapeTrigger.SCHEDULED,
+        });
+        refreshed += 1;
+      } catch (error) {
+        this.logger.error(
+          `Scheduled refresh failed for plan ${next.code}: ` +
+            `${error instanceof Error ? error.message : String(error)}`,
+        );
+
+        if (error instanceof ScrapeError && error.code === 'PORTAL_BLOCKED') {
+          const left = (await this.findStalePlans(settings.cacheTtlHours, now))
+            .map((plan) => plan.code)
+            .filter((code) => !attempted.has(code));
+          this.logger.error(
+            `Portal blocked; stopping. Not attempted: ${left.join(', ') || 'none'}.`,
+          );
+          break;
+        }
+      }
+    }
+
+    if (refreshed > 0) {
+      this.logger.log(`Refreshed ${refreshed} stale plan(s).`);
+    }
+
+    return refreshed;
+  }
+
+  /** Known careers whose offering has expired, ordered by code. */
+  private async findStalePlans(
+    ttlHours: number,
+    now: Date,
+  ): Promise<{ id: string; code: string }[]> {
     const plans = await this.prisma.academicPlan.findMany({
       select: { id: true, code: true },
       orderBy: { code: 'asc' },
     });
 
     if (plans.length === 0) {
-      this.logger.debug('No academic plans to refresh yet.');
-      return 0;
+      return [];
     }
 
     const successes = await this.prisma.scrapeRun.findMany({
@@ -61,34 +112,8 @@ export class ScrapeSchedulerService {
       }
     }
 
-    const stalePlans = plans.filter((plan) =>
-      isCacheStale(
-        lastSuccessByPlan.get(plan.id) ?? null,
-        settings.cacheTtlHours,
-        now,
-      ),
+    return plans.filter((plan) =>
+      isCacheStale(lastSuccessByPlan.get(plan.id) ?? null, ttlHours, now),
     );
-
-    let refreshed = 0;
-
-    for (const plan of stalePlans) {
-      try {
-        await this.refresh.refresh(plan.code, {
-          triggeredBy: ScrapeTrigger.SCHEDULED,
-        });
-        refreshed += 1;
-      } catch (error) {
-        this.logger.error(
-          `Scheduled refresh failed for plan ${plan.code}: ` +
-            `${error instanceof Error ? error.message : String(error)}`,
-        );
-      }
-    }
-
-    if (refreshed > 0) {
-      this.logger.log(`Refreshed ${refreshed} stale plan(s).`);
-    }
-
-    return refreshed;
   }
 }

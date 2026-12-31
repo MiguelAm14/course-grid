@@ -27,9 +27,16 @@ transport, HTML parsing and orchestration apart.
 
 1. **Build the URL** — `planUrl()` in `horarios-scraper.service.ts` sets the
    `plan` query parameter on `HORARIOS_URL`.
-2. **GET** — `PortalClient.getHtml()` requests it with a real browser
-   `User-Agent` and retries transient failures (timeouts, `5xx`, `429`).
-3. **Parse** — `HorariosHtmlParser.parseHorariosTable()` iterates over
+2. **GET** — `PortalClient.getHtml()` requests it through the
+   [pacer](#pacing-and-blocks) with a real browser `User-Agent` and retries
+   transient failures (timeouts, `5xx`). A block (403, 429 or a traffic check
+   page) is never retried.
+3. **Careers** — `HorariosHtmlParser.parsePlanOptions()` reads the
+   `<select id="plan">` of the same page (code = option value, case kept; name =
+   option text). `CatalogPersistenceService.upsertPlanNames()` creates the new
+   careers and updates changed names, and never deletes one. It runs on every
+   page read, even when the requested plan has no groups.
+4. **Parse** — `HorariosHtmlParser.parseHorariosTable()` iterates over
    `#tablaHorarios tbody tr`, groups rows by `clave + sección`, and builds one
    `CourseOffering` per group. Each weekday cell with an assigned classroom
    becomes a `CourseSession`; a `.hh-exc` in the cell overrides the base time
@@ -39,14 +46,15 @@ transport, HTML parsing and orchestration apart.
 
 | File | Responsibility |
 | --- | --- |
-| `portal.client.ts` | Axios wrapper: browser headers, timeout and retries with exponential backoff. GET only. |
+| `portal.client.ts` | Axios wrapper: browser headers, timeout and retries with exponential backoff. GET only. Detects blocks (`PORTAL_BLOCKED`). |
+| `portal-pacer.ts` | Gate for every portal request: one at a time, 30 ± 10 s apart, and a 6 h pause after a block. |
 | `horarios-html.parser.ts` | Pure Cheerio transformation of the results table. No I/O. |
-| `horarios-scraper.service.ts` | `fetchOfferings(planCode)`: builds the plan URL, downloads the page and parses it. |
+| `horarios-scraper.service.ts` | `fetchPage(planCode)`: builds the plan URL, downloads the page once and parses the groups and the career list. |
 | `catalog-mapper.ts` | Pure normalization: `HH:MM` to minutes, Spanish weekdays to `Weekday`, duplicate detection and session validation. |
 | `catalog-persistence.service.ts` | Transactional upsert of the catalog snapshot, session replacement and soft delete of missing offerings. |
 | `scrape-run.service.ts` | `ScrapeRun` lifecycle, cache metadata and the status payload. |
 | `scraper-refresh.service.ts` | Orchestrates cache check → scrape → normalize → persist and the per-plan lock. |
-| `scrape-scheduler.service.ts` | Hourly refresh of stale plans (24 h TTL). |
+| `scrape-scheduler.service.ts` | Hourly refresh of every stale career, one at a time; stops on `PORTAL_BLOCKED`. |
 | `guards/scraper-admin.guard.ts` | Allows only sessions whose email is in `SCRAPER_ADMIN_EMAILS`. |
 | `guards/scraper-access.guard.ts` | Refresh endpoint: a valid `X-Refresh-Key` or an admin session. |
 | `scraper.controller.ts` | Exposes `POST /api/scraper/refresh` and `GET /api/scraper/status`. |
@@ -144,7 +152,8 @@ returns a `ScrapeRunSummary`:
 - Errors: `400` missing `ddlPlan`, `401` missing/invalid session, `403`
   authenticated non-admin, `409` refresh already in progress for that plan,
   `502` portal/unexpected-empty/parse failure, `500` persistence or internal
-  failure, `503` admin allowlist not configured.
+  failure, `503` admin allowlist not configured **or the portal blocked the
+  request (`PORTAL_BLOCKED`)**.
 
 ### `GET /api/scraper/status?plan=<code>`
 
@@ -157,6 +166,21 @@ plan returns `404`.
 Public read endpoints for the active catalog. They return only `isActive`
 offerings with sessions formatted as `HH:MM`. The full contract lives in
 [`specs/001-scraper-horarios-cache/contracts/openapi.yaml`](../specs/001-scraper-horarios-cache/contracts/openapi.yaml).
+
+## Pacing and blocks
+
+The portal asks bots not to read it (`robots.txt`), so the volume stays minimal
+(spec [010](../specs/010-elegir-carrera/spec.md)): one request per career every
+3 days.
+
+- `PortalPacer` runs every portal request one at a time and waits
+  `30 s ± 10 s` after the end of the previous one, whatever the trigger
+  (workflow, hourly cron or a forced manual refresh). Cache hits never reach it.
+- A `403`, a `429` or a Cloudflare check page (`cf-chl`, `challenge-platform`,
+  `cf_chl_opt`, «Just a moment…» without the grid) raises `PORTAL_BLOCKED`. It
+  is not retried, answers `503`, and is stored in the run like any other code.
+- After a block the pacer refuses every portal request for 6 hours, in memory.
+  The hourly cron and the workflow also stop at the first block.
 
 ## Configuration
 
@@ -177,6 +201,8 @@ Environment variables (see `apps/backend/.env.example`):
 | `SCRAPER_REFRESH_ENABLED` | `true` | Enables the hourly scheduled refresh. |
 | `SCRAPER_RETRY_ATTEMPTS` | `3` | HTTP attempts per request (including the first). |
 | `SCRAPER_STALE_RUN_MINUTES` | `15` | Age after which a `RUNNING` run is considered orphaned. |
+| `SCRAPER_PORTAL_GAP_SECONDS` | `30` | Base pause between two portal requests. Leave the default in production; lower it only for local runs. |
+| `SCRAPER_PORTAL_JITTER_SECONDS` | `10` | Random ± variation of that pause. Must not exceed the gap, or both fall back to the defaults. |
 | `SCRAPER_REFRESH_KEY` | — | Key accepted in `X-Refresh-Key` by the refresh endpoint. Unset or shorter than 32 characters disables it (the server logs a warning). Compared in constant time. |
 
 ## Production
@@ -187,10 +213,14 @@ idle, so it cannot run the hourly scheduler:
 - `SCRAPER_REFRESH_ENABLED=false` and `SCRAPER_CACHE_TTL_HOURS=70`.
 - The GitHub Actions workflow
   [`refresh-catalog.yml`](../.github/workflows/refresh-catalog.yml) runs once a
-  day. It wakes the server with `GET /api/health` and calls the refresh with
-  `X-Refresh-Key` for each plan in `SCRAPER_PLANS`. The 70 h window means the
-  portal is contacted about every 3 days, and a failed day is retried the next
-  day.
+  day. It wakes the server with `GET /api/health`, then refreshes **every
+  career the API lists** (`GET /api/catalog/plans`), one at a time, with
+  `X-Refresh-Key`. The list is read again after each refresh, so careers the
+  portal adds are included in the same run. The step summary has one line per
+  career, and a `503` (block) stops the run. The server spaces the portal
+  requests, so the whole run takes about 6–8 minutes with 11 careers. The 70 h
+  window means each career contacts the portal about every 3 days, and a failed
+  day is retried the next day.
 - The scheduled run only acts when the repository variable
   `SCRAPER_SCHEDULE_ENABLED` is `true`. A manual run (`workflow_dispatch`, with
   an optional `force`) works without it.

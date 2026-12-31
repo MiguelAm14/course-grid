@@ -4,11 +4,13 @@ import {
   ConflictException,
   HttpException,
   InternalServerErrorException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import axios from 'axios';
 
 const KNOWN_CODES: readonly ScrapeErrorCode[] = [
   'PORTAL_UNAVAILABLE',
+  'PORTAL_BLOCKED',
   'EMPTY_RESULT',
   'PARSE_FAILED',
   'PERSISTENCE_FAILED',
@@ -118,6 +120,9 @@ export function toHttpException(error: unknown): HttpException {
   }
 
   if (error instanceof ScrapeError) {
+    if (error.code === 'PORTAL_BLOCKED') {
+      return new ServiceUnavailableException(error.message);
+    }
     if (error.code === 'ALREADY_RUNNING') {
       return new ConflictException(error.message);
     }

@@ -55,7 +55,8 @@ describe('HorariosScraperService', () => {
   });
 
   it('downloads the plan page once and parses its groups', async () => {
-    const rows = await service.fetchOfferings('a');
+    const { offerings: rows, plans } = await service.fetchPage('a');
+    expect(plans).toEqual([]);
 
     expect(client.getHtml).toHaveBeenCalledTimes(1);
     expect(client.getHtml).toHaveBeenCalledWith(planUrl('a'));
@@ -74,6 +75,6 @@ describe('HorariosScraperService', () => {
   it('propagates portal failures', async () => {
     client.getHtml.mockRejectedValueOnce(new Error('HTTP 503'));
 
-    await expect(service.fetchOfferings('a')).rejects.toThrow('HTTP 503');
+    await expect(service.fetchPage('a')).rejects.toThrow('HTTP 503');
   });
 });

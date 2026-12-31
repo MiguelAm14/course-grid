@@ -3,6 +3,7 @@ import {
   ConflictException,
   HttpException,
   InternalServerErrorException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import {
@@ -143,5 +144,28 @@ describe('toHttpException', () => {
     expect(error).toBeInstanceOf(InternalServerErrorException);
     expect(error.getStatus()).toBe(500);
     expect(error).toBeInstanceOf(HttpException);
+  });
+});
+
+describe('PORTAL_BLOCKED', () => {
+  it('is kept by classifyScrapeError', () => {
+    expect(
+      classifyScrapeError(new ScrapeError('PORTAL_BLOCKED', 'HTTP 403')),
+    ).toEqual({ code: 'PORTAL_BLOCKED', message: 'HTTP 403' });
+  });
+
+  it('maps to 503, apart from PORTAL_UNAVAILABLE (502)', () => {
+    expect(
+      toHttpException(new ScrapeError('PORTAL_BLOCKED', 'x')),
+    ).toBeInstanceOf(ServiceUnavailableException);
+    expect(
+      toHttpException(new ScrapeError('PORTAL_UNAVAILABLE', 'x')),
+    ).toBeInstanceOf(BadGatewayException);
+  });
+
+  it('survives the stored message round trip', () => {
+    expect(
+      parseErrorMessage(formatErrorMessage('PORTAL_BLOCKED', 'HTTP 429')),
+    ).toEqual({ code: 'PORTAL_BLOCKED', message: 'HTTP 429' });
   });
 });

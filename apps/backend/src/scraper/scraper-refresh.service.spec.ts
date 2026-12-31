@@ -6,7 +6,10 @@ import { ScrapeTrigger } from '../generated/prisma/client.js';
 import type { ScrapeRun } from '../generated/prisma/client.js';
 import type { CatalogPersistenceService } from './catalog-persistence.service.js';
 import { isCacheStale } from './cache-policy.js';
-import type { HorariosScraperService } from './horarios-scraper.service.js';
+import type {
+  HorariosScraperService,
+  PortalPage,
+} from './horarios-scraper.service.js';
 import { ScrapeError } from './scrape-error.js';
 import type { ScrapeRunService } from './scrape-run.service.js';
 import { ScraperRefreshService } from './scraper-refresh.service.js';
@@ -63,7 +66,7 @@ const summary: ScrapeRunSummary = {
 };
 
 describe('ScraperRefreshService', () => {
-  const scraper = { fetchOfferings: vi.fn() };
+  const scraper = { fetchPage: vi.fn() };
   const runs = {
     ensurePlan: vi.fn(),
     latestSuccessAt: vi.fn(),
@@ -74,7 +77,7 @@ describe('ScraperRefreshService', () => {
     finishFailure: vi.fn(),
     toSummary: vi.fn(),
   };
-  const persistence = { persist: vi.fn() };
+  const persistence = { persist: vi.fn(), upsertPlanNames: vi.fn() };
   const config = new ConfigService({
     SCRAPER_CACHE_TTL_HOURS: '24',
     SCRAPER_STALE_RUN_MINUTES: '15',
@@ -103,7 +106,11 @@ describe('ScraperRefreshService', () => {
     runs.finishSuccess.mockResolvedValue(runRow);
     runs.finishFailure.mockResolvedValue(runRow);
     runs.toSummary.mockReturnValue(summary);
-    scraper.fetchOfferings.mockResolvedValue([rawOffering()]);
+    scraper.fetchPage.mockResolvedValue({
+      offerings: [rawOffering()],
+      plans: [{ code: 'a', name: 'INGENIERIA EN SEMICONDUCTORES' }],
+    });
+    persistence.upsertPlanNames.mockResolvedValue(undefined);
     persistence.persist.mockResolvedValue({
       offeringsFound: 1,
       offeringsNew: 1,
@@ -118,7 +125,7 @@ describe('ScraperRefreshService', () => {
     });
 
     expect(result).toBe(summary);
-    expect(scraper.fetchOfferings).toHaveBeenCalledWith('a');
+    expect(scraper.fetchPage).toHaveBeenCalledWith('a');
     expect(persistence.persist).toHaveBeenCalledWith('a', [
       expect.objectContaining({
         clave: 'MAT101',
@@ -153,9 +160,44 @@ describe('ScraperRefreshService', () => {
     });
 
     expect(result.cached).toBe(true);
-    expect(scraper.fetchOfferings).not.toHaveBeenCalled();
+    expect(scraper.fetchPage).not.toHaveBeenCalled();
     expect(runs.startRunForPlan).not.toHaveBeenCalled();
     expect(runs.recoverStaleRuns).not.toHaveBeenCalled();
+  });
+
+  it('saves the career list read from the page', async () => {
+    await service.refresh('a', { triggeredBy: ScrapeTrigger.MANUAL });
+
+    expect(persistence.upsertPlanNames).toHaveBeenCalledWith([
+      { code: 'a', name: 'INGENIERIA EN SEMICONDUCTORES' },
+    ]);
+  });
+
+  it('saves the career list even when the plan has no groups', async () => {
+    scraper.fetchPage.mockResolvedValue({
+      offerings: [],
+      plans: [{ code: '2', name: 'INGENIERIA INDUSTRIAL' }],
+    });
+
+    await expect(
+      service.refresh('a', { triggeredBy: ScrapeTrigger.MANUAL }),
+    ).rejects.toMatchObject({ code: 'EMPTY_RESULT' });
+    expect(persistence.upsertPlanNames).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails the run with PORTAL_BLOCKED when the portal blocks', async () => {
+    scraper.fetchPage.mockRejectedValue(
+      new ScrapeError('PORTAL_BLOCKED', 'HTTP 403'),
+    );
+
+    await expect(
+      service.refresh('a', { triggeredBy: ScrapeTrigger.MANUAL }),
+    ).rejects.toMatchObject({ code: 'PORTAL_BLOCKED' });
+    expect(runs.finishFailure).toHaveBeenCalledWith(
+      'run-1',
+      'PORTAL_BLOCKED',
+      'HTTP 403',
+    );
   });
 
   it('scrapes again when force is true', async () => {
@@ -166,12 +208,12 @@ describe('ScraperRefreshService', () => {
       force: true,
     });
 
-    expect(scraper.fetchOfferings).toHaveBeenCalledTimes(1);
+    expect(scraper.fetchPage).toHaveBeenCalledTimes(1);
     expect(runs.startRunForPlan).toHaveBeenCalledTimes(1);
   });
 
   it('fails with EMPTY_RESULT when there are no valid offerings', async () => {
-    scraper.fetchOfferings.mockResolvedValue([]);
+    scraper.fetchPage.mockResolvedValue({ offerings: [], plans: [] });
 
     await expect(
       service.refresh('a', { triggeredBy: ScrapeTrigger.MANUAL }),
@@ -186,7 +228,7 @@ describe('ScraperRefreshService', () => {
   });
 
   it('classifies portal failures and marks the run as failed', async () => {
-    scraper.fetchOfferings.mockRejectedValue(
+    scraper.fetchPage.mockRejectedValue(
       Object.assign(new Error('timeout'), {
         isAxiosError: true,
         code: 'ETIMEDOUT',
@@ -220,10 +262,10 @@ describe('ScraperRefreshService', () => {
   });
 
   it('rejects a concurrent refresh for the same plan with ALREADY_RUNNING', async () => {
-    let release!: (value: CourseOffering[]) => void;
-    scraper.fetchOfferings.mockImplementationOnce(
+    let release!: (value: PortalPage) => void;
+    scraper.fetchPage.mockImplementationOnce(
       () =>
-        new Promise<CourseOffering[]>((resolve) => {
+        new Promise<PortalPage>((resolve) => {
           release = resolve;
         }),
     );
@@ -240,13 +282,13 @@ describe('ScraperRefreshService', () => {
       service.refresh('a', { triggeredBy: ScrapeTrigger.MANUAL }),
     ).rejects.toMatchObject({ code: 'ALREADY_RUNNING' });
 
-    release([rawOffering()]);
+    release({ offerings: [rawOffering()], plans: [] });
     await expect(first).resolves.toBe(summary);
     expect(runs.startRunForPlan).toHaveBeenCalledTimes(1);
   });
 
   it('releases the lock after a failed refresh', async () => {
-    scraper.fetchOfferings.mockRejectedValueOnce(
+    scraper.fetchPage.mockRejectedValueOnce(
       Object.assign(new Error('timeout'), {
         isAxiosError: true,
         code: 'ETIMEDOUT',
@@ -277,15 +319,15 @@ describe('ScraperRefreshService', () => {
       code,
     }));
 
-    let release!: (value: CourseOffering[]) => void;
-    scraper.fetchOfferings
+    let release!: (value: PortalPage) => void;
+    scraper.fetchPage
       .mockImplementationOnce(
         () =>
-          new Promise<CourseOffering[]>((resolve) => {
+          new Promise<PortalPage>((resolve) => {
             release = resolve;
           }),
       )
-      .mockResolvedValueOnce([rawOffering()]);
+      .mockResolvedValueOnce({ offerings: [rawOffering()], plans: [] });
 
     const first = service.refresh('a', {
       triggeredBy: ScrapeTrigger.MANUAL,
@@ -303,7 +345,7 @@ describe('ScraperRefreshService', () => {
     });
     await expect(second).resolves.toBe(summary);
 
-    release([rawOffering()]);
+    release({ offerings: [rawOffering()], plans: [] });
     await expect(first).resolves.toBe(summary);
   });
 });

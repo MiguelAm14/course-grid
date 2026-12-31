@@ -10,3 +10,6 @@ export const BROWSER_ACCEPT =
 export const HORARIOS_ROW_SELECTOR = '#tablaHorarios tbody tr';
 
 export const REQUEST_TIMEOUT_MS = 15_000;
+
+/** After a block, the portal is left alone for this long (spec 010, FR-008). */
+export const PORTAL_BLOCK_WINDOW_MS = 6 * 60 * 60 * 1000;

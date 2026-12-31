@@ -1,10 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import type { CourseOffering } from '@course-grid/shared';
 import { HORARIOS_URL } from './constants.js';
-import { HorariosHtmlParser } from './horarios-html.parser.js';
+import {
+  HorariosHtmlParser,
+  type PortalPlanOption,
+} from './horarios-html.parser.js';
 import { PortalClient } from './portal.client.js';
 
-/** Downloads a plan's timetable page from the portal and parses its groups. */
+/** A parsed timetable page: the groups of the plan and the listed careers. */
+export interface PortalPage {
+  offerings: CourseOffering[];
+  plans: PortalPlanOption[];
+}
+
+/** Downloads a plan's timetable page from the portal and parses it. */
 @Injectable()
 export class HorariosScraperService {
   constructor(
@@ -12,9 +21,13 @@ export class HorariosScraperService {
     private readonly parser: HorariosHtmlParser,
   ) {}
 
-  async fetchOfferings(planCode: string): Promise<CourseOffering[]> {
+  /** One download, parsed twice: the groups and the career list. */
+  async fetchPage(planCode: string): Promise<PortalPage> {
     const html = await this.client.getHtml(planUrl(planCode));
-    return this.parser.parseHorariosTable(html, new Date().toISOString());
+    return {
+      offerings: this.parser.parseHorariosTable(html, new Date().toISOString()),
+      plans: this.parser.parsePlanOptions(html),
+    };
   }
 }
 
