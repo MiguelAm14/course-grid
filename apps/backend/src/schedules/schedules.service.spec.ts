@@ -68,7 +68,7 @@ describe('SchedulesService', () => {
     preferences.getPreferences.mockResolvedValue(basePreferences);
     prisma.courseOffering.findMany.mockResolvedValue([monCalculo, tueFisica]);
 
-    await expect(service.generate('user-1')).resolves.toEqual({
+    await expect(service.generate('user-1', 'a')).resolves.toEqual({
       combinations: [
         {
           id: 'offering-2|offering-1',
@@ -120,7 +120,7 @@ describe('SchedulesService', () => {
       ignoredPinnedOfferingIds: [],
     });
 
-    expect(preferences.getPreferences).toHaveBeenCalledWith('user-1');
+    expect(preferences.getPreferences).toHaveBeenCalledWith('user-1', 'a');
     expect(prisma.courseOffering.findMany).toHaveBeenCalledWith({
       where: {
         isActive: true,
@@ -150,7 +150,7 @@ describe('SchedulesService', () => {
       selectedSubjects: [],
     });
 
-    await expect(service.generate('user-1')).rejects.toBeInstanceOf(
+    await expect(service.generate('user-1', 'a')).rejects.toBeInstanceOf(
       BadRequestException,
     );
     expect(prisma.courseOffering.findMany).not.toHaveBeenCalled();
@@ -163,7 +163,7 @@ describe('SchedulesService', () => {
     });
     prisma.courseOffering.findMany.mockResolvedValue([]);
 
-    await expect(service.generate('user-1')).resolves.toEqual({
+    await expect(service.generate('user-1', 'a')).resolves.toEqual({
       combinations: [],
       total: 0,
       returned: 0,
@@ -183,7 +183,7 @@ describe('SchedulesService', () => {
     });
     prisma.courseOffering.findMany.mockResolvedValue([monCalculo]);
 
-    const response = await service.generate('user-1');
+    const response = await service.generate('user-1', 'a');
 
     expect(response.combinations).toEqual([]);
     expect(response.emptyReason).toContain('MAT101');
@@ -204,7 +204,7 @@ describe('SchedulesService', () => {
     });
     prisma.courseOffering.findMany.mockResolvedValue([monCalculo]);
 
-    const response = await service.generate('user-1');
+    const response = await service.generate('user-1', 'a');
 
     expect(response.emptyReason).toContain('exclusiones');
     expect(response.totalWithoutFilters).toBe(0);
@@ -227,7 +227,7 @@ describe('SchedulesService', () => {
       },
     ]);
 
-    const response = await service.generate('user-1');
+    const response = await service.generate('user-1', 'a');
 
     expect(response.combinations).toEqual([]);
     expect(response.total).toBe(0);
@@ -243,7 +243,7 @@ describe('SchedulesService', () => {
       { ...tueFisica, id: 'offering-4', section: 'B' },
     ]);
 
-    const response = await service.generate('user-1', { limit: 2 });
+    const response = await service.generate('user-1', 'a', { limit: 2 });
 
     expect(response.total).toBe(4);
     expect(response.returned).toBe(2);
@@ -266,7 +266,7 @@ describe('SchedulesService', () => {
       },
     ]);
 
-    await expect(service.generate('user-1')).resolves.toEqual({
+    await expect(service.generate('user-1', 'a')).resolves.toEqual({
       combinations: [],
       total: 0,
       returned: 0,
@@ -299,7 +299,7 @@ describe('SchedulesService', () => {
         lateFisica,
       ]);
 
-      const response = await service.generate('user-1');
+      const response = await service.generate('user-1', 'a');
 
       expect(response.total).toBe(1);
       expect(
@@ -316,7 +316,7 @@ describe('SchedulesService', () => {
         lateFisica,
       ]);
 
-      const response = await service.generate('user-1');
+      const response = await service.generate('user-1', 'a');
 
       expect(response.total).toBe(2);
       expect(response.totalWithoutFilters).toBe(2);
@@ -348,7 +348,7 @@ describe('SchedulesService', () => {
       response.combinations.map((combination) => combination.id);
 
     it('keeps the engine order with no sort (SC-005)', async () => {
-      const response = await service.generate('user-1');
+      const response = await service.generate('user-1', 'a');
 
       expect(ids(response)).toEqual([
         'offering-5|offering-1',
@@ -357,7 +357,7 @@ describe('SchedulesService', () => {
     });
 
     it('orders every combination before applying the limit (FR-008)', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         sort: 'EARLIEST_EXIT',
         limit: 1,
       });
@@ -369,7 +369,7 @@ describe('SchedulesService', () => {
     });
 
     it('treats a null sort as no sort', async () => {
-      const response = await service.generate('user-1', { sort: null });
+      const response = await service.generate('user-1', 'a', { sort: null });
 
       expect(ids(response)).toEqual([
         'offering-5|offering-1',
@@ -378,7 +378,7 @@ describe('SchedulesService', () => {
     });
 
     it('keeps the engine order on ties', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         sort: 'LEAST_FREE',
       });
 
@@ -389,7 +389,7 @@ describe('SchedulesService', () => {
     });
 
     it('does not change the total', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         sort: 'EARLIEST_EXIT',
       });
 
@@ -429,7 +429,7 @@ describe('SchedulesService', () => {
     });
 
     it('keeps only combinations without a gap for «sin huecos»', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         maxFreeMinutes: 0,
       });
 
@@ -446,7 +446,7 @@ describe('SchedulesService', () => {
     });
 
     it('drops the options that touch a blocked time', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         blockedTimes: [{ startMin: 900, endMin: 960, weekdays: ALL }],
       });
 
@@ -462,7 +462,7 @@ describe('SchedulesService', () => {
     });
 
     it('does not change the result when a blocked time touches nothing', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         blockedTimes: [{ startMin: 1200, endMin: 1260, weekdays: ALL }],
       });
 
@@ -471,7 +471,7 @@ describe('SchedulesService', () => {
     });
 
     it('drops a subject from the generation without touching the selection', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         droppedSubjectIds: ['subject-2'],
       });
 
@@ -485,7 +485,7 @@ describe('SchedulesService', () => {
     });
 
     it('ignores a dropped id that is not in the selection', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         droppedSubjectIds: ['subject-99'],
       });
 
@@ -493,7 +493,7 @@ describe('SchedulesService', () => {
     });
 
     it('explains that no subject is left when every one is dropped', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         droppedSubjectIds: ['subject-1', 'subject-2'],
       });
 
@@ -503,7 +503,7 @@ describe('SchedulesService', () => {
     });
 
     it('pins a group and keeps only that one for its subject', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         pinnedOfferingIds: ['offering-3'],
       });
 
@@ -520,7 +520,7 @@ describe('SchedulesService', () => {
     });
 
     it('reports a pinned group that is not active and ignores it', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         pinnedOfferingIds: ['offering-gone'],
       });
 
@@ -529,7 +529,7 @@ describe('SchedulesService', () => {
     });
 
     it('ignores, without a warning, the pin of a dropped subject', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         droppedSubjectIds: ['subject-2'],
         pinnedOfferingIds: ['offering-4'],
       });
@@ -539,7 +539,7 @@ describe('SchedulesService', () => {
     });
 
     it('reports the ignored pins even when nothing is left', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         droppedSubjectIds: ['subject-1', 'subject-2'],
         pinnedOfferingIds: ['offering-gone'],
       });
@@ -548,7 +548,7 @@ describe('SchedulesService', () => {
     });
 
     it('names the filters that leave zero options and how many there would be', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         maxFreeMinutes: 0,
         pinnedOfferingIds: ['offering-3', 'offering-4'],
       });
@@ -580,7 +580,7 @@ describe('SchedulesService', () => {
         hours: { desde: '16:00', hasta: null },
       });
 
-      const response = await service.generate('user-1');
+      const response = await service.generate('user-1', 'a');
 
       expect(response.total).toBe(0);
       expect(response.emptyReason).toContain('rango de horas');
@@ -591,7 +591,7 @@ describe('SchedulesService', () => {
     });
 
     it('names a blocked time by its position', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         blockedTimes: [
           { startMin: 1200, endMin: 1260, weekdays: ALL },
           { startMin: 540, endMin: 1080, weekdays: ALL },
@@ -615,7 +615,7 @@ describe('SchedulesService', () => {
         },
       ]);
 
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         maxFreeMinutes: 0,
       });
 
@@ -626,7 +626,9 @@ describe('SchedulesService', () => {
     });
 
     it('fills no blocking filters when there are options', async () => {
-      const response = await service.generate('user-1', { maxFreeMinutes: 0 });
+      const response = await service.generate('user-1', 'a', {
+        maxFreeMinutes: 0,
+      });
 
       expect(response.blockingFilters).toEqual([]);
     });
@@ -658,14 +660,14 @@ describe('SchedulesService', () => {
     });
 
     it('never allows an overlap unless the student marks the subject', async () => {
-      const response = await service.generate('user-1');
+      const response = await service.generate('user-1', 'a');
 
       expect(response.total).toBe(0);
       expect(response.emptyReason).toContain('demasiado estrictas');
     });
 
     it('treats an empty list of marked subjects as no marks', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         overlapSubjectIds: [],
       });
 
@@ -673,7 +675,7 @@ describe('SchedulesService', () => {
     });
 
     it('allows the class in the extra hour and reports the lost time', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         overlapSubjectIds: ['subject-1'],
       });
 
@@ -698,7 +700,7 @@ describe('SchedulesService', () => {
         tueFisica,
       ]);
 
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         overlapSubjectIds: ['subject-1'],
       });
 
@@ -709,7 +711,7 @@ describe('SchedulesService', () => {
     });
 
     it('ignores a marked subject that is not part of the generation', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         overlapSubjectIds: ['subject-1'],
         droppedSubjectIds: ['subject-1'],
       });
@@ -720,7 +722,7 @@ describe('SchedulesService', () => {
     });
 
     it('does not use the overlap when the other subject is the marked one', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         overlapSubjectIds: ['subject-2'],
       });
 
@@ -729,7 +731,7 @@ describe('SchedulesService', () => {
     });
 
     it('counts the options without panel filters with the overlap allowed', async () => {
-      const response = await service.generate('user-1', {
+      const response = await service.generate('user-1', 'a', {
         overlapSubjectIds: ['subject-1'],
         maxFreeMinutes: 0,
         blockedTimes: [{ startMin: 780, endMin: 840, weekdays: ['FRIDAY'] }],

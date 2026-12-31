@@ -12,6 +12,7 @@ const user: AuthUser = {
   email: 'ana@example.com',
   name: 'Ana',
   photoUrl: null,
+  plan: 'a',
 };
 
 const response = {
@@ -53,6 +54,7 @@ describe('SchedulesController', () => {
     );
     expect(schedules.generate).toHaveBeenCalledWith(
       'user-1',
+      'a',
       expect.objectContaining({ limit: 5, sort: null }),
     );
   });
@@ -63,7 +65,7 @@ describe('SchedulesController', () => {
     await expect(
       controller.generate(undefined as unknown as GenerateSchedulesDto, user),
     ).resolves.toBe(response);
-    expect(schedules.generate).toHaveBeenCalledWith('user-1', {
+    expect(schedules.generate).toHaveBeenCalledWith('user-1', 'a', {
       limit: undefined,
       sort: null,
       maxFreeMinutes: null,
@@ -81,6 +83,7 @@ describe('SchedulesController', () => {
 
     expect(schedules.generate).toHaveBeenCalledWith(
       'user-1',
+      'a',
       expect.objectContaining({ sort: 'LEAST_FREE' }),
     );
   });
@@ -99,7 +102,7 @@ describe('SchedulesController', () => {
       user,
     );
 
-    expect(schedules.generate).toHaveBeenCalledWith('user-1', {
+    expect(schedules.generate).toHaveBeenCalledWith('user-1', 'a', {
       limit: undefined,
       sort: null,
       maxFreeMinutes: 0,

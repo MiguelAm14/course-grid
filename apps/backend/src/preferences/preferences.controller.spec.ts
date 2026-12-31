@@ -15,6 +15,7 @@ const user: AuthUser = {
   email: 'ana@example.com',
   name: 'Ana',
   photoUrl: null,
+  plan: 'a',
 };
 
 describe('PreferencesController', () => {
@@ -54,7 +55,7 @@ describe('PreferencesController', () => {
     preferences.getPreferences.mockResolvedValue(response);
 
     await expect(controller.getPreferences(user)).resolves.toBe(response);
-    expect(preferences.getPreferences).toHaveBeenCalledWith('user-1');
+    expect(preferences.getPreferences).toHaveBeenCalledWith('user-1', 'a');
   });
 
   it('adds a subject to the cart', async () => {
@@ -63,7 +64,11 @@ describe('PreferencesController', () => {
     await expect(controller.addSelection(subjectId, user)).resolves.toEqual({
       subjectId,
     });
-    expect(preferences.addSelection).toHaveBeenCalledWith(subjectId, 'user-1');
+    expect(preferences.addSelection).toHaveBeenCalledWith(
+      subjectId,
+      'user-1',
+      'a',
+    );
   });
 
   it('removes a subject from the cart', async () => {
@@ -88,6 +93,7 @@ describe('PreferencesController', () => {
       subjectId,
       professorId,
       'user-1',
+      'a',
     );
   });
 

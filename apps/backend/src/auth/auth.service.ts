@@ -66,12 +66,15 @@ function isRecordNotFound(error: unknown): boolean {
 }
 
 /** Projects the persisted user into the public API contract. */
-export function toAuthUser(user: User): AuthUser {
+export function toAuthUser(
+  user: User & { plan?: { code: string } | null },
+): AuthUser {
   return {
     id: user.id,
     email: user.email,
     name: user.name,
     photoUrl: user.photoUrl,
+    plan: user.plan?.code ?? null,
   };
 }
 
@@ -186,6 +189,7 @@ export class AuthService {
 
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
+      include: { plan: { select: { code: true } } },
     });
 
     if (!user || user.tokenVersion !== payload.ver) {

@@ -108,7 +108,7 @@ describe('schedule generation performance (SC-001)', () => {
     const service = buildService({ desde: null, hasta: null });
 
     const { result, ms } = await timed(() =>
-      service.generate('user-1', { sort: 'LEAST_FREE' }),
+      service.generate('user-1', 'a', { sort: 'LEAST_FREE' }),
     );
 
     expect(result.total).toBeGreaterThan(0);
@@ -119,7 +119,7 @@ describe('schedule generation performance (SC-001)', () => {
     const service = buildService({ desde: '07:00', hasta: '20:00' });
 
     const { result, ms } = await timed(() =>
-      service.generate('user-1', {
+      service.generate('user-1', 'a', {
         sort: 'EARLIEST_EXIT',
         maxFreeMinutes: 600,
         blockedTimes: [
@@ -138,7 +138,7 @@ describe('schedule generation performance (SC-001)', () => {
     const service = buildService({ desde: '09:00', hasta: '18:00' });
 
     const { result, ms } = await timed(() =>
-      service.generate('user-1', {
+      service.generate('user-1', 'a', {
         maxFreeMinutes: 0,
         blockedTimes: [
           { startMin: 600, endMin: 660, weekdays: DAYS },
@@ -158,7 +158,10 @@ describe('schedule generation performance (SC-001)', () => {
     const service = buildService({ desde: null, hasta: null }, 1);
 
     const { result, ms } = await timed(() =>
-      service.generate('user-1', { sort: 'LEAST_FREE', maxFreeMinutes: 900 }),
+      service.generate('user-1', 'a', {
+        sort: 'LEAST_FREE',
+        maxFreeMinutes: 900,
+      }),
     );
 
     expect(result.total).toBeGreaterThan(10_000);
@@ -172,7 +175,7 @@ describe('schedule generation performance (SC-001)', () => {
     const service = buildService({ desde: null, hasta: null }, 1, 120);
 
     const { result, ms } = await timed(() =>
-      service.generate('user-1', {
+      service.generate('user-1', 'a', {
         sort: 'LEAST_FREE',
         overlapSubjectIds: ['subject-0', 'subject-1'],
         blockedTimes: [{ startMin: 1140, endMin: 1200, weekdays: DAYS }],

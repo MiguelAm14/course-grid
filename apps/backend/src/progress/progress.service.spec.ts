@@ -7,7 +7,7 @@ describe('ProgressService', () => {
   const prisma = {
     subject: {
       findMany: vi.fn(),
-      findUnique: vi.fn(),
+      findFirst: vi.fn(),
     },
     approvedSubject: {
       findMany: vi.fn(),
@@ -106,15 +106,15 @@ describe('ProgressService', () => {
 
   describe('setApproval', () => {
     beforeEach(() => {
-      prisma.subject.findUnique.mockResolvedValue({ id: 'subject-1' });
+      prisma.subject.findFirst.mockResolvedValue({ id: 'subject-1' });
     });
 
     it('marks a subject with an idempotent upsert', async () => {
       await expect(
-        service.setApproval('subject-1', 'user-1', true),
+        service.setApproval('subject-1', 'user-1', true, 'a'),
       ).resolves.toEqual({ subjectId: 'subject-1', approved: true });
       await expect(
-        service.setApproval('subject-1', 'user-1', true),
+        service.setApproval('subject-1', 'user-1', true, 'a'),
       ).resolves.toEqual({ subjectId: 'subject-1', approved: true });
 
       expect(prisma.approvedSubject.upsert).toHaveBeenCalledTimes(2);
@@ -129,10 +129,10 @@ describe('ProgressService', () => {
 
     it('unmarks a subject with an idempotent deleteMany', async () => {
       await expect(
-        service.setApproval('subject-1', 'user-1', false),
+        service.setApproval('subject-1', 'user-1', false, 'a'),
       ).resolves.toEqual({ subjectId: 'subject-1', approved: false });
       await expect(
-        service.setApproval('subject-1', 'user-1', false),
+        service.setApproval('subject-1', 'user-1', false, 'a'),
       ).resolves.toEqual({ subjectId: 'subject-1', approved: false });
 
       expect(prisma.approvedSubject.deleteMany).toHaveBeenCalledTimes(2);
@@ -143,10 +143,10 @@ describe('ProgressService', () => {
     });
 
     it('rejects an unknown subject without writing anything', async () => {
-      prisma.subject.findUnique.mockResolvedValue(null);
+      prisma.subject.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.setApproval('missing', 'user-1', true),
+        service.setApproval('missing', 'user-1', true, 'a'),
       ).rejects.toBeInstanceOf(NotFoundException);
 
       expect(prisma.approvedSubject.upsert).not.toHaveBeenCalled();
@@ -154,10 +154,10 @@ describe('ProgressService', () => {
     });
 
     it('checks the subject id before writing', async () => {
-      await service.setApproval('subject-1', 'user-1', false);
+      await service.setApproval('subject-1', 'user-1', false, 'a');
 
-      expect(prisma.subject.findUnique).toHaveBeenCalledWith({
-        where: { id: 'subject-1' },
+      expect(prisma.subject.findFirst).toHaveBeenCalledWith({
+        where: { id: 'subject-1', plan: { code: 'a' } },
         select: { id: true },
       });
     });

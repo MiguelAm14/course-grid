@@ -84,6 +84,7 @@ The database covers the six MVP user stories:
 | --- | --- |
 | US-01 Scraper/cache | `AcademicPlan`, `Subject`, `Professor`, `CourseOffering`, `ClassSession`, `ScrapeRun` |
 | US-02 Google auth | `User` |
+| CA-01 Choose a career | `User.planId`, `AcademicPlan.name` |
 | US-03 Approved subjects | `ApprovedSubject` |
 | US-04 Course cart and filters | `SubjectSelection`, `ProfessorExclusion`, `User.earliestStartMin`, `User.latestEndMin` |
 | US-05 Schedule engine | Reads active `CourseOffering` rows and their `ClassSession` rows |
@@ -151,6 +152,15 @@ it are handled.
   photo and the global hour range (`earliestStartMin` «entro después de» and
   `latestEndMin` «salgo antes de», minutes since midnight, both nullable). `tokenVersion`
   (default `0`) is incremented on logout to revoke previously issued JWTs.
+  `planId` (nullable foreign key to `AcademicPlan`, `onDelete: SetNull`,
+  indexed) is the student's career: null until they pick one. The student's
+  data is **not** copied per career: approvals, selections, exclusions and saved
+  schedules already point to subjects or offerings of exactly one career, so the
+  API filters them through that relation (`subject.plan.code`) and changing the
+  career only updates `planId`. The hour range belongs to the account.
+  The migration `user_plan` also backfills existing accounts (spec 010,
+  FR-019): plan `1` when the account has data of plan `1`, otherwise the single
+  career its data belongs to, otherwise `NULL`.
 - **`ApprovedSubject`** — composite primary key `(userId, subjectId)`; visual
   progress tracking, no prerequisite validation. Marking is an idempotent upsert
   by the composite key, unmarking is an idempotent `deleteMany`, and every query

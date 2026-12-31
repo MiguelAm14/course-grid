@@ -71,15 +71,19 @@ export class SchedulesService {
     private readonly preferences: PreferencesService,
   ) {}
 
-  /** Generates every valid combination for the authenticated user. */
+  /**
+   * Generates every valid combination for the authenticated user, from the
+   * subjects selected under their career.
+   */
   async generate(
     userId: string,
+    planCode: string,
     settings: Partial<ScheduleSettings> = {},
   ): Promise<ScheduleGenerationResponse> {
     const max = settings.limit ?? DEFAULT_LIMIT;
     const sort = settings.sort ?? null;
     const dropped = new Set(settings.droppedSubjectIds ?? []);
-    const preferences = await this.preferences.getPreferences(userId);
+    const preferences = await this.preferences.getPreferences(userId, planCode);
 
     if (preferences.selectedSubjects.length === 0) {
       throw new BadRequestException('Selecciona al menos una materia.');

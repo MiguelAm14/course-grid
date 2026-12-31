@@ -17,15 +17,21 @@ import { PrismaService } from '../prisma/prisma.service.js';
 export class PreferencesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Returns the cart, professor exclusions and hour range of the user. */
-  async getPreferences(userId: string): Promise<PreferencesResponse> {
+  /**
+   * Returns the cart and professor exclusions of the user under one career,
+   * plus the hour range, which belongs to the account (spec 010, FR-018).
+   */
+  async getPreferences(
+    userId: string,
+    planCode: string,
+  ): Promise<PreferencesResponse> {
     const [user, selections, exclusions] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
         select: { earliestStartMin: true, latestEndMin: true },
       }),
       this.prisma.subjectSelection.findMany({
-        where: { userId },
+        where: { userId, subject: { plan: { code: planCode } } },
         select: {
           subject: {
             select: { id: true, code: true, name: true, credits: true },
@@ -33,7 +39,7 @@ export class PreferencesService {
         },
       }),
       this.prisma.professorExclusion.findMany({
-        where: { userId },
+        where: { userId, subject: { plan: { code: planCode } } },
         select: {
           subjectId: true,
           subject: { select: { code: true } },
@@ -94,9 +100,10 @@ export class PreferencesService {
   async addSelection(
     subjectId: string,
     userId: string,
+    planCode: string,
   ): Promise<SelectionResponse> {
-    const subject = await this.prisma.subject.findUnique({
-      where: { id: subjectId },
+    const subject = await this.prisma.subject.findFirst({
+      where: { id: subjectId, plan: { code: planCode } },
       select: { id: true },
     });
 
@@ -125,10 +132,11 @@ export class PreferencesService {
     subjectId: string,
     professorId: string,
     userId: string,
+    planCode: string,
   ): Promise<ExclusionResponse> {
     const [subject, professor] = await Promise.all([
-      this.prisma.subject.findUnique({
-        where: { id: subjectId },
+      this.prisma.subject.findFirst({
+        where: { id: subjectId, plan: { code: planCode } },
         select: { id: true },
       }),
       this.prisma.professor.findUnique({

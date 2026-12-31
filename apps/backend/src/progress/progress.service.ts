@@ -48,14 +48,18 @@ export class ProgressService {
     return { plan: code, subjects: progressSubjects };
   }
 
-  /** Marks or unmarks a subject; both directions are idempotent. */
+  /**
+   * Marks or unmarks a subject of the student's career; both directions are
+   * idempotent. A subject of another career does not exist for this account.
+   */
   async setApproval(
     subjectId: string,
     userId: string,
     approved: boolean,
+    planCode: string,
   ): Promise<ApprovalResponse> {
-    const subject = await this.prisma.subject.findUnique({
-      where: { id: subjectId },
+    const subject = await this.prisma.subject.findFirst({
+      where: { id: subjectId, plan: { code: planCode } },
       select: { id: true },
     });
 

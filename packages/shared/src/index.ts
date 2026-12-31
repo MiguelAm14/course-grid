@@ -17,6 +17,11 @@ export type {
 } from './catalog.js';
 
 export type {
+  AccountPlanRequest,
+  AccountPlanResponse,
+} from './account.js';
+
+export type {
   AuthRedirectError,
   AuthSessionResponse,
   AuthUser,

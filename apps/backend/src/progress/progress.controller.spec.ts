@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import type { AuthUser } from '@course-grid/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,6 +18,7 @@ const user: AuthUser = {
   email: 'ana@example.com',
   name: 'Ana',
   photoUrl: null,
+  plan: 'a',
 };
 
 describe('ProgressController', () => {
@@ -39,25 +44,20 @@ describe('ProgressController', () => {
   });
 
   describe('listSubjects', () => {
-    it('rejects a missing or blank plan', async () => {
-      await expect(
-        controller.listSubjects(undefined, user),
-      ).rejects.toBeInstanceOf(BadRequestException);
-      await expect(controller.listSubjects('   ', user)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-
-      expect(progress.listSubjects).not.toHaveBeenCalled();
-    });
-
-    it('passes the trimmed plan and the authenticated user id', async () => {
+    it('lists the subjects of the career of the account', async () => {
       const response = { plan: 'a', subjects: [] };
       progress.listSubjects.mockResolvedValue(response);
 
-      await expect(controller.listSubjects(' a ', user)).resolves.toBe(
-        response,
-      );
+      await expect(controller.listSubjects(user)).resolves.toBe(response);
       expect(progress.listSubjects).toHaveBeenCalledWith('a', 'user-1');
+    });
+
+    it('asks for a career first when the account has none', async () => {
+      await expect(
+        controller.listSubjects({ ...user, plan: null }),
+      ).rejects.toBeInstanceOf(ConflictException);
+
+      expect(progress.listSubjects).not.toHaveBeenCalled();
     });
   });
 
@@ -99,6 +99,7 @@ describe('ProgressController', () => {
           subjectId,
           'user-1',
           approved,
+          'a',
         );
       },
     );

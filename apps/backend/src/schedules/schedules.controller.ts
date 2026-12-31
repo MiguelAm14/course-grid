@@ -9,6 +9,7 @@ import {
 import type { AuthUser, ScheduleGenerationResponse } from '@course-grid/shared';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { requirePlan } from '../common/student-plan.js';
 import { GenerateSchedulesDto } from './dto/generate-schedules.dto.js';
 import { parseScheduleSettings } from './schedule-settings.js';
 import { SchedulesService } from './schedules.service.js';
@@ -26,6 +27,10 @@ export class SchedulesController {
     @Body() dto: GenerateSchedulesDto,
     @CurrentUser() user: AuthUser,
   ): Promise<ScheduleGenerationResponse> {
-    return this.schedules.generate(user.id, parseScheduleSettings(dto));
+    return this.schedules.generate(
+      user.id,
+      requirePlan(user),
+      parseScheduleSettings(dto),
+    );
   }
 }

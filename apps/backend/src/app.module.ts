@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { AccountModule } from './account/account.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -20,6 +21,7 @@ import { ScraperModule } from './scraper/scraper.module.js';
     PrismaModule,
     HealthModule,
     AuthModule,
+    AccountModule,
     ScraperModule,
     CatalogModule,
     ProgressModule,

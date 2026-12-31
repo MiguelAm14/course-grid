@@ -237,6 +237,7 @@ describeDb('Schedules API (e2e)', () => {
 
     user = await createTestUser(prisma, {
       email: `schedules-${suffix}@example.com`,
+      planId: plan.id,
     });
     emails.push(user.email);
   }, 45_000);

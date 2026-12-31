@@ -179,9 +179,11 @@ describeDb('Saved schedules API (e2e)', () => {
 
     userA = await createTestUser(prisma, {
       email: `saved-a-${suffix}@example.com`,
+      planId: plan.id,
     });
     userB = await createTestUser(prisma, {
       email: `saved-b-${suffix}@example.com`,
+      planId: plan.id,
     });
     emails.push(userA.email, userB.email);
   }, 45_000);
