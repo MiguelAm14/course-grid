@@ -1,57 +1,57 @@
 # Web Scraper Implementation
 
-This document describes the ASP.NET Web Forms scraper used by the backend to
-extract the academic schedule offering from the ITLALAGUNA source.
+This document describes the scraper the backend uses to extract the academic
+schedule offering from the ITLALAGUNA portal.
 
 ## Overview
 
-The target site (`https://apps2.itlalaguna.edu.mx/horarios/login.aspx`) is an
-ASP.NET Web Forms page. Submitting its search form requires the hidden security
-fields (`__VIEWSTATE`, `__VIEWSTATEGENERATOR`, `__EVENTVALIDATION`) that are
-rendered on the initial GET. The scraper therefore follows a strict two-step
-flow: load the form, then submit it.
+The target site is a public page that renders the groups of one study plan per
+request: `https://apps3.itlalaguna.edu.mx/horarios/?plan=<code>` (for example
+`?plan=1` for Ingeniería en Sistemas Computacionales). It needs no form tokens,
+cookies or session, so a scrape is a single GET followed by HTML parsing.
 
-The implementation lives in `apps/backend/src/scraper/` and follows a
-separation-of-responsibilities design: HTTP transport, HTML parsing, and
-orchestration are isolated from each other.
+The portal offers no JSON endpoint and sends no CORS headers, so the browser
+cannot read it directly. The backend downloads it, normalizes it and stores a
+snapshot in PostgreSQL; the app keeps working while the portal is down, and
+saved schedules keep the groups the portal later removes (soft delete).
+
+Until December 2026 the portal was an ASP.NET Web Forms page at
+`apps2.itlalaguna.edu.mx/horarios/login.aspx` that needed a GET, the
+`__VIEWSTATE` tokens and a POST. That host no longer exists. The plan codes and
+the results grid markup stayed the same.
+
+The implementation lives in `apps/backend/src/scraper/` and keeps HTTP
+transport, HTML parsing and orchestration apart.
 
 ## Request flow
 
-1. **Initial GET** — `AspNetFormClient.get()` requests the target URL with a
-   real browser `User-Agent`. Any `Set-Cookie` headers are stored in an
-   in-memory cookie jar.
-2. **Extract tokens** — `HorariosHtmlParser.extractHiddenTokens()` loads the
-   HTML with Cheerio and reads:
-   - `#__VIEWSTATE`
-   - `#__VIEWSTATEGENERATOR`
-   - `#__EVENTVALIDATION`
-3. **Form POST** — `AspNetFormClient.postForm()` sends a
-   `Content-Type: application/x-www-form-urlencoded` request to the same URL
-   with the three tokens plus the search parameters (for example
-   `ddlPlan=a` and `btnConsultar=Consultar`). The same cookie jar is reused so
-   the ASP.NET session is preserved.
-4. **Parse results** — `HorariosHtmlParser.parseHorariosTable()` iterates over
-   `#gvHorarios tbody tr`, groups rows by `clave + sección`, and builds one
-   `CourseOffering` per group. Each weekday column with an assigned classroom
-   becomes a `CourseSession`; a `.hh-exc` cell overrides the base time for that
-   day.
+1. **Build the URL** — `planUrl()` in `horarios-scraper.service.ts` sets the
+   `plan` query parameter on `HORARIOS_URL`.
+2. **GET** — `PortalClient.getHtml()` requests it with a real browser
+   `User-Agent` and retries transient failures (timeouts, `5xx`, `429`).
+3. **Parse** — `HorariosHtmlParser.parseHorariosTable()` iterates over
+   `#tablaHorarios tbody tr`, groups rows by `clave + sección`, and builds one
+   `CourseOffering` per group. Each weekday cell with an assigned classroom
+   becomes a `CourseSession`; a `.hh-exc` in the cell overrides the base time
+   for that day.
 
 ## Components
 
 | File | Responsibility |
 | --- | --- |
-| `aspnet-form.client.ts` | Axios wrapper with browser headers, a manual cookie jar, `x-www-form-urlencoded` serialization and retries for transient failures. Stateless: the cookie jar is passed by the caller. |
-| `horarios-html.parser.ts` | Pure Cheerio transformations. Extracts the hidden tokens and maps the results table. No I/O. |
+| `portal.client.ts` | Axios wrapper: browser headers, timeout and retries with exponential backoff. GET only. |
+| `horarios-html.parser.ts` | Pure Cheerio transformation of the results table. No I/O. |
+| `horarios-scraper.service.ts` | `fetchOfferings(planCode)`: builds the plan URL, downloads the page and parses it. |
 | `catalog-mapper.ts` | Pure normalization: `HH:MM` to minutes, Spanish weekdays to `Weekday`, duplicate detection and session validation. |
-| `horarios-scraper.service.ts` | Orchestrates the two-step flow and builds the POST payload. Security tokens are injected last so callers can never override them. |
 | `catalog-persistence.service.ts` | Transactional upsert of the catalog snapshot, session replacement and soft delete of missing offerings. |
 | `scrape-run.service.ts` | `ScrapeRun` lifecycle, cache metadata and the status payload. |
 | `scraper-refresh.service.ts` | Orchestrates cache check → scrape → normalize → persist and the per-plan lock. |
 | `scrape-scheduler.service.ts` | Hourly refresh of stale plans (24 h TTL). |
-| `guards/scraper-admin.guard.ts` | Temporary bearer-token guard for the admin endpoints (replaced by JWT in US-02.9). |
+| `guards/scraper-admin.guard.ts` | Allows only sessions whose email is in `SCRAPER_ADMIN_EMAILS`. |
+| `guards/scraper-access.guard.ts` | Refresh endpoint: a valid `X-Refresh-Key` or an admin session. |
 | `scraper.controller.ts` | Exposes `POST /api/scraper/refresh` and `GET /api/scraper/status`. |
 | `dto/refresh-catalog.dto.ts`, `dto/scraper-status-query.dto.ts` | Request bodies/query parameters for the admin endpoints. |
-| `scraper.module.ts` | Wires the providers, guard and controller into NestJS. |
+| `scraper.module.ts` | Wires the providers, guards and controller into NestJS. |
 
 ## Data model
 
@@ -80,9 +80,10 @@ interface CourseOffering {
 ```
 
 Fields are extracted by CSS class (`.c-clave`, `.c-grupo`, `.c-materia`,
-`.c-cat`). The base time comes from `.c-horario .hh`, and the classroom and
-possible time exception for each weekday come from the columns
-`td:nth-child(5)` through `td:nth-child(9)`. `ultimaActualizacion` is the
+`.c-cat`). The base time comes from `.c-horario .hh`, and the classroom
+(`.aula`) and possible time exception (`.hh-exc`) for each weekday come from
+the five `td.c-dia` cells, Monday to Friday in column order. The other columns
+(`% Req.`, prerequisites, corequisites) are ignored. `ultimaActualizacion` is the
 scrape timestamp. **`creditos` is always `null`**: the source grid does not
 expose credits; the field is reserved for the persistence layer. Until another
 source provides them, the frontend shows no credits anywhere (product-owner
@@ -138,6 +139,8 @@ returns a `ScrapeRunSummary`:
 - With a valid `X-Refresh-Key`, no session is needed. The run is recorded as
   `SCHEDULED`, or `MANUAL` when `force: true`. A missing or wrong key falls
   through to the session check.
+- `ddlPlan` keeps its original name: it is the plan code sent to the portal as
+  `?plan=`.
 - Errors: `400` missing `ddlPlan`, `401` missing/invalid session, `403`
   authenticated non-admin, `409` refresh already in progress for that plan,
   `502` portal/unexpected-empty/parse failure, `500` persistence or internal
@@ -159,10 +162,10 @@ offerings with sessions formatted as `HH:MM`. The full contract lives in
 
 Values in `constants.ts`:
 
-- `HORARIOS_URL` — target page.
-- `BROWSER_USER_AGENT` — browser User-Agent sent on every request.
-- `DEFAULT_BUTTON_VALUE` — fixed `btnConsultar` value sent on every POST.
-- `HORARIOS_TABLE_SELECTOR` — results grid selector.
+- `HORARIOS_URL` — target page; the plan goes in the `plan` query parameter.
+- `BROWSER_USER_AGENT`, `BROWSER_ACCEPT` — browser headers sent on every
+  request.
+- `HORARIOS_ROW_SELECTOR` — rows of the results grid.
 - `REQUEST_TIMEOUT_MS` — per-request timeout.
 
 Environment variables (see `apps/backend/.env.example`):

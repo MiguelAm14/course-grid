@@ -1,20 +1,20 @@
-import type { CourseSession } from './scraper.js';
+import type { CourseSession } from "./scraper.js";
 
 /** Status of a scrape run. */
-export type ScrapeStatus = 'RUNNING' | 'SUCCESS' | 'FAILED';
+export type ScrapeStatus = "RUNNING" | "SUCCESS" | "FAILED";
 
 /** What triggered a scrape run. */
-export type ScrapeTrigger = 'MANUAL' | 'SCHEDULED';
+export type ScrapeTrigger = "MANUAL" | "SCHEDULED";
 
 /** Stable error codes for scraping and cache operations. */
 export type ScrapeErrorCode =
-  | 'PORTAL_UNAVAILABLE'
-  | 'EMPTY_RESULT'
-  | 'PARSE_FAILED'
-  | 'PERSISTENCE_FAILED'
-  | 'ALREADY_RUNNING'
-  | 'STALE_RUN_RECOVERED'
-  | 'INTERNAL_ERROR';
+  | "PORTAL_UNAVAILABLE"
+  | "EMPTY_RESULT"
+  | "PARSE_FAILED"
+  | "PERSISTENCE_FAILED"
+  | "ALREADY_RUNNING"
+  | "STALE_RUN_RECOVERED"
+  | "INTERNAL_ERROR";
 
 /** Counts produced by a scrape run. */
 export interface ScrapeRunCounts {

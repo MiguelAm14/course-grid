@@ -14,4 +14,4 @@ export interface AuthSessionResponse {
 }
 
 /** Values of the `?auth=` query parameter when the Google flow fails. */
-export type AuthRedirectError = 'oauth_failed';
+export type AuthRedirectError = "oauth_failed";

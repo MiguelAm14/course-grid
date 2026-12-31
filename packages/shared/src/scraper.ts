@@ -1,10 +1,5 @@
 /** Weekdays present in the source timetable grid. */
-export type DiaSemana =
-  | 'Lunes'
-  | 'Martes'
-  | 'Miércoles'
-  | 'Jueves'
-  | 'Viernes';
+export type DiaSemana = "Lunes" | "Martes" | "Miércoles" | "Jueves" | "Viernes";
 
 /** A single scheduled session of a course offering. */
 export interface CourseSession {
@@ -24,11 +19,4 @@ export interface CourseOffering {
   /** Not exposed by the source grid; reserved for the persistence layer. */
   creditos: number | null;
   ultimaActualizacion: string;
-}
-
-/** Hidden fields emitted by ASP.NET Web Forms that must be echoed on submit. */
-export interface AspNetHiddenTokens {
-  __VIEWSTATE: string;
-  __VIEWSTATEGENERATOR: string;
-  __EVENTVALIDATION: string;
 }

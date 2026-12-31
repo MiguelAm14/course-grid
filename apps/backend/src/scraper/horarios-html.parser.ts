@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { load } from 'cheerio';
 import type {
-  AspNetHiddenTokens,
   CourseOffering,
   CourseSession,
   DiaSemana,
 } from '@course-grid/shared';
-import { HORARIOS_TABLE_SELECTOR } from './constants.js';
+import { HORARIOS_ROW_SELECTOR } from './constants.js';
 
+/** Weekday of each `td.c-dia` cell, in column order. */
 const DIAS: readonly DiaSemana[] = [
   'Lunes',
   'Martes',
@@ -16,26 +16,13 @@ const DIAS: readonly DiaSemana[] = [
   'Viernes',
 ];
 
-/** First weekday column in the results grid (clave, grupo, materia, horario). */
-const PRIMER_DIA = 5;
+const TIME_RANGE = /^(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})$/;
 
-/** Pure HTML-to-model transformations. Holds no state and performs no I/O. */
+/** Pure HTML-to-model transformation. Holds no state and performs no I/O. */
 @Injectable()
 export class HorariosHtmlParser {
-  /** Reads the three ASP.NET security fields needed to submit the form. */
-  extractHiddenTokens(html: string): AspNetHiddenTokens {
-    const $ = load(html);
-    const valueOf = (id: string): string => $(id).attr('value') ?? '';
-
-    return {
-      __VIEWSTATE: valueOf('#__VIEWSTATE'),
-      __VIEWSTATEGENERATOR: valueOf('#__VIEWSTATEGENERATOR'),
-      __EVENTVALIDATION: valueOf('#__EVENTVALIDATION'),
-    };
-  }
-
   /**
-   * Maps every result row of `#gvHorarios` to a `CourseOffering`. Rows sharing
+   * Maps every row of `#tablaHorarios` to a `CourseOffering`. Rows sharing
    * the same clave + sección are merged into a single offering.
    */
   parseHorariosTable(
@@ -45,7 +32,7 @@ export class HorariosHtmlParser {
     const $ = load(html);
     const offerings = new Map<string, CourseOffering>();
 
-    $(HORARIOS_TABLE_SELECTOR).each((_, element) => {
+    $(HORARIOS_ROW_SELECTOR).each((_, element) => {
       const $row = $(element);
       const textOf = (selector: string): string =>
         $row.find(selector).first().text().trim();
@@ -59,21 +46,21 @@ export class HorariosHtmlParser {
       const tiempoBase = textOf('.c-horario .hh') || textOf('.c-horario');
       const horarios: CourseSession[] = [];
 
-      DIAS.forEach((dia, index) => {
-        const $cell = $row
-          .children(`td:nth-child(${PRIMER_DIA + index})`)
-          .first();
+      $row.children('td.c-dia').each((index, cell) => {
+        const $cell = $(cell);
+        const dia = DIAS[index];
         const salon = $cell.find('.aula').first().text().trim();
-        if (!salon) {
+        if (!dia || !salon) {
           return;
         }
 
         // A `.hh-exc` cell overrides the base time for that specific weekday.
         const excepcion = $cell.find('.hh-exc').first().text().trim();
-        const { horaInicio, horaFin } = this.splitTimeRange(
-          excepcion || tiempoBase,
-        );
-        horarios.push({ dia, horaInicio, horaFin, salon });
+        horarios.push({
+          dia,
+          ...this.splitTimeRange(excepcion || tiempoBase),
+          salon,
+        });
       });
 
       const key = `${clave}::${seccion}`;
@@ -109,9 +96,7 @@ export class HorariosHtmlParser {
     horaInicio: string;
     horaFin: string;
   } {
-    const match = /^(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})$/.exec(
-      value.trim(),
-    );
+    const match = TIME_RANGE.exec(value.trim());
     return match
       ? { horaInicio: match[1], horaFin: match[2] }
       : { horaInicio: '', horaFin: '' };

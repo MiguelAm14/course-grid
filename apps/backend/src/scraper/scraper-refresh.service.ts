@@ -114,7 +114,7 @@ export class ScraperRefreshService {
     let finishedRun: ScrapeRun | null = null;
 
     try {
-      const rawOfferings = await this.scraper.consultar({ ddlPlan: plan.code });
+      const rawOfferings = await this.scraper.fetchOfferings(plan.code);
       const normalized = normalizeOfferings(rawOfferings);
 
       this.logger.log(

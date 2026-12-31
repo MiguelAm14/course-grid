@@ -8,7 +8,7 @@ import type { App } from 'supertest/types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaModule } from '../src/prisma/prisma.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { AspNetFormClient } from '../src/scraper/aspnet-form.client.js';
+import { PortalClient } from '../src/scraper/portal.client.js';
 import { ScraperModule } from '../src/scraper/scraper.module.js';
 import {
   buildPortalResultsHtml,
@@ -136,7 +136,7 @@ describeDb('Scraper refresh API (e2e)', () => {
         ScraperModule,
       ],
     })
-      .overrideProvider(AspNetFormClient)
+      .overrideProvider(PortalClient)
       .useValue(portal)
       .compile();
 
@@ -286,13 +286,13 @@ describeDb('Scraper refresh API (e2e)', () => {
       postStarted = resolve;
     });
 
-    portal.postForm.mockImplementationOnce(async () => {
+    portal.getHtml.mockImplementationOnce(async () => {
       postStarted();
       await gate;
-      return { html: concurrentHtml, cookies: new Map() };
+      return concurrentHtml;
     });
 
-    const callsBefore = portal.postForm.mock.calls.length;
+    const callsBefore = portal.getHtml.mock.calls.length;
 
     const first = request(app.getHttpServer())
       .post('/api/scraper/refresh')
@@ -312,7 +312,7 @@ describeDb('Scraper refresh API (e2e)', () => {
     const firstResponse = await first;
     expect(firstResponse.status).toBe(200);
 
-    expect(portal.postForm.mock.calls.length).toBe(callsBefore + 1);
+    expect(portal.getHtml.mock.calls.length).toBe(callsBefore + 1);
 
     const plan = await prisma.academicPlan.findUniqueOrThrow({
       where: { code: concurrentPlanCode },
@@ -324,13 +324,11 @@ describeDb('Scraper refresh API (e2e)', () => {
   }, 20_000);
 
   describe('with the refresh key', () => {
-    const keyHtml = () => ({
-      html: resultsFor(keyClave, keyProfessorName, 'Materia Llave'),
-      cookies: new Map<string, string>(),
-    });
+    const keyHtml = () =>
+      resultsFor(keyClave, keyProfessorName, 'Materia Llave');
 
     it('refreshes without a session and records a scheduled run', async () => {
-      portal.postForm.mockImplementationOnce(async () => keyHtml());
+      portal.getHtml.mockImplementationOnce(async () => keyHtml());
 
       const response = await request(app.getHttpServer())
         .post('/api/scraper/refresh')
@@ -347,7 +345,7 @@ describeDb('Scraper refresh API (e2e)', () => {
     });
 
     it('records a forced refresh as manual', async () => {
-      portal.postForm.mockImplementationOnce(async () => keyHtml());
+      portal.getHtml.mockImplementationOnce(async () => keyHtml());
 
       const response = await request(app.getHttpServer())
         .post('/api/scraper/refresh')
