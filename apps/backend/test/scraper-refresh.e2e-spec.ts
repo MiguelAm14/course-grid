@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaModule } from '../src/prisma/prisma.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { PortalClient } from '../src/scraper/portal.client.js';
+import { ScrapeError } from '../src/scraper/scrape-error.js';
 import { ScraperModule } from '../src/scraper/scraper.module.js';
 import {
   buildPortalResultsHtml,
@@ -28,6 +29,8 @@ const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const planCode = `e2e-refresh-${suffix}`;
 const concurrentPlanCode = `e2e-refresh-concurrent-${suffix}`;
 const keyPlanCode = `e2e-refresh-key-${suffix}`;
+const listedPlanCode = `e2e-listed-${suffix}`;
+const blockedPlanCode = `e2e-blocked-${suffix}`;
 const keyClave = `REF-K-${suffix}`;
 const keyProfessorName = `Profesor Refresh K ${suffix}`;
 const refreshKey = `e2e-refresh-key-${'k'.repeat(32)}`;
@@ -110,6 +113,8 @@ describeDb('Scraper refresh API (e2e)', () => {
     await cleanupPlan(planCode, professorName);
     await cleanupPlan(concurrentPlanCode, concurrentProfessorName);
     await cleanupPlan(keyPlanCode, keyProfessorName);
+    await cleanupPlan(listedPlanCode, '');
+    await cleanupPlan(blockedPlanCode, '');
   }
 
   beforeAll(async () => {
@@ -373,6 +378,73 @@ describeDb('Scraper refresh API (e2e)', () => {
         .query({ plan: keyPlanCode })
         .set('X-Refresh-Key', refreshKey)
         .expect(401);
+    });
+  });
+
+  describe('careers and blocks (spec 010)', () => {
+    it('saves the careers listed by the page and renames them later', async () => {
+      const page = (name: string) =>
+        resultsFor(keyClave, keyProfessorName, 'Materia Llave') +
+        `<select id="plan"><option value="${listedPlanCode}">${name}</option></select>`;
+
+      portal.getHtml.mockImplementationOnce(async () => page('CARRERA UNO'));
+      await request(app.getHttpServer())
+        .post('/api/scraper/refresh')
+        .set('X-Refresh-Key', refreshKey)
+        .send({ ddlPlan: keyPlanCode, force: true })
+        .expect(200);
+
+      expect(
+        await prisma.academicPlan.findUniqueOrThrow({
+          where: { code: listedPlanCode },
+        }),
+      ).toMatchObject({ name: 'CARRERA UNO' });
+      expect(
+        await prisma.courseOffering.count({
+          where: { subject: { plan: { code: listedPlanCode } } },
+        }),
+      ).toBe(0);
+
+      portal.getHtml.mockImplementationOnce(async () => page('CARRERA DOS'));
+      await request(app.getHttpServer())
+        .post('/api/scraper/refresh')
+        .set('X-Refresh-Key', refreshKey)
+        .send({ ddlPlan: keyPlanCode, force: true })
+        .expect(200);
+
+      expect(
+        await prisma.academicPlan.count({ where: { code: listedPlanCode } }),
+      ).toBe(1);
+      expect(
+        (
+          await prisma.academicPlan.findUniqueOrThrow({
+            where: { code: listedPlanCode },
+          })
+        ).name,
+      ).toBe('CARRERA DOS');
+    });
+
+    it('answers 503 and records PORTAL_BLOCKED when the portal blocks', async () => {
+      portal.getHtml.mockRejectedValueOnce(
+        new ScrapeError('PORTAL_BLOCKED', 'HTTP 403'),
+      );
+
+      await request(app.getHttpServer())
+        .post('/api/scraper/refresh')
+        .set('X-Refresh-Key', refreshKey)
+        .send({ ddlPlan: blockedPlanCode })
+        .expect(503);
+
+      const status = await request(app.getHttpServer())
+        .get('/api/scraper/status')
+        .query({ plan: blockedPlanCode })
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      expect(status.body.lastRun).toMatchObject({
+        status: 'FAILED',
+        errorCode: 'PORTAL_BLOCKED',
+      });
     });
   });
 });

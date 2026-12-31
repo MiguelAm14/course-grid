@@ -1,14 +1,16 @@
 # Refreshes the portal offering in production (DE-01, specs/009-despliegue-nube).
 #
 # The free Render instance sleeps and runs no in-process cron, so this workflow
-# wakes it and asks for a refresh with the refresh key. The server's cache window
-# (70 h in production) decides whether the portal is contacted, so a daily check
-# refreshes every 3 days.
+# wakes it and asks for a refresh with the refresh key, one career at a time. The
+# career list comes from the API and is read again after every request, so the
+# careers the portal adds are refreshed in the same run. The server spaces the
+# portal requests (30 ± 10 s) and its cache window (70 h in production) decides
+# whether the portal is contacted, so a daily check refreshes every 3 days. A
+# 503 means the portal blocked the requests: the run stops there (spec 010).
 #
 # Configuration (Settings > Secrets and variables > Actions):
 #   secret   SCRAPER_REFRESH_KEY       same value as the Render variable
 #   variable APP_URL                   public URL of the static site
-#   variable SCRAPER_PLANS             plans to refresh, comma-separated (1)
 #   variable SCRAPER_SCHEDULE_ENABLED  'true' turns the daily run on; it stays
 #                                      off until the portal gate passes
 name: Refresh catalog
@@ -23,10 +25,6 @@ on:
         description: Refresh even if the cache is still valid
         type: boolean
         default: false
-      plans:
-        description: Plans to refresh, comma-separated (empty = SCRAPER_PLANS)
-        type: string
-        required: false
 
 permissions:
   contents: read
@@ -39,12 +37,11 @@ jobs:
   refresh:
     name: Refresh
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     if: github.event_name == 'workflow_dispatch' || vars.SCRAPER_SCHEDULE_ENABLED == 'true'
     env:
       APP_URL: ${{ vars.APP_URL }}
       REFRESH_KEY: ${{ secrets.SCRAPER_REFRESH_KEY }}
-      PLANS: ${{ inputs.plans || vars.SCRAPER_PLANS || '1' }}
       FORCE: ${{ inputs.force == true }}
     steps:
       - name: Check configuration
@@ -63,7 +60,7 @@ jobs:
           curl --fail --silent --show-error --retry 3 --retry-all-errors \
             --max-time 120 "${APP_URL%/}/api/health"
 
-      - name: Refresh each plan
+      - name: Refresh every career
         if: steps.config.outputs.ready == 'true'
         run: |
           echo "### Actualización de la oferta" >> "$GITHUB_STEP_SUMMARY"
@@ -71,10 +68,35 @@ jobs:
           header="$RUNNER_TEMP/refresh-key-header"
           printf 'X-Refresh-Key: %s\n' "$REFRESH_KEY" > "$header"
           failed=0
-          IFS=',' read -ra plans <<< "$PLANS"
-          for raw in "${plans[@]}"; do
-            plan=$(echo "$raw" | xargs)
-            [ -z "$plan" ] && continue
+          blocked=0
+          attempted=" "
+
+          note() {
+            echo "$1"
+            echo "- $1" >> "$GITHUB_STEP_SUMMARY"
+          }
+
+          while true; do
+            # The list is read again each time: a page read can teach new careers.
+            if ! curl --fail --silent --show-error --max-time 60 -o plans.json \
+              "${APP_URL%/}/api/catalog/plans"; then
+              note "No se pudo leer la lista de carreras."
+              failed=1
+              break
+            fi
+
+            plan=""
+            while IFS= read -r candidate; do
+              case "$attempted" in
+                *" $candidate "*) ;;
+                *) plan="$candidate"; break ;;
+              esac
+            done < <(jq -r '.[].code' plans.json)
+
+            [ -z "$plan" ] && break
+            attempted="$attempted$plan "
+            name=$(jq -r --arg code "$plan" '.[] | select(.code == $code) | .name // "sin nombre"' plans.json)
+
             rm -f response.json
             body=$(jq -cn --arg plan "$plan" --argjson force "$FORCE" '{ddlPlan: $plan, force: $force}')
             code=$(curl --silent --show-error --max-time 300 -o response.json -w '%{http_code}' \
@@ -82,19 +104,33 @@ jobs:
               -H 'Content-Type: application/json' \
               -H @"$header" \
               -d "$body") || code=000
+
             if [ "$code" -ge 200 ] && [ "$code" -lt 300 ]; then
               if [ "$(jq -r '.cached' response.json)" = "true" ]; then
-                line="$plan: vigente, no hacía falta"
+                note "$plan $name: vigente, no hacía falta"
               else
-                line="$plan: actualizado ($(jq -r '.status' response.json), $(jq -r '.counts.offeringsFound' response.json) grupos)"
+                note "$plan $name: actualizada ($(jq -r '.counts.offeringsFound' response.json) grupos)"
               fi
+            elif [ "$code" = "503" ]; then
+              note "$plan $name: portal bloqueado (HTTP 503)"
+              failed=1
+              blocked=1
+              break
             else
               failed=1
               message=$(jq -r '.message // empty' response.json 2>/dev/null || true)
-              line="$plan: falló (HTTP $code) $message"
+              note "$plan $name: falló (HTTP $code) $message"
             fi
-            echo "$line"
-            echo "- $line" >> "$GITHUB_STEP_SUMMARY"
           done
+
+          if [ "$blocked" = "1" ]; then
+            while IFS= read -r left; do
+              case "$attempted" in
+                *" $left "*) ;;
+                *) note "$left: no intentada por el bloqueo" ;;
+              esac
+            done < <(jq -r '.[].code' plans.json)
+          fi
+
           rm -f "$header"
           exit $failed

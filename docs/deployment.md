@@ -98,7 +98,6 @@ Routes, in this order: `/api/*` rewrites to
 | --- | --- | --- |
 | `SCRAPER_REFRESH_KEY` | secret | Same value as the Render variable. |
 | `APP_URL` | variable | `https://course-grid-rde6.onrender.com` |
-| `SCRAPER_PLANS` | variable | `1` (comma-separated plan codes) |
 | `SCRAPER_SCHEDULE_ENABLED` | variable | Unset until the portal gate passes, then `true`. |
 
 ## Setting it up from scratch
@@ -195,7 +194,6 @@ Set the secret from your own terminal, so the key never shows on screen:
 ```bash
 gh secret set SCRAPER_REFRESH_KEY     # paste the value from Render when asked
 gh variable set APP_URL --body "https://course-grid-rde6.onrender.com"
-gh variable set SCRAPER_PLANS --body "1"
 ```
 
 Leave `SCRAPER_SCHEDULE_ENABLED` unset until a real refresh has worked (see
@@ -236,7 +234,6 @@ number of groups) or «falló» (failed, with the HTTP code).
   ```bash
   gh workflow run refresh-catalog.yml                 # respects the cache
   gh workflow run refresh-catalog.yml -f force=true   # always asks the portal
-  gh workflow run refresh-catalog.yml -f plans=1,a    # other plans
   ```
 
 - **Rules that still apply:** one refresh per plan at a time, and an empty

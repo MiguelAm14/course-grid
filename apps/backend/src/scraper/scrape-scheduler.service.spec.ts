@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ScrapeStatus, ScrapeTrigger } from '../generated/prisma/client.js';
+import { ScrapeError } from './scrape-error.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { ScraperRefreshService } from './scraper-refresh.service.js';
 import { ScrapeSchedulerService } from './scrape-scheduler.service.js';
@@ -110,5 +111,41 @@ describe('ScrapeSchedulerService', () => {
       orderBy: { startedAt: 'desc' },
       select: { planId: true, startedAt: true },
     });
+  });
+
+  it('stops at the first PORTAL_BLOCKED and leaves the rest untried', async () => {
+    prisma.scrapeRun.findMany.mockResolvedValue([]);
+    refresh.refresh.mockRejectedValueOnce(
+      new ScrapeError('PORTAL_BLOCKED', 'HTTP 403'),
+    );
+    const service = serviceWith({});
+
+    await expect(service.refreshStalePlans(NOW)).resolves.toBe(0);
+    expect(refresh.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('includes the careers learned during the run', async () => {
+    prisma.scrapeRun.findMany.mockResolvedValue([]);
+    prisma.academicPlan.findMany
+      .mockResolvedValueOnce([{ id: 'plan-a', code: 'a' }])
+      .mockResolvedValue([
+        { id: 'plan-a', code: 'a' },
+        { id: 'plan-b', code: 'b' },
+      ]);
+    const service = serviceWith({});
+
+    await expect(service.refreshStalePlans(NOW)).resolves.toBe(2);
+    expect(refresh.refresh.mock.calls.map(([code]) => code)).toEqual([
+      'a',
+      'b',
+    ]);
+  });
+
+  it('tries each plan once even if it stays stale', async () => {
+    prisma.scrapeRun.findMany.mockResolvedValue([]);
+    const service = serviceWith({});
+
+    await service.refreshStalePlans(NOW);
+    expect(refresh.refresh).toHaveBeenCalledTimes(3);
   });
 });

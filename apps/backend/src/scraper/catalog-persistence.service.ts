@@ -16,6 +16,29 @@ export class CatalogPersistenceService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Saves the careers listed by the portal: creates the new ones and updates a
+   * changed name. Careers the portal no longer lists are left untouched.
+   */
+  async upsertPlanNames(
+    plans: readonly { code: string; name: string }[],
+  ): Promise<void> {
+    if (plans.length === 0) {
+      return;
+    }
+
+    await this.prisma.$transaction(
+      plans.map((plan) =>
+        this.prisma.academicPlan.upsert({
+          where: { code: plan.code },
+          update: { name: plan.name },
+          create: { code: plan.code, name: plan.name },
+          select: { id: true },
+        }),
+      ),
+    );
+  }
+
   async persist(
     planCode: string,
     offerings: readonly NormalizedOffering[],

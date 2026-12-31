@@ -302,4 +302,31 @@ describe('HorariosHtmlParser', () => {
       ).toEqual([]);
     });
   });
+
+  describe('parsePlanOptions', () => {
+    const SELECT_HTML = `
+      <select id="plan">
+        <option value="">Elige una carrera</option>
+        <option value="3">INGENIERIA ELECTRICA</option>
+        <option value="Z"> INGENIERIA EN GESTION EMPRESARIAL </option>
+        <option value="a">INGENIERIA EN SEMICONDUCTORES</option>
+        <option value="1">INGENIERIA EN SISTEMAS COMPUTACIONALES</option>
+        <option value="1">REPETIDA</option>
+        <option value="A">OTRA</option>
+      </select>`;
+
+    it('lists the careers in page order with trimmed names', () => {
+      expect(parser.parsePlanOptions(SELECT_HTML)).toEqual([
+        { code: '3', name: 'INGENIERIA ELECTRICA' },
+        { code: 'Z', name: 'INGENIERIA EN GESTION EMPRESARIAL' },
+        { code: 'a', name: 'INGENIERIA EN SEMICONDUCTORES' },
+        { code: '1', name: 'INGENIERIA EN SISTEMAS COMPUTACIONALES' },
+        { code: 'A', name: 'OTRA' },
+      ]);
+    });
+
+    it('returns an empty list when the select is missing', () => {
+      expect(parser.parsePlanOptions('<html></html>')).toEqual([]);
+    });
+  });
 });
