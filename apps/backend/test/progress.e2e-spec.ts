@@ -151,9 +151,11 @@ describeDb('Progress API (e2e)', () => {
     const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     userA = await createTestUser(prisma, {
       email: `progress-a-${suffix}@example.com`,
+      planId: plan.id,
     });
     userB = await createTestUser(prisma, {
       email: `progress-b-${suffix}@example.com`,
+      planId: plan.id,
     });
     emails.push(userA.email, userB.email);
   }, 45_000);
@@ -260,14 +262,58 @@ describeDb('Progress API (e2e)', () => {
     expect(stored).toBe(1);
   });
 
-  it('returns an empty grid for a plan without subjects', async () => {
+  it('returns an empty grid for a career without subjects', async () => {
+    const empty = await prisma.academicPlan.findUniqueOrThrow({
+      where: { code: emptyPlanCode },
+    });
+    const student = await createTestUser(prisma, {
+      email: `progress-empty-${Date.now()}@example.com`,
+      planId: empty.id,
+    });
+    emails.push(student.email);
+
+    const response = await request(app.getHttpServer())
+      .get('/api/progress/subjects')
+      .set('Cookie', authCookie(sessionToken(student)))
+      .expect(200);
+
+    expect(response.body).toEqual({ plan: emptyPlanCode, subjects: [] });
+  });
+
+  it('ignores the plan parameter: the career comes from the account', async () => {
     const response = await request(app.getHttpServer())
       .get('/api/progress/subjects')
       .query({ plan: emptyPlanCode })
       .set('Cookie', authCookie(sessionToken(userA)))
       .expect(200);
 
-    expect(response.body).toEqual({ plan: emptyPlanCode, subjects: [] });
+    expect(response.body.plan).toBe(planCode);
+  });
+
+  it('asks for a career first when the account has none', async () => {
+    const student = await createTestUser(prisma, {
+      email: `progress-none-${Date.now()}@example.com`,
+    });
+    emails.push(student.email);
+
+    await request(app.getHttpServer())
+      .get('/api/progress/subjects')
+      .set('Cookie', authCookie(sessionToken(student)))
+      .expect(409);
+    await putApproval(student, subjectA.id, true).expect(409);
+  });
+
+  it('does not find a subject of another career', async () => {
+    const empty = await prisma.academicPlan.findUniqueOrThrow({
+      where: { code: emptyPlanCode },
+    });
+    const student = await createTestUser(prisma, {
+      email: `progress-other-${Date.now()}@example.com`,
+      planId: empty.id,
+    });
+    emails.push(student.email);
+
+    await putApproval(student, subjectA.id, true).expect(404);
   });
 
   it('does not let one user change another user progress', async () => {
@@ -296,13 +342,6 @@ describeDb('Progress API (e2e)', () => {
 
   it('returns 404 for an unknown subject', async () => {
     await putApproval(userA, randomUUID(), true).expect(404);
-  });
-
-  it('requires the plan parameter', async () => {
-    await request(app.getHttpServer())
-      .get('/api/progress/subjects')
-      .set('Cookie', authCookie(sessionToken(userA)))
-      .expect(400);
   });
 
   it('rejects a non-boolean approval and a malformed subject id', async () => {

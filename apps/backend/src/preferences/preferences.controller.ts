@@ -20,6 +20,7 @@ import type {
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { parseHourRange } from '../common/hour-range.js';
+import { requirePlan } from '../common/student-plan.js';
 import { UpdateHoursDto } from './dto/update-hours.dto.js';
 import { PreferencesService } from './preferences.service.js';
 
@@ -34,7 +35,7 @@ export class PreferencesController {
   async getPreferences(
     @CurrentUser() user: AuthUser,
   ): Promise<PreferencesResponse> {
-    return this.preferences.getPreferences(user.id);
+    return this.preferences.getPreferences(user.id, requirePlan(user));
   }
 
   /** Adds a subject to the cart; the operation is idempotent. */
@@ -43,7 +44,7 @@ export class PreferencesController {
     @Param('subjectId', new ParseUUIDPipe()) subjectId: string,
     @CurrentUser() user: AuthUser,
   ): Promise<SelectionResponse> {
-    return this.preferences.addSelection(subjectId, user.id);
+    return this.preferences.addSelection(subjectId, user.id, requirePlan(user));
   }
 
   /** Removes a subject from the cart; the operation is idempotent. */
@@ -63,7 +64,12 @@ export class PreferencesController {
     @Param('professorId', new ParseUUIDPipe()) professorId: string,
     @CurrentUser() user: AuthUser,
   ): Promise<ExclusionResponse> {
-    return this.preferences.addExclusion(subjectId, professorId, user.id);
+    return this.preferences.addExclusion(
+      subjectId,
+      professorId,
+      user.id,
+      requirePlan(user),
+    );
   }
 
   /** Re-enables a professor; the operation is idempotent. */

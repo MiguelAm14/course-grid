@@ -19,6 +19,7 @@ const user: AuthUser = {
   email: 'ana@example.com',
   name: 'Ana',
   photoUrl: null,
+  plan: 'a',
 };
 
 const response = {
@@ -61,10 +62,14 @@ describe('SavedSchedulesController', () => {
       controller.save({ name: 'Opción A', offeringIds: [OFFERING_A] }, user),
     ).resolves.toBe(response);
 
-    expect(savedSchedules.save).toHaveBeenCalledWith('user-1', {
-      name: 'Opción A',
-      offeringIds: [OFFERING_A],
-    });
+    expect(savedSchedules.save).toHaveBeenCalledWith(
+      'user-1',
+      {
+        name: 'Opción A',
+        offeringIds: [OFFERING_A],
+      },
+      'a',
+    );
   });
 
   it.each([
@@ -84,7 +89,7 @@ describe('SavedSchedulesController', () => {
     savedSchedules.list.mockResolvedValue([response]);
 
     await expect(controller.list(user)).resolves.toEqual([response]);
-    expect(savedSchedules.list).toHaveBeenCalledWith('user-1');
+    expect(savedSchedules.list).toHaveBeenCalledWith('user-1', 'a');
   });
 
   it('deletes a schedule with 204', async () => {

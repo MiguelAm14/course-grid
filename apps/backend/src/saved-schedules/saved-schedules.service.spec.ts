@@ -131,14 +131,21 @@ describe('SavedSchedulesService', () => {
 
     it('creates the schedule and items, then projects the response', async () => {
       await expect(
-        service.save('user-1', {
-          name: '  Opción A  ',
-          offeringIds: [OFFERING_A, OFFERING_B],
-        }),
+        service.save(
+          'user-1',
+          {
+            name: '  Opción A  ',
+            offeringIds: [OFFERING_A, OFFERING_B],
+          },
+          'a',
+        ),
       ).resolves.toEqual(expectedResponse);
 
       expect(prisma.courseOffering.findMany).toHaveBeenCalledWith({
-        where: { id: { in: [OFFERING_A, OFFERING_B] } },
+        where: {
+          id: { in: [OFFERING_A, OFFERING_B] },
+          subject: { plan: { code: 'a' } },
+        },
         select: { id: true },
       });
       expect(prisma.savedSchedule.findMany).toHaveBeenCalledWith({
@@ -171,10 +178,14 @@ describe('SavedSchedulesService', () => {
       ]);
 
       await expect(
-        service.save('user-1', {
-          name: 'Otra',
-          offeringIds: [OFFERING_A, OFFERING_B],
-        }),
+        service.save(
+          'user-1',
+          {
+            name: 'Otra',
+            offeringIds: [OFFERING_A, OFFERING_B],
+          },
+          'a',
+        ),
       ).rejects.toBeInstanceOf(ConflictException);
 
       expect(prisma.savedSchedule.create).not.toHaveBeenCalled();
@@ -182,10 +193,10 @@ describe('SavedSchedulesService', () => {
 
     it('rejects an empty name or offering list', async () => {
       await expect(
-        service.save('user-1', { name: '  ', offeringIds: [OFFERING_A] }),
+        service.save('user-1', { name: '  ', offeringIds: [OFFERING_A] }, 'a'),
       ).rejects.toBeInstanceOf(BadRequestException);
       await expect(
-        service.save('user-1', { name: 'Opción', offeringIds: [] }),
+        service.save('user-1', { name: 'Opción', offeringIds: [] }, 'a'),
       ).rejects.toBeInstanceOf(BadRequestException);
 
       expect(prisma.courseOffering.findMany).not.toHaveBeenCalled();
@@ -194,10 +205,14 @@ describe('SavedSchedulesService', () => {
 
     it('rejects a malformed offering id', async () => {
       await expect(
-        service.save('user-1', {
-          name: 'Opción',
-          offeringIds: ['not-a-uuid'],
-        }),
+        service.save(
+          'user-1',
+          {
+            name: 'Opción',
+            offeringIds: ['not-a-uuid'],
+          },
+          'a',
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
 
       expect(prisma.courseOffering.findMany).not.toHaveBeenCalled();
@@ -207,10 +222,14 @@ describe('SavedSchedulesService', () => {
       prisma.courseOffering.findMany.mockResolvedValue([{ id: OFFERING_A }]);
 
       await expect(
-        service.save('user-1', {
-          name: 'Opción',
-          offeringIds: [OFFERING_A, OFFERING_B],
-        }),
+        service.save(
+          'user-1',
+          {
+            name: 'Opción',
+            offeringIds: [OFFERING_A, OFFERING_B],
+          },
+          'a',
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
 
       expect(prisma.savedSchedule.findMany).not.toHaveBeenCalled();
@@ -222,10 +241,17 @@ describe('SavedSchedulesService', () => {
     it('maps saved schedules ordered by creation date', async () => {
       prisma.savedSchedule.findMany.mockResolvedValue([savedSchedule]);
 
-      await expect(service.list('user-1')).resolves.toEqual([expectedResponse]);
+      await expect(service.list('user-1', 'a')).resolves.toEqual([
+        expectedResponse,
+      ]);
 
       expect(prisma.savedSchedule.findMany).toHaveBeenCalledWith({
-        where: { userId: 'user-1' },
+        where: {
+          userId: 'user-1',
+          items: {
+            some: { offering: { subject: { plan: { code: 'a' } } } },
+          },
+        },
         orderBy: { createdAt: 'desc' },
         select: expect.any(Object),
       });
@@ -246,7 +272,7 @@ describe('SavedSchedulesService', () => {
         },
       ]);
 
-      const response = await service.list('user-1');
+      const response = await service.list('user-1', 'a');
 
       expect(response[0].sections[0]).toMatchObject({
         offeringId: OFFERING_A,
@@ -292,7 +318,7 @@ describe('SavedSchedulesService', () => {
     it('shows the overlap of a saved schedule, which only the rule can create', async () => {
       prisma.savedSchedule.findMany.mockResolvedValue([withOverlap]);
 
-      const response = await service.list('user-1');
+      const response = await service.list('user-1', 'a');
 
       expect(response[0].overlaps).toEqual([
         {
@@ -310,7 +336,7 @@ describe('SavedSchedulesService', () => {
     it('has no overlaps when the sessions do not touch', async () => {
       prisma.savedSchedule.findMany.mockResolvedValue([savedSchedule]);
 
-      const response = await service.list('user-1');
+      const response = await service.list('user-1', 'a');
 
       expect(response[0].overlaps).toEqual([]);
     });

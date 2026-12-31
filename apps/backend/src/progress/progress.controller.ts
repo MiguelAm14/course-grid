@@ -6,7 +6,6 @@ import {
   Param,
   ParseUUIDPipe,
   Put,
-  Query,
   UseGuards,
 } from '@nestjs/common';
 import type {
@@ -16,6 +15,7 @@ import type {
 } from '@course-grid/shared';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { requirePlan } from '../common/student-plan.js';
 import { UpdateApprovalDto } from './dto/update-approval.dto.js';
 import { ProgressService } from './progress.service.js';
 
@@ -25,18 +25,13 @@ import { ProgressService } from './progress.service.js';
 export class ProgressController {
   constructor(private readonly progress: ProgressService) {}
 
-  /** Lists the subjects of a plan with the student's approval state. */
+  /**
+   * Lists the subjects of the student's career with their approval state. The
+   * career comes from the account; a `?plan` sent by an old client is ignored.
+   */
   @Get('subjects')
-  async listSubjects(
-    @Query('plan') plan: string | undefined,
-    @CurrentUser() user: AuthUser,
-  ): Promise<ProgressResponse> {
-    const planCode = plan?.trim();
-    if (!planCode) {
-      throw new BadRequestException('El parámetro plan es obligatorio.');
-    }
-
-    return this.progress.listSubjects(planCode, user.id);
+  async listSubjects(@CurrentUser() user: AuthUser): Promise<ProgressResponse> {
+    return this.progress.listSubjects(requirePlan(user), user.id);
   }
 
   /** Marks or unmarks a subject; the operation is idempotent. */
@@ -50,6 +45,11 @@ export class ProgressController {
       throw new BadRequestException('El campo approved debe ser booleano.');
     }
 
-    return this.progress.setApproval(subjectId, user.id, dto.approved);
+    return this.progress.setApproval(
+      subjectId,
+      user.id,
+      dto.approved,
+      requirePlan(user),
+    );
   }
 }

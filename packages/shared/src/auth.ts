@@ -4,6 +4,8 @@ export interface AuthUser {
   email: string;
   name: string;
   photoUrl: string | null;
+  /** Code of the account's career (`'1'`, `'a'`, `'Z'`…), or null until picked. */
+  plan: string | null;
 }
 
 /** Response of `GET /api/auth/me`. */

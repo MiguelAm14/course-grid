@@ -244,6 +244,7 @@ describe('AuthService', () => {
           email: 'ana@example.com',
           name: 'Ana',
           photoUrl: null,
+          plan: null,
         },
         expiresAt: new Date(1_800_000_000 * 1000),
       });
@@ -271,6 +272,11 @@ describe('toAuthUser', () => {
       email: 'ana@example.com',
       name: 'Ana',
       photoUrl: null,
+      plan: null,
     });
+  });
+
+  it('exposes the code of the career the account picked', () => {
+    expect(toAuthUser({ ...user(), plan: { code: 'a' } }).plan).toBe('a');
   });
 });

@@ -66,6 +66,18 @@ describe('CatalogService', () => {
       });
     });
 
+    it('orders the careers by name, unnamed last, then by code', async () => {
+      prisma.academicPlan.findMany.mockResolvedValue([]);
+
+      await service.listPlans();
+
+      expect(prisma.academicPlan.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderBy: [{ name: { sort: 'asc', nulls: 'last' } }, { code: 'asc' }],
+        }),
+      );
+    });
+
     it('returns an empty array without extra queries when there are no plans', async () => {
       prisma.academicPlan.findMany.mockResolvedValue([]);
 

@@ -26,6 +26,8 @@ export interface TestUserInput {
   name?: string;
   photoUrl?: string | null;
   tokenVersion?: number;
+  /** Career of the account (`AcademicPlan.id`); null until picked. */
+  planId?: string | null;
 }
 
 function testUserData(overrides: TestUserInput = {}) {
@@ -37,6 +39,7 @@ function testUserData(overrides: TestUserInput = {}) {
     name: overrides.name ?? 'E2E User',
     photoUrl: overrides.photoUrl ?? null,
     tokenVersion: overrides.tokenVersion ?? 0,
+    planId: overrides.planId ?? null,
   };
 }
 

@@ -10,7 +10,7 @@ describe('PreferencesService', () => {
       update: vi.fn(),
     },
     subject: {
-      findUnique: vi.fn(),
+      findFirst: vi.fn(),
     },
     professor: {
       findUnique: vi.fn(),
@@ -71,7 +71,7 @@ describe('PreferencesService', () => {
         },
       ]);
 
-      await expect(service.getPreferences('user-1')).resolves.toEqual({
+      await expect(service.getPreferences('user-1', 'a')).resolves.toEqual({
         selectedSubjects: [
           {
             subjectId: 'subject-1',
@@ -107,12 +107,12 @@ describe('PreferencesService', () => {
       prisma.subjectSelection.findMany.mockResolvedValue([]);
       prisma.professorExclusion.findMany.mockResolvedValue([]);
 
-      const response = await service.getPreferences('user-1');
+      const response = await service.getPreferences('user-1', 'a');
 
       expect(response.hours).toEqual({ desde: '07:00', hasta: '14:00' });
     });
 
-    it('filters every query by the authenticated user', async () => {
+    it('filters every query by the authenticated user and the career', async () => {
       prisma.user.findUnique.mockResolvedValue({
         earliestStartMin: null,
         latestEndMin: null,
@@ -120,14 +120,14 @@ describe('PreferencesService', () => {
       prisma.subjectSelection.findMany.mockResolvedValue([]);
       prisma.professorExclusion.findMany.mockResolvedValue([]);
 
-      await service.getPreferences('user-1');
+      await service.getPreferences('user-1', 'a');
 
       expect(prisma.user.findUnique).toHaveBeenCalledWith({
         where: { id: 'user-1' },
         select: { earliestStartMin: true, latestEndMin: true },
       });
       expect(prisma.subjectSelection.findMany).toHaveBeenCalledWith({
-        where: { userId: 'user-1' },
+        where: { userId: 'user-1', subject: { plan: { code: 'a' } } },
         select: {
           subject: {
             select: { id: true, code: true, name: true, credits: true },
@@ -135,7 +135,7 @@ describe('PreferencesService', () => {
         },
       });
       expect(prisma.professorExclusion.findMany).toHaveBeenCalledWith({
-        where: { userId: 'user-1' },
+        where: { userId: 'user-1', subject: { plan: { code: 'a' } } },
         select: {
           subjectId: true,
           subject: { select: { code: true } },
@@ -149,7 +149,7 @@ describe('PreferencesService', () => {
       prisma.subjectSelection.findMany.mockResolvedValue([]);
       prisma.professorExclusion.findMany.mockResolvedValue([]);
 
-      await expect(service.getPreferences('user-1')).resolves.toEqual({
+      await expect(service.getPreferences('user-1', 'a')).resolves.toEqual({
         selectedSubjects: [],
         exclusions: [],
         hours: { desde: null, hasta: null },
@@ -159,16 +159,16 @@ describe('PreferencesService', () => {
 
   describe('addSelection', () => {
     beforeEach(() => {
-      prisma.subject.findUnique.mockResolvedValue({ id: 'subject-1' });
+      prisma.subject.findFirst.mockResolvedValue({ id: 'subject-1' });
       prisma.subjectSelection.upsert.mockResolvedValue({});
     });
 
     it('adds a subject with an idempotent upsert', async () => {
       await expect(
-        service.addSelection('subject-1', 'user-1'),
+        service.addSelection('subject-1', 'user-1', 'a'),
       ).resolves.toEqual({ subjectId: 'subject-1' });
       await expect(
-        service.addSelection('subject-1', 'user-1'),
+        service.addSelection('subject-1', 'user-1', 'a'),
       ).resolves.toEqual({ subjectId: 'subject-1' });
 
       expect(prisma.subjectSelection.upsert).toHaveBeenCalledTimes(2);
@@ -182,10 +182,10 @@ describe('PreferencesService', () => {
     });
 
     it('rejects an unknown subject without writing', async () => {
-      prisma.subject.findUnique.mockResolvedValue(null);
+      prisma.subject.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.addSelection('missing', 'user-1'),
+        service.addSelection('missing', 'user-1', 'a'),
       ).rejects.toBeInstanceOf(NotFoundException);
 
       expect(prisma.subjectSelection.upsert).not.toHaveBeenCalled();
@@ -212,20 +212,20 @@ describe('PreferencesService', () => {
 
   describe('addExclusion', () => {
     beforeEach(() => {
-      prisma.subject.findUnique.mockResolvedValue({ id: 'subject-1' });
+      prisma.subject.findFirst.mockResolvedValue({ id: 'subject-1' });
       prisma.professor.findUnique.mockResolvedValue({ id: 'professor-1' });
       prisma.professorExclusion.upsert.mockResolvedValue({});
     });
 
     it('excludes a professor with an idempotent upsert', async () => {
       await expect(
-        service.addExclusion('subject-1', 'professor-1', 'user-1'),
+        service.addExclusion('subject-1', 'professor-1', 'user-1', 'a'),
       ).resolves.toEqual({
         subjectId: 'subject-1',
         professorId: 'professor-1',
       });
       await expect(
-        service.addExclusion('subject-1', 'professor-1', 'user-1'),
+        service.addExclusion('subject-1', 'professor-1', 'user-1', 'a'),
       ).resolves.toEqual({
         subjectId: 'subject-1',
         professorId: 'professor-1',
@@ -250,10 +250,10 @@ describe('PreferencesService', () => {
     });
 
     it('rejects an unknown subject without writing', async () => {
-      prisma.subject.findUnique.mockResolvedValue(null);
+      prisma.subject.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.addExclusion('missing', 'professor-1', 'user-1'),
+        service.addExclusion('missing', 'professor-1', 'user-1', 'a'),
       ).rejects.toBeInstanceOf(NotFoundException);
 
       expect(prisma.professorExclusion.upsert).not.toHaveBeenCalled();
@@ -263,7 +263,7 @@ describe('PreferencesService', () => {
       prisma.professor.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.addExclusion('subject-1', 'missing', 'user-1'),
+        service.addExclusion('subject-1', 'missing', 'user-1', 'a'),
       ).rejects.toBeInstanceOf(NotFoundException);
 
       expect(prisma.professorExclusion.upsert).not.toHaveBeenCalled();

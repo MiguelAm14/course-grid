@@ -124,10 +124,14 @@ function toResponse(schedule: SelectedSchedule): SavedScheduleResponse {
 export class SavedSchedulesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Saves a combination as a schedule owned by the user. */
+  /**
+   * Saves a combination as a schedule owned by the user. Every section must
+   * belong to the student's career.
+   */
   async save(
     userId: string,
     dto: SaveScheduleRequest,
+    planCode: string,
   ): Promise<SavedScheduleResponse> {
     const name = this.cleanName(dto?.name);
 
@@ -149,7 +153,10 @@ export class SavedSchedulesService {
     }
 
     const offerings = await this.prisma.courseOffering.findMany({
-      where: { id: { in: uniqueOfferingIds } },
+      where: {
+        id: { in: uniqueOfferingIds },
+        subject: { plan: { code: planCode } },
+      },
       select: { id: true },
     });
 
@@ -190,10 +197,21 @@ export class SavedSchedulesService {
     return toResponse(created);
   }
 
-  /** Lists the schedules owned by the user, newest first. */
-  async list(userId: string): Promise<SavedScheduleResponse[]> {
+  /**
+   * Lists the schedules the user saved under their career, newest first.
+   * Schedules of other careers stay stored and come back with their career.
+   */
+  async list(
+    userId: string,
+    planCode: string,
+  ): Promise<SavedScheduleResponse[]> {
     const schedules = await this.prisma.savedSchedule.findMany({
-      where: { userId },
+      where: {
+        userId,
+        items: {
+          some: { offering: { subject: { plan: { code: planCode } } } },
+        },
+      },
       orderBy: { createdAt: 'desc' },
       select: SCHEDULE_SELECT,
     });

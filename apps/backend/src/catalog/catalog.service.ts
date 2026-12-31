@@ -53,7 +53,7 @@ export class CatalogService {
         name: true,
         _count: { select: { subjects: true } },
       },
-      orderBy: { code: 'asc' },
+      orderBy: [{ name: { sort: 'asc', nulls: 'last' } }, { code: 'asc' }],
     });
 
     if (plans.length === 0) {

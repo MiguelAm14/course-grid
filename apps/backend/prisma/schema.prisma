@@ -47,6 +47,7 @@ model AcademicPlan {
 
   subjects   Subject[]
   scrapeRuns ScrapeRun[]
+  users      User[]
 }
 
 /// A course (materia) that belongs to an academic plan.
@@ -133,13 +134,18 @@ model User {
   /// Session version. Incremented on logout to invalidate JWTs issued with an
   /// older version.
   tokenVersion     Int      @default(0)
+  /// The student's career. Null until they pick one (spec 010, FR-011).
+  planId           String?  @db.Uuid
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
+  plan                AcademicPlan?        @relation(fields: [planId], references: [id], onDelete: SetNull)
   approvedSubjects    ApprovedSubject[]
   selections          SubjectSelection[]
   professorExclusions ProfessorExclusion[]
   savedSchedules      SavedSchedule[]
+
+  @@index([planId])
 }
 
 /// Subjects the student has already passed (visual progress tracking).

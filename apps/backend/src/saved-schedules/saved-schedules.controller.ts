@@ -15,6 +15,7 @@ import {
 import type { AuthUser, SavedScheduleResponse } from '@course-grid/shared';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { requirePlan } from '../common/student-plan.js';
 import { RenameScheduleDto } from './dto/rename-schedule.dto.js';
 import { SaveScheduleDto } from './dto/save-schedule.dto.js';
 import { SavedSchedulesService } from './saved-schedules.service.js';
@@ -42,13 +43,13 @@ export class SavedSchedulesController {
       );
     }
 
-    return this.savedSchedules.save(user.id, dto);
+    return this.savedSchedules.save(user.id, dto, requirePlan(user));
   }
 
   /** Lists the schedules owned by the authenticated student. */
   @Get()
   async list(@CurrentUser() user: AuthUser): Promise<SavedScheduleResponse[]> {
-    return this.savedSchedules.list(user.id);
+    return this.savedSchedules.list(user.id, requirePlan(user));
   }
 
   /** Renames one of the schedules owned by the authenticated student. */

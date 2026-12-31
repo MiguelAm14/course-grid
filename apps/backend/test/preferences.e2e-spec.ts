@@ -182,9 +182,11 @@ describeDb('Preferences API (e2e)', () => {
 
     userA = await createTestUser(prisma, {
       email: `preferences-a-${suffix}@example.com`,
+      planId: plan.id,
     });
     userB = await createTestUser(prisma, {
       email: `preferences-b-${suffix}@example.com`,
+      planId: plan.id,
     });
     emails.push(userA.email, userB.email);
   }, 45_000);

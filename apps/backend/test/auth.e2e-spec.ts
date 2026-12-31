@@ -98,6 +98,7 @@ describeDb('Auth (e2e)', () => {
       email: user.email,
       name: user.name,
       photoUrl: null,
+      plan: null,
     });
     expect(typeof response.body.expiresAt).toBe('string');
   });

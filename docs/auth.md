@@ -52,8 +52,17 @@ Definidas en `apps/backend/.env.example`:
 | --- | --- | --- | --- |
 | `GET` | `/api/auth/google` | pública | Redirige a Google o `503` sin credenciales |
 | `GET` | `/api/auth/google/callback` | pública (valida `state`) | Emite la sesión y redirige al frontend |
-| `GET` | `/api/auth/me` | `JwtAuthGuard` | `{ user, expiresAt }` o `401` |
+| `GET` | `/api/auth/me` | `JwtAuthGuard` | `{ user, expiresAt }` o `401`. `user.plan` es la clave de la carrera de la cuenta o `null` |
+| `PUT` | `/api/account/plan` | `JwtAuthGuard` | Elige o cambia la carrera (`{ plan }` → `{ plan }`); `404` si la clave no existe, `400` si es inválida |
 | `POST` | `/api/auth/logout` | ninguna (idempotente) | Revoca la sesión y borra la cookie |
+
+## Carrera de la cuenta
+
+La carrera (`User.planId`) no viaja en el JWT: la guardia lee al usuario de la
+base en cada petición y `AuthUser.plan` sale de ahí, así que un cambio se ve de
+inmediato. Los endpoints del alumno (avance, preferencias, generación y
+guardados) usan siempre la carrera de la sesión y nunca la que mande el cliente;
+una cuenta sin carrera recibe `409 «Elige tu carrera primero.»`.
 
 ## Cookie de sesión
 

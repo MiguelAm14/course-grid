@@ -27,6 +27,7 @@ const session = {
     email: 'ana@example.com',
     name: 'Ana',
     photoUrl: null,
+    plan: '1',
   },
   expiresAt: '2026-11-20T00:00:00.000Z',
 };
