@@ -325,6 +325,18 @@ describe('HorariosHtmlParser', () => {
       ]);
     });
 
+    it('drops the (code) the portal appends to the name', () => {
+      expect(
+        parser.parsePlanOptions(
+          '<select id="plan"><option value="2">INGENIERIA INDUSTRIAL (2)</option>' +
+            '<option value="a">INGENIERIA EN SEMICONDUCTORES (a)</option></select>',
+        ),
+      ).toEqual([
+        { code: '2', name: 'INGENIERIA INDUSTRIAL' },
+        { code: 'a', name: 'INGENIERIA EN SEMICONDUCTORES' },
+      ]);
+    });
+
     it('returns an empty list when the select is missing', () => {
       expect(parser.parsePlanOptions('<html></html>')).toEqual([]);
     });
