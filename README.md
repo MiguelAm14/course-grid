@@ -106,7 +106,8 @@ SCRAPER_STALE_RUN_MINUTES=15
 ```
 
 Log in through the UI and copy the `cg_session` cookie (or use its JWT value)
-to call the endpoints (use the portal's `ddlPlan` value):
+to call the endpoints (`ddlPlan` is the portal's plan code, as in
+`https://apps3.itlalaguna.edu.mx/horarios/?plan=a`):
 
 ```bash
 curl -X POST http://localhost:3000/api/scraper/refresh \

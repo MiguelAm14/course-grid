@@ -63,7 +63,7 @@ const summary: ScrapeRunSummary = {
 };
 
 describe('ScraperRefreshService', () => {
-  const scraper = { consultar: vi.fn() };
+  const scraper = { fetchOfferings: vi.fn() };
   const runs = {
     ensurePlan: vi.fn(),
     latestSuccessAt: vi.fn(),
@@ -103,7 +103,7 @@ describe('ScraperRefreshService', () => {
     runs.finishSuccess.mockResolvedValue(runRow);
     runs.finishFailure.mockResolvedValue(runRow);
     runs.toSummary.mockReturnValue(summary);
-    scraper.consultar.mockResolvedValue([rawOffering()]);
+    scraper.fetchOfferings.mockResolvedValue([rawOffering()]);
     persistence.persist.mockResolvedValue({
       offeringsFound: 1,
       offeringsNew: 1,
@@ -118,7 +118,7 @@ describe('ScraperRefreshService', () => {
     });
 
     expect(result).toBe(summary);
-    expect(scraper.consultar).toHaveBeenCalledWith({ ddlPlan: 'a' });
+    expect(scraper.fetchOfferings).toHaveBeenCalledWith('a');
     expect(persistence.persist).toHaveBeenCalledWith('a', [
       expect.objectContaining({
         clave: 'MAT101',
@@ -153,7 +153,7 @@ describe('ScraperRefreshService', () => {
     });
 
     expect(result.cached).toBe(true);
-    expect(scraper.consultar).not.toHaveBeenCalled();
+    expect(scraper.fetchOfferings).not.toHaveBeenCalled();
     expect(runs.startRunForPlan).not.toHaveBeenCalled();
     expect(runs.recoverStaleRuns).not.toHaveBeenCalled();
   });
@@ -166,12 +166,12 @@ describe('ScraperRefreshService', () => {
       force: true,
     });
 
-    expect(scraper.consultar).toHaveBeenCalledTimes(1);
+    expect(scraper.fetchOfferings).toHaveBeenCalledTimes(1);
     expect(runs.startRunForPlan).toHaveBeenCalledTimes(1);
   });
 
   it('fails with EMPTY_RESULT when there are no valid offerings', async () => {
-    scraper.consultar.mockResolvedValue([]);
+    scraper.fetchOfferings.mockResolvedValue([]);
 
     await expect(
       service.refresh('a', { triggeredBy: ScrapeTrigger.MANUAL }),
@@ -186,7 +186,7 @@ describe('ScraperRefreshService', () => {
   });
 
   it('classifies portal failures and marks the run as failed', async () => {
-    scraper.consultar.mockRejectedValue(
+    scraper.fetchOfferings.mockRejectedValue(
       Object.assign(new Error('timeout'), {
         isAxiosError: true,
         code: 'ETIMEDOUT',
@@ -221,7 +221,7 @@ describe('ScraperRefreshService', () => {
 
   it('rejects a concurrent refresh for the same plan with ALREADY_RUNNING', async () => {
     let release!: (value: CourseOffering[]) => void;
-    scraper.consultar.mockImplementationOnce(
+    scraper.fetchOfferings.mockImplementationOnce(
       () =>
         new Promise<CourseOffering[]>((resolve) => {
           release = resolve;
@@ -246,7 +246,7 @@ describe('ScraperRefreshService', () => {
   });
 
   it('releases the lock after a failed refresh', async () => {
-    scraper.consultar.mockRejectedValueOnce(
+    scraper.fetchOfferings.mockRejectedValueOnce(
       Object.assign(new Error('timeout'), {
         isAxiosError: true,
         code: 'ETIMEDOUT',
@@ -278,7 +278,7 @@ describe('ScraperRefreshService', () => {
     }));
 
     let release!: (value: CourseOffering[]) => void;
-    scraper.consultar
+    scraper.fetchOfferings
       .mockImplementationOnce(
         () =>
           new Promise<CourseOffering[]>((resolve) => {

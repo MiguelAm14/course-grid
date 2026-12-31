@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CatalogModule } from '../src/catalog/catalog.module.js';
 import { PrismaModule } from '../src/prisma/prisma.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { AspNetFormClient } from '../src/scraper/aspnet-form.client.js';
+import { PortalClient } from '../src/scraper/portal.client.js';
 import { ScraperModule } from '../src/scraper/scraper.module.js';
 import {
   buildPortalResultsHtml,
@@ -106,7 +106,7 @@ describeDb('Scraper status API (e2e)', () => {
         CatalogModule,
       ],
     })
-      .overrideProvider(AspNetFormClient)
+      .overrideProvider(PortalClient)
       .useValue(portal)
       .compile();
 
@@ -144,10 +144,7 @@ describeDb('Scraper status API (e2e)', () => {
   });
 
   it('marks the run as FAILED when the portal returns no offerings', async () => {
-    portal.postForm.mockResolvedValueOnce({
-      html: '<html></html>',
-      cookies: new Map(),
-    });
+    portal.getHtml.mockResolvedValueOnce('<html></html>');
 
     await request(app.getHttpServer())
       .post('/api/scraper/refresh')

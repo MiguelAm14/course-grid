@@ -25,10 +25,3 @@ export interface CourseOffering {
   creditos: number | null;
   ultimaActualizacion: string;
 }
-
-/** Hidden fields emitted by ASP.NET Web Forms that must be echoed on submit. */
-export interface AspNetHiddenTokens {
-  __VIEWSTATE: string;
-  __VIEWSTATEGENERATOR: string;
-  __EVENTVALIDATION: string;
-}
