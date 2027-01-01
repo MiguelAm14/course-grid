@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '../components/ToastProvider';
 import { ThemeProvider } from '../theme/ThemeProvider';
 import { AuthProvider } from './AuthProvider';
 import { SessionRoot } from './SessionRoot';
@@ -25,6 +26,11 @@ function stubApi(authenticated: boolean, plan: string | null = '1') {
   );
 }
 
+/** The loading region; the toast region is also a `status`. */
+function loadingStatus(): HTMLElement {
+  return screen.getByText('Cargando…').closest('[role="status"]') as HTMLElement;
+}
+
 function Where() {
   const { pathname, search } = useLocation();
   return <p data-testid="where">{pathname + search}</p>;
@@ -35,6 +41,7 @@ function renderRoot(url: string) {
     <MemoryRouter initialEntries={[url]}>
       <ThemeProvider>
         <AuthProvider>
+         <ToastProvider>
           <Routes>
             <Route path="/" element={<SessionRoot />}>
               <Route index element={<p>Pantalla Inicio</p>} />
@@ -42,6 +49,7 @@ function renderRoot(url: string) {
             </Route>
           </Routes>
           <Where />
+         </ToastProvider>
         </AuthProvider>
       </ThemeProvider>
     </MemoryRouter>,
@@ -69,7 +77,7 @@ describe('SessionRoot', () => {
     expect(week?.getAttribute('aria-hidden')).toBe('true');
     expect(week?.querySelectorAll('.cg-loading-week__cell')).toHaveLength(30);
     expect(week?.querySelectorAll('.cg-loading-week__cell.is-filled')).toHaveLength(21);
-    expect(screen.getByRole('status').textContent).toBe('Cargando…');
+    expect(loadingStatus().textContent).toBe('Cargando…');
   });
 
   describe('while the server wakes up', () => {
@@ -96,7 +104,7 @@ describe('SessionRoot', () => {
         vi.advanceTimersByTime(1);
       });
       expect(screen.getByText(hint)).toBeTruthy();
-      expect(screen.getByRole('status').textContent).toContain(hint);
+      expect(loadingStatus().textContent).toContain(hint);
     });
 
     it('never shows the hint when the session answers in time', async () => {
@@ -173,5 +181,23 @@ describe('SessionRoot', () => {
     const paths = fetchMock.mock.calls.map(([url]) => String(url).replace(/^.*\/api/, ''));
     expect(paths).not.toContain('/preferences');
     expect(paths).not.toContain('/saved-schedules');
+  });
+
+  it('tells the student their guest data was merged, then clears the parameter', async () => {
+    stubApi(true);
+    renderRoot('/?auth=merged');
+
+    expect(
+      await screen.findByText('Agregamos lo que hiciste como invitado a tu cuenta.'),
+    ).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/'));
+  });
+
+  it('shows no merge notice without the parameter', async () => {
+    stubApi(true);
+    renderRoot('/');
+
+    await screen.findByText('Pantalla Inicio');
+    expect(screen.queryByText(/como invitado a tu cuenta/)).toBeNull();
   });
 });

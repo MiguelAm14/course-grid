@@ -50,6 +50,31 @@ export function PrivacyPage() {
           </section>
 
           <section>
+            <h2>Modo invitado</h2>
+            <p>
+              Puedes usar Course Grid sin cuenta de Google con «Continuar como
+              invitado». Guardamos lo mismo que para una cuenta (tu avance,
+              tus materias, tu rango de horas y tus horarios), pero no tu
+              nombre, tu correo ni tu foto, y tampoco la dirección de red desde
+              la que entras.
+            </p>
+            <ul>
+              <li>
+                Lo que haces queda ligado a ese navegador mediante una cookie;
+                no lo verás desde otro dispositivo.
+              </li>
+              <li>
+                Se borra al momento si eliges «Salir del modo invitado», y
+                también cuando pasan 15 días sin que lo uses.
+              </li>
+              <li>
+                Si entras con Google, lo que hiciste como invitado se queda en
+                tu cuenta.
+              </li>
+            </ul>
+          </section>
+
+          <section>
             <h2>Para qué lo usamos</h2>
             <p>
               Solo para mostrarte tu avance y armar tus horarios. No vendemos ni
@@ -72,7 +97,7 @@ export function PrivacyPage() {
             <h2>Cookies</h2>
             <p>
               Usamos una sola cookie, la de tu sesión, para que no tengas que
-              entrar cada vez; dura 7 días. Tu navegador también recuerda el
+              entrar cada vez; dura 7 días (15 si usas el modo invitado). Tu navegador también recuerda el
               tema claro u oscuro y los colores de tus materias. No usamos
               cookies de rastreo ni herramientas de analítica.
             </p>

@@ -90,3 +90,7 @@
   min-height: var(--cg-touch);
   font-size: var(--cg-text-sm);
 }
+
+.cg-sheet-dialog--modal.cg-sheet-dialog--narrow .cg-sheet-dialog__panel {
+  width: min(32rem, 100%);
+}

@@ -43,7 +43,7 @@ function stubMedia(wide: boolean) {
 }
 
 function renderDialog() {
-  const value = { status: 'authenticated', user: null, login: vi.fn(), logout: vi.fn(), setUserPlan } as AuthContextValue;
+  const value = { status: 'authenticated', user: null, login: vi.fn(), logout: vi.fn(), startGuest: vi.fn(), leaveGuest: vi.fn(), setUserPlan } as AuthContextValue;
   return render(
     <AuthContext.Provider value={value}>
       <ToastProvider>

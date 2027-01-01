@@ -2,16 +2,29 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/auth-context';
 import { StudentDataContext } from '../data/student-data-context';
+import { buildLoginUrl } from '../lib/api';
 import { formatPlanName } from '../lib/plan-names';
 import { ChangePlanDialog } from './ChangePlanDialog';
+import { LeaveGuestDialog } from './LeaveGuestDialog';
 import { ThemeToggle } from './ThemeToggle';
 import './TopBar.css';
+
+function GuestIcon() {
+  return (
+    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+      <circle cx="10" cy="7" r="3" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M4.5 16c.6-3 2.7-4.5 5.5-4.5s4.9 1.5 5.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 /** Logo (link to Inicio), theme toggle and account menu (FR-001). */
 export function TopBar() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const [changing, setChanging] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const isGuest = Boolean(user?.isGuest);
   // Outside the provider (the first pick) there is no career to show or change.
   const student = useContext(StudentDataContext);
   const plan = user?.plan ? student?.plan : null;
@@ -64,16 +77,16 @@ export function TopBar() {
             aria-expanded={open}
             aria-haspopup="true"
             aria-controls="cg-account-menu"
-            aria-label={`Cuenta de ${user?.name ?? 'alumno'}`}
+            aria-label={isGuest ? 'Cuenta de invitado' : `Cuenta de ${user?.name ?? 'alumno'}`}
             onClick={() => setOpen((value) => !value)}
           >
-            {initial}
+            {isGuest ? <GuestIcon /> : initial}
           </button>
           {open && (
             <div id="cg-account-menu" className="cg-topbar__menu">
               <p className="cg-topbar__who">
-                <strong>{user?.name}</strong>
-                <span>{user?.email}</span>
+                <strong>{isGuest ? 'Invitado' : user?.name}</strong>
+                <span>{isGuest ? 'Sin cuenta de Google' : user?.email}</span>
               </p>
               {plan && student && (
                 <div className="cg-topbar__plan">
@@ -102,13 +115,52 @@ export function TopBar() {
                   </button>
                 </div>
               )}
-              <button type="button" onClick={() => void logout()}>
-                Cerrar sesión
-              </button>
+              {isGuest ? (
+                <>
+                  <a className="cg-topbar__google" href={buildLoginUrl()}>
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                      <path
+                        d="M6 2.5H3.5v11H6M9.5 5l3 3-3 3M12.5 8H6"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    Entrar con Google
+                  </a>
+                  <button
+                    type="button"
+                    className="cg-topbar__leave"
+                    onClick={() => {
+                      setOpen(false);
+                      setLeaving(true);
+                    }}
+                  >
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                      <path
+                        d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5M7 7v4M9 7v4"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    Salir del modo invitado
+                  </button>
+                </>
+              ) : (
+                <button type="button" onClick={() => void logout()}>
+                  Cerrar sesión
+                </button>
+              )}
             </div>
           )}
         </div>
       </div>
+      {leaving && <LeaveGuestDialog onClose={() => setLeaving(false)} />}
       {changing && plan && student && (
         <ChangePlanDialog
           plans={student.plans}

@@ -61,13 +61,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('anonymous');
   }, []);
 
+  const startGuest = useCallback(async () => {
+    const session = await apiFetch<AuthSessionResponse>('/auth/guest', {
+      method: 'POST',
+    });
+    setUser(session.user);
+    setStatus('authenticated');
+  }, []);
+
+  const leaveGuest = useCallback(async () => {
+    await apiFetch<void>('/auth/guest', { method: 'DELETE' });
+    setUser(null);
+    setStatus('anonymous');
+  }, []);
+
   const setUserPlan = useCallback((plan: string) => {
     setUser((current) => (current ? { ...current, plan } : current));
   }, []);
 
   const value = useMemo(
-    () => ({ status, user, login, logout, setUserPlan }),
-    [status, user, login, logout, setUserPlan],
+    () => ({ status, user, login, logout, startGuest, leaveGuest, setUserPlan }),
+    [status, user, login, logout, startGuest, leaveGuest, setUserPlan],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

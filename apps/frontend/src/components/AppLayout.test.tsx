@@ -11,7 +11,7 @@ const session = {
   expiresAt: '2027-01-01T00:00:00.000Z',
 };
 
-function stubApi(selected: number, saved: number) {
+function stubApi(selected: number, saved: number, guest = false) {
   const calls: string[] = [];
   vi.stubGlobal(
     'fetch',
@@ -19,7 +19,9 @@ function stubApi(selected: number, saved: number) {
       const path = url.replace(/^.*\/api/, '');
       calls.push(`${init?.method ?? 'GET'} ${path}`);
       const body = path === '/auth/me'
-        ? session
+        ? guest
+          ? { ...session, user: { ...session.user, email: null, name: null, isGuest: true } }
+          : session
         : path === '/catalog/plans'
           ? []
           : path === '/preferences'
@@ -153,5 +155,43 @@ describe('AppLayout', () => {
 
     expect(screen.getByRole('link', { name: 'Saltar al contenido' }).getAttribute('href')).toBe('#contenido');
     expect(screen.getByRole('main').id).toBe('contenido');
+  });
+
+  describe('guest notice', () => {
+    const notice = 'Estás usando Course Grid como invitado.';
+
+    it('is shown to a guest, and stays closed across tabs once closed', async () => {
+      stubApi(0, 0, true);
+      renderLayout('/progress');
+
+      expect(await screen.findByText(notice)).toBeTruthy();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }));
+      expect(screen.queryByText(notice)).toBeNull();
+
+      const nav = screen.getByRole('navigation', { name: 'Principal' });
+      fireEvent.click(within(nav).getByRole('link', { name: 'Materias' }));
+      expect(screen.getByText('Pantalla Materias')).toBeTruthy();
+      expect(screen.queryByText(notice)).toBeNull();
+    });
+
+    it('comes back on the next visit', async () => {
+      stubApi(0, 0, true);
+      const first = renderLayout('/progress');
+      await screen.findByText(notice);
+      fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }));
+      first.unmount();
+
+      renderLayout('/progress');
+      expect(await screen.findByText(notice)).toBeTruthy();
+    });
+
+    it('is not shown to a Google account', async () => {
+      stubApi(0, 0, false);
+      renderLayout('/progress');
+      await screen.findByRole('button', { name: 'Cuenta de Ana' });
+
+      expect(screen.queryByText(notice)).toBeNull();
+    });
   });
 });

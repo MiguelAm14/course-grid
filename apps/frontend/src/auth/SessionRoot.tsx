@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AppLayout } from '../components/AppLayout';
 import { OnboardingLayout } from '../components/OnboardingLayout';
 import { LoadingWeek } from '../components/LoadingWeek';
+import { useToast } from '../components/toast-context';
 import { StudentDataProvider } from '../data/StudentDataProvider';
 import { ChoosePlanPage } from '../pages/ChoosePlanPage';
 import { LoginPage } from '../pages/LoginPage';
@@ -54,6 +55,16 @@ export function SessionRoot() {
   const { status, user } = useAuth();
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
+  const { showToast } = useToast();
+  const merged = new URLSearchParams(search).get('auth') === 'merged';
+
+  // The Google callback merged a guest into an existing account (spec 011).
+  useEffect(() => {
+    if (status === 'authenticated' && merged) {
+      showToast({ message: 'Agregamos lo que hiciste como invitado a tu cuenta.' });
+      navigate(pathname, { replace: true });
+    }
+  }, [status, merged, pathname, navigate, showToast]);
 
   useEffect(() => {
     if (status === 'anonymous' && pathname !== '/') {
