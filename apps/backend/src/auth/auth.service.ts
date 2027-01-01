@@ -33,6 +33,35 @@ export interface AuthenticatedSession {
   expiresAt: Date;
 }
 
+/** Result of a Google sign-in. */
+export interface GoogleSignIn {
+  user: User;
+  /** True when a guest's data was merged into an existing account. */
+  merged: boolean;
+}
+
+interface NormalizedProfile {
+  googleId: string;
+  email: string;
+  name: string;
+  photoUrl: string | null;
+}
+
+function normalizeProfile(input: GoogleProfileInput): NormalizedProfile {
+  const googleId = input.googleId?.trim();
+  const email = input.email?.trim().toLowerCase();
+  if (!googleId || !email || !email.includes('@')) {
+    throw new InvalidGoogleProfileError();
+  }
+
+  return {
+    googleId,
+    email,
+    name: input.name?.trim() || email.split('@')[0],
+    photoUrl: input.photoUrl?.trim() || null,
+  };
+}
+
 /** Thrown when a Google profile cannot be used to create a user. */
 export class InvalidGoogleProfileError extends Error {
   constructor(
@@ -107,20 +136,103 @@ export class AuthService {
    * Google identity is rejected instead of merged.
    */
   async validateGoogleUser(input: GoogleProfileInput): Promise<User> {
-    const googleId = input.googleId?.trim();
-    const email = input.email?.trim().toLowerCase();
-    if (!googleId || !email || !email.includes('@')) {
-      throw new InvalidGoogleProfileError();
+    return (await this.signInWithGoogle(input, null)).user;
+  }
+
+  /**
+   * Google sign-in, with or without a guest session behind it (spec 011).
+   *
+   * With a guest, everything runs in one transaction:
+   *
+   * - a **new** Google account takes over the guest row (same id, same data);
+   * - an **existing** account receives the guest's data and the guest is
+   *   deleted (`merged: true`);
+   * - any error rolls everything back and the guest stays as it was.
+   */
+  async signInWithGoogle(
+    input: GoogleProfileInput,
+    guestId: string | null,
+  ): Promise<GoogleSignIn> {
+    const profile = normalizeProfile(input);
+
+    if (!guestId) {
+      return {
+        user: await this.upsertGoogleUser(this.prisma, profile),
+        merged: false,
+      };
     }
 
-    const name = input.name?.trim() || email.split('@')[0];
-    const photoUrl = input.photoUrl?.trim() || null;
+    return this.prisma.$transaction(async (tx) => {
+      const guest = await tx.user.findUnique({ where: { id: guestId } });
 
-    const existing = await this.prisma.user.findUnique({ where: { googleId } });
+      if (!guest || !guest.isGuest) {
+        return {
+          user: await this.upsertGoogleUser(tx, profile),
+          merged: false,
+        };
+      }
+
+      const existing = await tx.user.findUnique({
+        where: { googleId: profile.googleId },
+      });
+
+      if (existing) {
+        const account = await this.upsertGoogleUser(tx, profile);
+        await this.mergeGuestInto(tx, guest, account);
+        this.logger.log(`Merged guest ${guest.id} into user ${account.id}`);
+
+        return { user: await this.reload(tx, account.id), merged: true };
+      }
+
+      await this.assertEmailFree(tx, profile.email);
+      const claimed = await tx.user.update({
+        where: { id: guest.id },
+        data: {
+          googleId: profile.googleId,
+          email: profile.email,
+          name: profile.name,
+          photoUrl: profile.photoUrl,
+          isGuest: false,
+        },
+      });
+      this.logger.log(`Guest ${claimed.id} became a Google account`);
+
+      return { user: claimed, merged: false };
+    });
+  }
+
+  private async reload(
+    db: Prisma.TransactionClient,
+    id: string,
+  ): Promise<User> {
+    return db.user.findUniqueOrThrow({ where: { id } });
+  }
+
+  private async assertEmailFree(
+    db: Prisma.TransactionClient,
+    email: string,
+  ): Promise<void> {
+    const emailOwner = await db.user.findUnique({
+      where: { email },
+      select: { id: true },
+    });
+
+    if (emailOwner) {
+      throw new EmailConflictError(email);
+    }
+  }
+
+  /** The pre-existing login: reuse the identity or create the user. */
+  private async upsertGoogleUser(
+    db: Prisma.TransactionClient,
+    profile: NormalizedProfile,
+  ): Promise<User> {
+    const { googleId, email, name, photoUrl } = profile;
+    const existing = await db.user.findUnique({ where: { googleId } });
 
     if (existing) {
       if (existing.email !== email) {
-        const emailOwner = await this.prisma.user.findUnique({
+        const emailOwner = await db.user.findUnique({
           where: { email },
           select: { id: true },
         });
@@ -130,7 +242,7 @@ export class AuthService {
         }
       }
 
-      const updated = await this.prisma.user.update({
+      const updated = await db.user.update({
         where: { id: existing.id },
         data: { email, name, photoUrl },
       });
@@ -139,17 +251,10 @@ export class AuthService {
       return updated;
     }
 
-    const emailOwner = await this.prisma.user.findUnique({
-      where: { email },
-      select: { id: true },
-    });
-
-    if (emailOwner) {
-      throw new EmailConflictError(email);
-    }
+    await this.assertEmailFree(db, email);
 
     try {
-      const created = await this.prisma.user.create({
+      const created = await db.user.create({
         data: { googleId, email, name, photoUrl },
       });
       this.logger.log(`Provisioned user ${created.id}`);
@@ -162,6 +267,72 @@ export class AuthService {
       }
       throw error;
     }
+  }
+
+  /**
+   * Adds the guest's data to an existing account without removing anything of
+   * it: sets are united, saved schedules move over, and the account keeps its
+   * own career and hour range (the guest's only fill what is empty).
+   */
+  private async mergeGuestInto(
+    tx: Prisma.TransactionClient,
+    guest: User,
+    account: User,
+  ): Promise<void> {
+    const where = { userId: guest.id };
+    const [approved, selections, exclusions] = await Promise.all([
+      tx.approvedSubject.findMany({ where }),
+      tx.subjectSelection.findMany({ where }),
+      tx.professorExclusion.findMany({ where }),
+    ]);
+
+    await tx.approvedSubject.createMany({
+      data: approved.map((row) => ({
+        userId: account.id,
+        subjectId: row.subjectId,
+        approvedAt: row.approvedAt,
+      })),
+      skipDuplicates: true,
+    });
+    await tx.subjectSelection.createMany({
+      data: selections.map((row) => ({
+        userId: account.id,
+        subjectId: row.subjectId,
+        createdAt: row.createdAt,
+      })),
+      skipDuplicates: true,
+    });
+    await tx.professorExclusion.createMany({
+      data: exclusions.map((row) => ({
+        userId: account.id,
+        subjectId: row.subjectId,
+        professorId: row.professorId,
+        createdAt: row.createdAt,
+      })),
+      skipDuplicates: true,
+    });
+    await tx.savedSchedule.updateMany({
+      where,
+      data: { userId: account.id },
+    });
+
+    const accountHasRange =
+      account.earliestStartMin !== null || account.latestEndMin !== null;
+    await tx.user.update({
+      where: { id: account.id },
+      data: {
+        planId: account.planId ?? guest.planId,
+        ...(accountHasRange
+          ? {}
+          : {
+              earliestStartMin: guest.earliestStartMin,
+              latestEndMin: guest.latestEndMin,
+            }),
+      },
+    });
+
+    // The cascade drops the guest's leftover duplicate rows.
+    await tx.user.delete({ where: { id: guest.id } });
   }
 
   /** Signs a session JWT for the user. */

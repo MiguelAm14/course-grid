@@ -5,7 +5,11 @@ import type { User } from '../generated/prisma/client.js';
 import { SESSION_COOKIE } from './auth.config.js';
 import { AuthController } from './auth.controller.js';
 import { NotAGuestError } from './auth.service.js';
-import type { AuthenticatedSession, AuthService } from './auth.service.js';
+import type {
+  AuthenticatedSession,
+  AuthService,
+  GoogleSignIn,
+} from './auth.service.js';
 import { GuestLimiter } from './guest-limiter.js';
 
 const expiresAt = new Date('2026-11-20T00:00:00.000Z');
@@ -88,11 +92,13 @@ describe('AuthController', () => {
     });
 
     await controller.googleCallback(
-      { user } as unknown as Request & { user?: User },
+      { user: { user, merged: false } } as unknown as Request & {
+        user?: GoogleSignIn;
+      },
       response as unknown as Response,
     );
 
-    expect(auth.issueSession).toHaveBeenCalledWith(user);
+    expect(auth.issueSession).toHaveBeenCalledWith(user, {});
     expect(response.cookie).toHaveBeenCalledWith(
       SESSION_COOKIE,
       'jwt-token',
@@ -111,9 +117,25 @@ describe('AuthController', () => {
     );
   });
 
+  it('adds ?auth=merged after merging a guest into an account', async () => {
+    auth.issueSession.mockResolvedValue({ token: 'jwt-token', expiresAt });
+
+    await controller.googleCallback(
+      { user: { user, merged: true } } as unknown as Request & {
+        user?: GoogleSignIn;
+      },
+      response as unknown as Response,
+    );
+
+    expect(response.redirect).toHaveBeenCalledWith(
+      302,
+      'http://localhost:5173/?auth=merged',
+    );
+  });
+
   it('redirects to the error page when the profile is missing', async () => {
     await controller.googleCallback(
-      {} as Request & { user?: User },
+      {} as Request & { user?: GoogleSignIn },
       response as unknown as Response,
     );
 
