@@ -87,10 +87,15 @@ One command runs both services with auto-reload.
 
 ## Scraper Cache and Catalog
 
-The backend keeps the academic catalog in PostgreSQL. The first manual refresh
+Course Grid serves the 11 careers of the portal. Each student picks theirs the
+first time they sign in and can change it from the account menu; the data of
+every career is kept. The backend keeps the academic catalog of all of them in
+PostgreSQL. The first manual refresh
 seeds it and the hourly scheduler keeps it fresh (24 h TTL). In production a
 daily GitHub Actions workflow triggers the refresh instead, with a 70 h TTL and
-the `X-Refresh-Key` header (see [docs/deployment.md](docs/deployment.md)). The refresh and
+the `X-Refresh-Key` header, one career at a time with a 30 s ± 10 s pause between
+portal requests (see [docs/deployment.md](docs/deployment.md) and
+[docs/web-scraper.md](docs/web-scraper.md)). The refresh and
 status endpoints require an authenticated administrator: a valid session (JWT
 in the `cg_session` cookie or an `Authorization: Bearer <jwt>` header) whose
 email is listed in `SCRAPER_ADMIN_EMAILS`.
