@@ -58,12 +58,31 @@
   font-weight: 600;
 }
 
+/* Both ways in share the same width; Google is the primary one. */
+.cg-login__actions {
+  display: grid;
+  gap: var(--cg-space-3);
+  width: min(22rem, 100%);
+  margin-top: var(--cg-space-2);
+}
+
 .cg-login__copy .cg-button {
   min-height: var(--cg-control-lg);
-  margin-top: var(--cg-space-2);
   padding: 0 var(--cg-space-5);
   font-size: var(--cg-text-md);
   text-decoration: none;
+}
+
+.cg-login__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cg-space-3);
+  width: min(28rem, 100%);
+}
+
+.cg-login__error svg {
+  flex: none;
+  margin-top: 0.2em;
 }
 
 @media (max-width: 899px) {

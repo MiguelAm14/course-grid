@@ -13,12 +13,16 @@ const logout = vi.fn();
 
 const plan = { code: '1', name: 'INGENIERIA EN SISTEMAS COMPUTACIONALES', subjects: 60, activeOfferings: 142, lastSuccessAt: null };
 
-function renderBar(options: { withData: boolean; userPlan: string | null }) {
+function renderBar(options: { withData: boolean; userPlan: string | null; guest?: boolean }) {
   const auth = {
     status: 'authenticated',
-    user: { id: 'u', email: 'ana@example.com', name: 'Ana Torres', plan: options.userPlan },
+    user: options.guest
+      ? { id: 'g', email: null, name: null, plan: options.userPlan, isGuest: true }
+      : { id: 'u', email: 'ana@example.com', name: 'Ana Torres', plan: options.userPlan, isGuest: false },
     login: vi.fn(),
     logout,
+    startGuest: vi.fn(),
+    leaveGuest: vi.fn(),
     setUserPlan: vi.fn(),
   } as unknown as AuthContextValue;
   const data = { plan, plans: [plan] } as unknown as StudentDataValue;
@@ -77,5 +81,44 @@ describe('TopBar account menu', () => {
     expect(screen.queryByText('Carrera')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Cambiar carrera' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
+  });
+});
+
+describe('TopBar guest menu', () => {
+  it('shows a person icon and «Invitado» instead of a name and email', () => {
+    renderBar({ withData: true, userPlan: '1', guest: true });
+
+    const button = screen.getByRole('button', { name: 'Cuenta de invitado' });
+    expect(button.textContent).toBe('');
+    expect(button.querySelector('svg')).toBeTruthy();
+
+    fireEvent.click(button);
+    expect(screen.getByText('Invitado')).toBeTruthy();
+    expect(screen.getByText('Sin cuenta de Google')).toBeTruthy();
+    expect(screen.getByText('Ingeniería en Sistemas Computacionales')).toBeTruthy();
+  });
+
+  it('offers Google and leaving, and no «Cerrar sesión»', () => {
+    renderBar({ withData: true, userPlan: '1', guest: true });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cuenta de invitado' }));
+
+    expect(
+      screen.getByRole('link', { name: 'Entrar con Google' }).getAttribute('href'),
+    ).toBe('http://localhost:3000/api/auth/google');
+    expect(screen.queryByRole('button', { name: 'Cerrar sesión' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salir del modo invitado' }));
+    expect(screen.getByRole('dialog', { name: '¿Salir del modo invitado?' })).toBeTruthy();
+  });
+
+  it('works while the guest has not picked a career', () => {
+    renderBar({ withData: false, userPlan: null, guest: true });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cuenta de invitado' }));
+
+    expect(screen.getByText('Invitado')).toBeTruthy();
+    expect(screen.queryByText('Carrera')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Salir del modo invitado' })).toBeTruthy();
   });
 });

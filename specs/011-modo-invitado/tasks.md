@@ -288,75 +288,75 @@ mockups aprobados (FR-001, FR-007, FR-008, FR-008a, FR-012, FR-015, FR-021).
 
 ### Tests (escribir primero; deben fallar)
 
-- [ ] T031 [P] [US1] En `apps/frontend/src/pages/LoginPage.test.tsx`:
+- [X] T031 [P] [US1] En `apps/frontend/src/pages/LoginPage.test.tsx`:
   - «Continuar como invitado» es un botón secundario bajo «Iniciar sesión con
     Google»;
   - al tocarlo hace `POST /auth/guest` y deja la sesión cargada;
   - mientras espera está desactivado;
   - un `429` muestra la alerta con el mensaje del contrato;
   - no hay ningún texto con «15 días» ni «perder».
-- [ ] T032 [P] [US1] Crear `apps/frontend/src/components/GuestNotice.test.tsx`:
+- [X] T032 [P] [US1] Crear `apps/frontend/src/components/GuestNotice.test.tsx`:
   - el texto del contrato;
   - «Entrar con Google» apunta a `buildLoginUrl()`;
   - «Cerrar aviso» lo oculta;
   - `AppLayout` lo muestra solo a invitados, sigue oculto al cambiar de pestaña
     y vuelve al montar de nuevo.
-- [ ] T033 [P] [US1] En `apps/frontend/src/components/TopBar.test.tsx`, el menú de un invitado:
+- [X] T033 [P] [US1] En `apps/frontend/src/components/TopBar.test.tsx`, el menú de un invitado:
   - botón «Cuenta de invitado» con ícono, sin iniciales;
   - «Invitado» y «Sin cuenta de Google»;
   - la sección «Carrera»;
   - «Entrar con Google» y «Salir del modo invitado», sin «Cerrar sesión»;
   - también sin `StudentDataContext` (pantalla de elegir carrera).
-- [ ] T034 [P] [US4] Crear `apps/frontend/src/components/LeaveGuestDialog.test.tsx`:
+- [X] T034 [P] [US4] Crear `apps/frontend/src/components/LeaveGuestDialog.test.tsx`:
   - el título y el texto del contrato;
   - «Cancelar» y Escape cierran sin llamar a la API;
   - «Borrar y salir» hace `DELETE /auth/guest` y deja la sesión anónima;
   - un error deja la ventana abierta con una alerta;
   - «Entrar con Google» apunta a `buildLoginUrl()`;
   - ventana desde 640 px y hoja inferior debajo.
-- [ ] T035 [P] [US2] En `apps/frontend/src/auth/SessionRoot.test.tsx`,
+- [X] T035 [P] [US2] En `apps/frontend/src/auth/SessionRoot.test.tsx`,
   `?auth=merged` muestra «Agregamos lo que hiciste como invitado a tu cuenta.» y
   quita el parámetro de la dirección.
-- [ ] T036 [P] [US1] Crear o ampliar `apps/frontend/src/pages/PrivacyPage.test.tsx`:
+- [X] T036 [P] [US1] Crear o ampliar `apps/frontend/src/pages/PrivacyPage.test.tsx`:
   - la sección «Modo invitado» dice qué se guarda, que se liga al navegador,
     que se borra al salir o tras 15 días sin uso, y qué pasa al entrar con
     Google.
 
 ### Implementation
 
-- [ ] T037 [US1] En `apps/frontend/src/auth/auth-context.ts` y `AuthProvider.tsx`:
+- [X] T037 [US1] En `apps/frontend/src/auth/auth-context.ts` y `AuthProvider.tsx`:
   - `startGuest()`: `POST /auth/guest` y luego fija `user`; lanza `ApiError` con
     el `status`;
   - `leaveGuest()`: `DELETE /auth/guest` y luego deja la sesión anónima.
-- [ ] T038 [US1] En `apps/frontend/src/pages/LoginPage.tsx` + `.css`: el botón
+- [X] T038 [US1] En `apps/frontend/src/pages/LoginPage.tsx` + `.css`: el botón
   «Continuar como invitado» y la alerta de `429`. Comparar con
   `01-entrada-escritorio-claro.png`, `02-entrada-celular-oscuro.png` y
   `03-limite-celular-claro.png`. Hace pasar T031.
-- [ ] T039 [US1] Crear `apps/frontend/src/components/GuestNotice.tsx` + `.css` y
+- [X] T039 [US1] Crear `apps/frontend/src/components/GuestNotice.tsx` + `.css` y
   mostrarlo en `AppLayout.tsx` arriba del contenido de la hoja. El estado de
   cerrado vive en `AppLayout` y vuelve con cada carga. Comparar con
   `04-aviso-inicio-escritorio-claro.png` y `05-aviso-celular-claro.png`. Hace
   pasar T032.
-- [ ] T040 [US1] En `apps/frontend/src/components/TopBar.tsx` + `.css`, el menú
+- [X] T040 [US1] En `apps/frontend/src/components/TopBar.tsx` + `.css`, el menú
   del invitado. «Salir del modo invitado» abre `LeaveGuestDialog`. Comparar con
   `06-menu-invitado-escritorio-oscuro.png`. Hace pasar T033.
-- [ ] T041 [US4] Crear `apps/frontend/src/components/LeaveGuestDialog.tsx` +
+- [X] T041 [US4] Crear `apps/frontend/src/components/LeaveGuestDialog.tsx` +
   `.css` sobre `BottomSheet` (con `modal` desde 640 px). Comparar con
   `07-salir-ventana-claro.png`. Hace pasar T034.
-- [ ] T042 [US2] En `apps/frontend/src/auth/SessionRoot.tsx`, leer
+- [X] T042 [US2] En `apps/frontend/src/auth/SessionRoot.tsx`, leer
   `?auth=merged`, mostrar el aviso con `showToast` y quitar el parámetro con
   `replace`. Comparar con `08-fusion-aviso-escritorio-claro.png`. Hace pasar
   T035.
-- [ ] T043 [P] [US1] En `apps/frontend/src/pages/PrivacyPage.tsx`, agregar la
+- [X] T043 [P] [US1] En `apps/frontend/src/pages/PrivacyPage.tsx`, agregar la
   sección «Modo invitado». Hace pasar T036.
-- [ ] T044 [US1] Verificación visual con Playwright contra los PNG 01–08, en
+- [X] T044 [US1] Verificación visual con Playwright contra los PNG 01–08, en
   claro y oscuro, a 1280 y 390 px, con la API local. Probar también el recorrido
   de quickstart §6, incluida la fusión con un cliente de Google local si está
   configurado.
 
 ### Checks del PR C
 
-- [ ] T045 En frontend: lint, test y build. Buscar «15 días» y «perder» en
+- [X] T045 En frontend: lint, test y build. Buscar «15 días» y «perder» en
   `apps/frontend/src`: solo deben aparecer en `PrivacyPage` y
   `LeaveGuestDialog` (FR-008a). Abrir el PR C.
 

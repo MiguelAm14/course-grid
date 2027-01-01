@@ -110,3 +110,17 @@
 .cg-topbar__plan button {
   gap: var(--cg-space-2);
 }
+
+/* Guest menu (spec 011): the way to keep the data, and the way out. */
+.cg-topbar__menu .cg-topbar__google,
+.cg-topbar__menu .cg-topbar__leave {
+  gap: var(--cg-space-2);
+}
+
+.cg-topbar__menu .cg-topbar__google {
+  font-weight: 700;
+}
+
+.cg-topbar__menu .cg-topbar__leave {
+  color: var(--cg-warn);
+}

@@ -1,0 +1,58 @@
+.cg-leave-guest__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cg-space-3);
+}
+
+.cg-leave-guest__head h2 {
+  margin: 0;
+}
+
+.cg-leave-guest__close {
+  display: grid;
+  place-items: center;
+  width: var(--cg-touch);
+  height: var(--cg-touch);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cg-ink);
+}
+
+.cg-leave-guest__close:hover {
+  background: var(--cg-soft);
+}
+
+.cg-leave-guest__note {
+  margin: var(--cg-space-1) 0 0;
+  color: var(--cg-muted);
+}
+
+.cg-leave-guest__error {
+  margin-top: var(--cg-space-3);
+  color: var(--cg-warn);
+  font-weight: 600;
+}
+
+/* Phone: the way out to Google first, stacked; window: in the mockup's order. */
+.cg-leave-guest__actions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--cg-space-3);
+}
+
+.cg-leave-guest__actions .cg-button {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .cg-leave-guest__actions {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+
+  .cg-leave-guest__actions .cg-button {
+    width: auto;
+  }
+}

@@ -8,6 +8,10 @@ export interface AuthContextValue {
   user: AuthUser | null;
   login: () => void;
   logout: () => Promise<void>;
+  /** Starts guest mode (spec 011). Rejects with `ApiError`; 429 = too many guests. */
+  startGuest: () => Promise<void>;
+  /** Leaves guest mode: the server deletes the guest and its data. */
+  leaveGuest: () => Promise<void>;
   /** Records the career the account just picked, without reloading the session. */
   setUserPlan: (plan: string) => void;
 }
