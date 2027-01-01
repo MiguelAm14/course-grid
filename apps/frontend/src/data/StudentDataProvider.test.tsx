@@ -166,4 +166,29 @@ describe('StudentDataProvider', () => {
     expect(probe.current?.errors.saved).toContain('horarios guardados');
     expect(probe.current?.errors.progress).toBeUndefined();
   });
+
+  it('starts over when the career of the account changes', async () => {
+    const fetchMock = stubApi();
+    const { rerender } = render(
+      <StudentDataProvider key="1" plan="1">
+        <Probe />
+      </StudentDataProvider>,
+    );
+    await screen.findByText('1/1/1/true');
+    fetchMock.mockClear();
+
+    stubApi({
+      '/preferences': () =>
+        json({ selectedSubjects: [], exclusions: [], hours: { desde: null, hasta: null } }),
+      '/saved-schedules': () => json([]),
+    });
+    rerender(
+      <StudentDataProvider key="2" plan="2">
+        <Probe />
+      </StudentDataProvider>,
+    );
+
+    await screen.findByText('1/0/0/false');
+    await waitFor(() => expect(probe.current?.plan?.code).toBe('2'));
+  });
 });

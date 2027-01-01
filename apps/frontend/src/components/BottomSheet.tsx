@@ -12,6 +12,8 @@ export interface BottomSheetProps {
   children: ReactNode;
   /** Pinned under the scrolling content, such as «Ver las 12 opciones». */
   footer?: ReactNode;
+  /** A centred window instead of a sheet from the bottom, for wide screens. */
+  modal?: boolean;
 }
 
 /**
@@ -19,7 +21,7 @@ export interface BottomSheetProps {
  * it is open, Escape or the backdrop close it, and focus goes back to the
  * control that opened it.
  */
-export function BottomSheet({ labelledBy, onClose, children, footer }: BottomSheetProps) {
+export function BottomSheet({ labelledBy, onClose, children, footer, modal = false }: BottomSheetProps) {
   const sheet = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -59,7 +61,7 @@ export function BottomSheet({ labelledBy, onClose, children, footer }: BottomShe
   }
 
   return (
-    <div className="cg-sheet-dialog">
+    <div className={`cg-sheet-dialog${modal ? ' cg-sheet-dialog--modal' : ''}`}>
       <div className="cg-sheet-dialog__backdrop" aria-hidden="true" onClick={onClose} />
       <div
         ref={sheet}
