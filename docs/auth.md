@@ -29,6 +29,10 @@ Definidas en `apps/backend/.env.example`:
 | `FRONTEND_URL` | `http://localhost:5173` | Origen del SPA (CORS y redirecciones). |
 | `COOKIE_SECURE` | `false` (true en producción) | Marca la cookie `Secure` (requiere HTTPS). |
 | `SCRAPER_ADMIN_EMAILS` | — | Correos (separados por coma) que pueden usar los endpoints de scraper. |
+| `GUEST_SESSION_DAYS` | `15` | Vida de la sesión de un invitado y días sin uso tras los que se borra. |
+| `GUEST_LIMIT_PER_HOUR` | `30` | Invitados que una misma dirección de red puede crear por hora. |
+| `TRUST_PROXY` | — | Saltos de proxy que Express debe creer (`req.ip`). Ver [deployment.md](./deployment.md). |
+| `GUEST_DEBUG_IP` | `false` | `true` registra la dirección que ve el límite, enmascarada, para elegir `TRUST_PROXY`. |
 
 ## Flujo
 
@@ -55,6 +59,9 @@ Definidas en `apps/backend/.env.example`:
 | `GET` | `/api/auth/me` | `JwtAuthGuard` | `{ user, expiresAt }` o `401`. `user.plan` es la clave de la carrera de la cuenta o `null` |
 | `PUT` | `/api/account/plan` | `JwtAuthGuard` | Elige o cambia la carrera (`{ plan }` → `{ plan }`); `404` si la clave no existe, `400` si es inválida |
 | `POST` | `/api/auth/logout` | ninguna (idempotente) | Revoca la sesión y borra la cookie |
+| `POST` | `/api/auth/guest` | pública | Crea un invitado y su sesión (`201`), reutiliza una sesión válida (`200`) o responde `429` por el límite |
+| `DELETE` | `/api/auth/guest` | `JwtAuthGuard` | Borra al invitado y todos sus datos (`204`); `403` si la cuenta es de Google |
+| `POST` | `/api/guests/cleanup` | `X-Refresh-Key` o administrador | Borra a los invitados sin uso (`{ deleted }`) |
 
 ## Carrera de la cuenta
 
@@ -63,6 +70,28 @@ base en cada petición y `AuthUser.plan` sale de ahí, así que un cambio se ve 
 inmediato. Los endpoints del alumno (avance, preferencias, generación y
 guardados) usan siempre la carrera de la sesión y nunca la que mande el cliente;
 una cuenta sin carrera recibe `409 «Elige tu carrera primero.»`.
+
+## Modo invitado
+
+Un invitado es un `User` con `isGuest = true` y sin `googleId`, `email` ni
+`name` (la restricción `User_identity_check` exige esos tres datos a todo lo que
+no sea invitado). No guarda ningún dato personal ni la dirección de red.
+
+- **Sesión**: el mismo JWT y la misma cookie `cg_session`, pero con
+  `GUEST_SESSION_DAYS` de vida. Es deslizante: `GET /auth/me` pone al día
+  `lastSeenAt` y renueva la cookie cuando el último uso tiene más de una hora.
+  Las cuentas de Google nunca se renuevan ni se tocan ahí.
+- **Límite**: `POST /auth/guest` cuenta las creaciones por `req.ip` en una
+  ventana deslizante de una hora (`GUEST_LIMIT_PER_HOUR`), en memoria del
+  proceso. Detrás del proxy de Render hay que declarar `TRUST_PROXY`; sin él
+  todos los visitantes comparten la dirección del proxy.
+- **Administración**: un invitado no tiene correo, así que nunca coincide con
+  `SCRAPER_ADMIN_EMAILS` y los endpoints de scraper le responden `403`.
+- **Salir**: `DELETE /auth/guest` borra la fila y, por cascada, todo lo suyo.
+- **Limpieza**: `GuestCleanupService.deleteInactive` borra a los invitados con
+  `lastSeenAt` anterior a `GUEST_SESSION_DAYS`. En producción la dispara el paso
+  «Delete inactive guests» del workflow diario (`POST /guests/cleanup`); en
+  local, un `@Cron` a las 4:00.
 
 ## Cookie de sesión
 

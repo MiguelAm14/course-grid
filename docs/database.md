@@ -152,6 +152,13 @@ it are handled.
   photo and the global hour range (`earliestStartMin` «entro después de» and
   `latestEndMin` «salgo antes de», minutes since midnight, both nullable). `tokenVersion`
   (default `0`) is incremented on logout to revoke previously issued JWTs.
+  `googleId`, `email` and `name` are nullable only because of guests (spec
+  011): `isGuest` (default `false`) marks an anonymous account, `lastSeenAt`
+  (default `now()`, indexed with `isGuest`) is its last use, and the manual
+  `CHECK` constraint `User_identity_check` requires the three Google fields
+  whenever `isGuest` is false. A guest is deleted after `GUEST_SESSION_DAYS`
+  without use and every `userId` foreign key cascades, so nothing is left
+  behind. The migration `guest_users` adds all of this.
   `planId` (nullable foreign key to `AcademicPlan`, `onDelete: SetNull`,
   indexed) is the student's career: null until they pick one. The student's
   data is **not** copied per career: approvals, selections, exclusions and saved

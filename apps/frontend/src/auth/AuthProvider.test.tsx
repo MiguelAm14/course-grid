@@ -11,6 +11,7 @@ const user: AuthUser = {
   name: 'Ana',
   photoUrl: null,
   plan: '1',
+  isGuest: false,
 };
 
 function Probe() {

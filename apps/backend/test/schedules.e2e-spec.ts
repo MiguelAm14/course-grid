@@ -12,7 +12,6 @@ import type {
   AcademicPlan,
   Professor,
   Subject,
-  User,
 } from '../src/generated/prisma/client.js';
 import { PrismaModule } from '../src/prisma/prisma.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -20,6 +19,7 @@ import { SchedulesModule } from '../src/schedules/schedules.module.js';
 import {
   authCookie,
   createTestUser,
+  type TestUser,
   deleteTestUsers,
   signSessionToken,
 } from './fixtures/auth.fixture.js';
@@ -48,7 +48,7 @@ describeDb('Schedules API (e2e)', () => {
   let subjectA: Subject;
   let subjectB: Subject;
   let professorAna: Professor;
-  let user: User;
+  let user: TestUser;
   const emails: string[] = [];
   const professorNames: string[] = [];
 

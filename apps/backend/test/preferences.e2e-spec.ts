@@ -22,6 +22,7 @@ import { PreferencesModule } from '../src/preferences/preferences.module.js';
 import {
   authCookie,
   createTestUser,
+  type TestUser,
   deleteTestUsers,
   signSessionToken,
 } from './fixtures/auth.fixture.js';
@@ -38,8 +39,8 @@ describeDb('Preferences API (e2e)', () => {
   let subjectB: Subject;
   let professorA: Professor;
   let professorB: Professor;
-  let userA: User;
-  let userB: User;
+  let userA: TestUser;
+  let userB: TestUser;
   const emails: string[] = [];
   const professorNames: string[] = [];
 

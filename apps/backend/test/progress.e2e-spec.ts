@@ -20,6 +20,7 @@ import { ProgressModule } from '../src/progress/progress.module.js';
 import {
   authCookie,
   createTestUser,
+  type TestUser,
   deleteTestUsers,
   signSessionToken,
 } from './fixtures/auth.fixture.js';
@@ -37,8 +38,8 @@ describeDb('Progress API (e2e)', () => {
   let subjectA: Subject;
   let subjectB: Subject;
   let notOffered: Subject;
-  let userA: User;
-  let userB: User;
+  let userA: TestUser;
+  let userB: TestUser;
   const emails: string[] = [];
 
   async function deletePlan(code: string): Promise<void> {

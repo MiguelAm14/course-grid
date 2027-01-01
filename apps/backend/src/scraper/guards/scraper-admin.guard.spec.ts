@@ -8,7 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { describe, expect, it } from 'vitest';
 import { ScraperAdminGuard } from './scraper-admin.guard.js';
 
-function contextWith(email?: string): ExecutionContext {
+function contextWith(email?: string | null): ExecutionContext {
   return {
     switchToHttp: () => ({
       getRequest: () =>
@@ -47,6 +47,12 @@ describe('ScraperAdminGuard', () => {
       guardWith('admin@example.com').canActivate(
         contextWith('student@example.com'),
       ),
+    ).toThrow(ForbiddenException);
+  });
+
+  it('rejects a guest, whose email is null', () => {
+    expect(() =>
+      guardWith('admin@example.com').canActivate(contextWith(null)),
     ).toThrow(ForbiddenException);
   });
 

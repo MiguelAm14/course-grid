@@ -28,6 +28,7 @@ const session = {
     name: 'Ana',
     photoUrl: null,
     plan: '1',
+    isGuest: false,
   },
   expiresAt: '2026-11-20T00:00:00.000Z',
 };

@@ -63,7 +63,7 @@ en PRs medianos:
 
 ### Tests (escribir primero; deben fallar)
 
-- [ ] T001 [P] [US1] Crear `apps/backend/test/guest-session.e2e-spec.ts` ([contracts/guest-session.md](./contracts/guest-session.md)):
+- [X] T001 [P] [US1] Crear `apps/backend/test/guest-session.e2e-spec.ts` ([contracts/guest-session.md](./contracts/guest-session.md)):
   - `POST /auth/guest` sin cookie da `201`, `Set-Cookie` con unos 15 días y
     `user.isGuest: true`, con `email`, `name` y `plan` en `null`;
   - con esa cookie da `200` y el mismo `user.id`; con una cookie inválida crea
@@ -75,39 +75,39 @@ en PRs medianos:
     filas; con una sesión de Google da `403` y sin sesión da `401`;
   - con `GUEST_LIMIT_PER_HOUR=3`, el cuarto `POST` sin cookie da `429` con el
     mensaje del contrato.
-- [ ] T002 [P] [US1] En el mismo archivo, la renovación de `GET /auth/me`:
+- [X] T002 [P] [US1] En el mismo archivo, la renovación de `GET /auth/me`:
   - un invitado con `lastSeenAt` de hace 2 h recibe `Set-Cookie` nuevo, un
     `expiresAt` posterior y `lastSeenAt` actualizado;
   - con `lastSeenAt` de hace 10 min no recibe cookie;
   - una cuenta de Google nunca recibe cookie ni cambia su `lastSeenAt`.
-- [ ] T003 [P] [US3] Crear `apps/backend/test/guest-cleanup.e2e-spec.ts` ([contracts/guest-cleanup.md](./contracts/guest-cleanup.md)):
+- [X] T003 [P] [US3] Crear `apps/backend/test/guest-cleanup.e2e-spec.ts` ([contracts/guest-cleanup.md](./contracts/guest-cleanup.md)):
   - se siembran un invitado usado hace 3 días, uno de hace 16 días con avance y
     horarios, y una cuenta de Google con `lastSeenAt` de hace 100 días;
   - `POST /guests/cleanup` con `X-Refresh-Key` responde `{ deleted: 1 }` y solo
     desaparece el de 16 días, con sus filas;
   - la segunda corrida responde `{ deleted: 0 }`;
   - sin clave ni sesión de administrador da `401`.
-- [ ] T004 [P] [US1] Crear `apps/backend/test/user-identity-check.e2e-spec.ts`:
+- [X] T004 [P] [US1] Crear `apps/backend/test/user-identity-check.e2e-spec.ts`:
   - insertar con SQL un usuario con `isGuest = false` y `email` nulo falla por
     `User_identity_check`;
   - un invitado con `googleId`, `email` y `name` nulos se inserta bien.
-- [ ] T005 [P] [US1] Crear `apps/backend/src/auth/guest-limiter.spec.ts`, con reloj falso:
+- [X] T005 [P] [US1] Crear `apps/backend/src/auth/guest-limiter.spec.ts`, con reloj falso:
   - 30 creaciones por dirección en una hora pasan y la 31 no;
   - la ventana se desliza;
   - direcciones distintas no se afectan;
   - las entradas viejas se limpian.
-- [ ] T006 [P] [US1] En `apps/backend/src/auth/auth.service.spec.ts`:
+- [X] T006 [P] [US1] En `apps/backend/src/auth/auth.service.spec.ts`:
   - `createGuest` crea `isGuest` sin datos personales;
   - `touchGuest` solo escribe si pasó más de 1 h y solo para invitados;
   - `deleteGuest` rechaza una cuenta de Google;
   - `toAuthUser` de un invitado da `isGuest: true`, con `email` y `name` en
     `null`;
   - `issueSession` de un invitado expira en `GUEST_SESSION_DAYS`.
-- [ ] T007 [P] [US1] En `apps/backend/src/auth/auth.controller.spec.ts`:
+- [X] T007 [P] [US1] En `apps/backend/src/auth/auth.controller.spec.ts`:
   - `POST /auth/guest` responde `201`, `200` o `429`;
   - `DELETE /auth/guest` borra y limpia la cookie;
   - `me` vuelve a poner la cookie solo cuando `touchGuest` dice que renovó.
-- [ ] T008 [P] [US3] Tests unitarios:
+- [X] T008 [P] [US3] Tests unitarios:
   - en `apps/backend/src/scraper/guards/scraper-admin.guard.spec.ts`, una sesión
     con `email: null` da `403`;
   - crear `apps/backend/src/guests/guest-cleanup.service.spec.ts`: el corte es
@@ -116,7 +116,7 @@ en PRs medianos:
 
 ### Implementation
 
-- [ ] T009 [US1] Esquema y migración ([data-model.md](./data-model.md)):
+- [X] T009 [US1] Esquema y migración ([data-model.md](./data-model.md)):
   - En `apps/backend/prisma/schema.prisma`: `User.googleId String? @unique`,
     `email String? @unique`, `name String?`,
     `isGuest Boolean @default(false)`, `lastSeenAt DateTime @default(now())` y
@@ -128,24 +128,24 @@ en PRs medianos:
   - Aplicar la migración y correr `db:format`, `db:validate` y `prisma
     generate`.
   - Actualizar `docs/database.md` en el mismo cambio.
-- [ ] T010 [US1] Contratos en `packages/shared/src/`:
+- [X] T010 [US1] Contratos en `packages/shared/src/`:
   - en `auth.ts`: `AuthUser.isGuest: boolean`, `email: string | null`,
     `name: string | null` y `AuthRedirectResult = 'oauth_failed' | 'merged'`;
   - nuevo `guests.ts` con `GuestCleanupResponse { deleted: number }`;
   - exportar en `index.ts` y correr `npm run build:shared`.
-- [ ] T011 [US1] Configuración del invitado:
+- [X] T011 [US1] Configuración del invitado:
   - en `apps/backend/src/auth/auth.config.ts`: `guestSessionDays`
     (`GUEST_SESSION_DAYS`, 15), `guestLimitPerHour` (`GUEST_LIMIT_PER_HOUR`,
     30) y `guestDebugIp` (`GUEST_DEBUG_IP`);
   - documentar las tres y `TRUST_PROXY` en `apps/backend/.env.example`.
-- [ ] T012 [US1] Crear `apps/backend/src/auth/guest-limiter.ts`:
+- [X] T012 [US1] Crear `apps/backend/src/auth/guest-limiter.ts`:
   - clase inyectable, una por proceso, con `tryAcquire(address, now)`;
   - ventana deslizante de 1 h con el límite configurado;
   - guarda solo marcas de tiempo por dirección y poda en cada llamada;
   - registrarla en `auth.module.ts`.
 
   Hace pasar T005.
-- [ ] T013 [US1] En `apps/backend/src/auth/auth.service.ts`:
+- [X] T013 [US1] En `apps/backend/src/auth/auth.service.ts`:
   - `toAuthUser` con `isGuest` y los campos nulos;
   - `issueSession(user)` usa `expiresIn` de `GUEST_SESSION_DAYS` si es
     invitado;
@@ -155,7 +155,7 @@ en PRs medianos:
   - `validateGoogleUser` ajusta los tipos por los campos nulos.
 
   Hace pasar T006.
-- [ ] T014 [US1] En `apps/backend/src/auth/auth.controller.ts`:
+- [X] T014 [US1] En `apps/backend/src/auth/auth.controller.ts`:
   - `POST /auth/guest`: reutiliza una sesión válida con `200`; si no, pasa por
     el limitador con `req.ip` (`429` con el mensaje) y crea el invitado con la
     cookie y `201`;
@@ -167,10 +167,10 @@ en PRs medianos:
     octetos.
 
   Hace pasar T001, T002 y T007.
-- [ ] T015 [US1] En `apps/backend/src/app.setup.ts`, aplicar
+- [X] T015 [US1] En `apps/backend/src/app.setup.ts`, aplicar
   `app.set('trust proxy', …)` desde `TRUST_PROXY` (número de saltos) cuando esté
-  definida. Agregar un test en `app.setup.spec.ts` si existe, o en el e2e de T001.
-- [ ] T016 [US3] Crear el módulo `apps/backend/src/guests/`:
+  definida. Sin test propio: se comprobará con `GUEST_DEBUG_IP` en producción (T048).
+- [X] T016 [US3] Crear el módulo `apps/backend/src/guests/`:
   - `guest-cleanup.service.ts`: `deleteInactive(now)` con un `deleteMany`, más
     `@Cron(CronExpression.EVERY_DAY_AT_4AM)`;
   - `guests.controller.ts`: `POST /guests/cleanup` con `ScraperAccessGuard` y
@@ -180,32 +180,32 @@ en PRs medianos:
     `GuestsModule` en `app.module.ts`.
 
   Hace pasar T003 y T008.
-- [ ] T017 [US4] En `apps/backend/src/scraper/guards/scraper-admin.guard.ts`,
+- [X] T017 [US4] En `apps/backend/src/scraper/guards/scraper-admin.guard.ts`,
   comprobar que un `email` nulo nunca coincide; cambiarlo solo si hace falta.
-- [ ] T018 [US1] Ajustar el resto del backend y los fixtures a los campos nulos:
+- [X] T018 [US1] Ajustar el resto del backend y los fixtures a los campos nulos:
   - `apps/backend/test/fixtures/auth.fixture.ts` con `isGuest: false`;
   - los specs que construyen `AuthUser`;
   - cualquier uso de `user.email` o `user.name` que suponga texto.
-- [ ] T019 [US1] Ajustes mínimos en el frontend para que compile con el contrato
+- [X] T019 [US1] Ajustes mínimos en el frontend para que compile con el contrato
   nuevo, sin pantalla nueva:
   - en `components/TopBar.tsx`, las iniciales toleran `name` nulo y el correo
     nulo no se muestra;
   - los fixtures de los tests reciben `isGuest: false`.
-- [ ] T020 [US3] En `.github/workflows/refresh-catalog.yml`, agregar el paso
+- [X] T020 [US3] En `.github/workflows/refresh-catalog.yml`, agregar el paso
   «Delete inactive guests»:
   - va entre «Wake the server» y «Refresh every career»;
   - hace `POST ${APP_URL}/api/guests/cleanup` con el mismo archivo de cabecera
     de la clave;
   - escribe «Invitados borrados: N» en el resumen;
   - lleva `continue-on-error: true` para no frenar el refresh.
-- [ ] T021 [P] [US1] Documentar en `docs/auth.md`:
+- [X] T021 [P] [US1] Documentar en `docs/auth.md`:
   - la sesión de invitado, sus endpoints y la renovación;
   - el límite por dirección y `TRUST_PROXY`;
   - la limpieza.
 
 ### Checks del PR A
 
-- [ ] T022 En backend: `db:validate`, `db:status` limpio, `lint:check`, test,
+- [X] T022 En backend: `db:validate`, `db:status` limpio, `lint:check`, test,
   test:e2e y build. En frontend: lint, test y build. Abrir el PR A.
 
 **Checkpoint**: un invitado vive, se renueva y se borra desde la API. Ninguna

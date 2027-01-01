@@ -20,6 +20,9 @@ export function authCookie(token: string): string {
   return `cg_session=${token}`;
 }
 
+/** A Google account: the identity fields are never null (User_identity_check). */
+export type TestUser = User & { googleId: string; email: string; name: string };
+
 export interface TestUserInput {
   googleId?: string;
   email?: string;
@@ -44,11 +47,28 @@ function testUserData(overrides: TestUserInput = {}) {
 }
 
 /** Creates a test user with a unique email by default. */
-export function createTestUser(
+export async function createTestUser(
   prisma: PrismaService,
   overrides: TestUserInput = {},
+): Promise<TestUser> {
+  const user = await prisma.user.create({ data: testUserData(overrides) });
+
+  // A Google account always has these (User_identity_check).
+  return user as TestUser;
+}
+
+/** Creates a guest account (spec 011), optionally idle since `lastSeenAt`. */
+export function createTestGuest(
+  prisma: PrismaService,
+  overrides: { lastSeenAt?: Date; planId?: string | null } = {},
 ): Promise<User> {
-  return prisma.user.create({ data: testUserData(overrides) });
+  return prisma.user.create({
+    data: {
+      isGuest: true,
+      lastSeenAt: overrides.lastSeenAt ?? new Date(),
+      planId: overrides.planId ?? null,
+    },
+  });
 }
 
 /** Removes the test users created during a run. */

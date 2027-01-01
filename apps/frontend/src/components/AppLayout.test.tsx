@@ -7,7 +7,7 @@ import { ThemeProvider } from '../theme/ThemeProvider';
 import { AppLayout } from './AppLayout';
 
 const session = {
-  user: { id: 'u1', email: 'ana@example.com', name: 'Ana', photoUrl: null, plan: '1' },
+  user: { id: 'u1', email: 'ana@example.com', name: 'Ana', photoUrl: null, plan: '1', isGuest: false },
   expiresAt: '2027-01-01T00:00:00.000Z',
 };
 

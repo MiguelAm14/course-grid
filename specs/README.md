@@ -22,7 +22,7 @@ Spec Kit.
 | FO-01 | Filtros de opciones de horario (post-MVP) | [#83](https://github.com/MiguelAm14/course-grid/issues/83) | 5 | Done | [008-filtros-horarios](./008-filtros-horarios/spec.md) |
 | DE-01 | Despliegue en la nube con plan gratuito (post-MVP) | — | — | Approved | [009-despliegue-nube](./009-despliegue-nube/spec.md) |
 | CA-01 | Elegir carrera (post-MVP) | — | — | In progress | [010-elegir-carrera](./010-elegir-carrera/spec.md) |
-| GU-01 | Modo invitado (post-MVP) | — | — | Draft | [011-modo-invitado](./011-modo-invitado/spec.md) |
+| GU-01 | Modo invitado (post-MVP) | — | — | In progress | [011-modo-invitado](./011-modo-invitado/spec.md) |
 
 ## Épicas
 

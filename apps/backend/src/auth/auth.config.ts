@@ -16,6 +16,8 @@ export const OAUTH_STATE_TTL_MS = 5 * 60 * 1000;
 const DEFAULT_FRONTEND_URL = 'http://localhost:5173';
 const DEFAULT_CALLBACK_URL = 'http://localhost:3000/api/auth/google/callback';
 const DEFAULT_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const DEFAULT_GUEST_SESSION_DAYS = 15;
+const DEFAULT_GUEST_LIMIT_PER_HOUR = 30;
 
 const DURATION_FACTORS: Record<string, number> = {
   ms: 1,
@@ -35,6 +37,12 @@ export interface AuthConfig {
   sessionTtlMs: number;
   frontendUrl: string;
   cookieSecure: boolean;
+  /** Guest session lifetime and inactivity limit, in days. */
+  guestSessionDays: number;
+  /** Guests one address may create per hour. */
+  guestLimitPerHour: number;
+  /** Logs the (masked) address the limiter saw, to set `TRUST_PROXY`. */
+  guestDebugIp: boolean;
 }
 
 /** Parses durations such as `7d`, `12h`, `30m` or `500ms`. */
@@ -64,6 +72,11 @@ function toBoolean(value: string | undefined, fallback: boolean): boolean {
     return fallback;
   }
   return !['false', '0', 'no', 'off'].includes(value.trim().toLowerCase());
+}
+
+function toPositiveInt(value: string | undefined, fallback: number): number {
+  const parsed = Number(value?.trim());
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
 function normalizeUrl(value: string | undefined, fallback: string): string {
@@ -101,6 +114,15 @@ export function loadAuthConfig(config: ConfigService): AuthConfig {
       config.get<string>('COOKIE_SECURE'),
       config.get<string>('NODE_ENV') === 'production',
     ),
+    guestSessionDays: toPositiveInt(
+      config.get<string>('GUEST_SESSION_DAYS'),
+      DEFAULT_GUEST_SESSION_DAYS,
+    ),
+    guestLimitPerHour: toPositiveInt(
+      config.get<string>('GUEST_LIMIT_PER_HOUR'),
+      DEFAULT_GUEST_LIMIT_PER_HOUR,
+    ),
+    guestDebugIp: toBoolean(config.get<string>('GUEST_DEBUG_IP'), false),
   };
 }
 
