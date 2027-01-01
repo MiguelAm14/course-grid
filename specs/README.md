@@ -21,7 +21,7 @@ Spec Kit.
 | UX-01 | Refinamiento de la experiencia de usuario (post-MVP) | [#52](https://github.com/MiguelAm14/course-grid/issues/52) | 4 | Done | [007-refinamiento-ux](./007-refinamiento-ux/spec.md) |
 | FO-01 | Filtros de opciones de horario (post-MVP) | [#83](https://github.com/MiguelAm14/course-grid/issues/83) | 5 | Done | [008-filtros-horarios](./008-filtros-horarios/spec.md) |
 | DE-01 | Despliegue en la nube con plan gratuito (post-MVP) | — | — | Approved | [009-despliegue-nube](./009-despliegue-nube/spec.md) |
-| CA-01 | Elegir carrera (post-MVP) | — | — | Draft | [010-elegir-carrera](./010-elegir-carrera/spec.md) |
+| CA-01 | Elegir carrera (post-MVP) | — | — | In progress | [010-elegir-carrera](./010-elegir-carrera/spec.md) |
 
 ## Épicas
 

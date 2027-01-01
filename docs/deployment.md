@@ -219,9 +219,16 @@ Leave `SCRAPER_SCHEDULE_ENABLED` unset until a real refresh has worked (see
 ## Refreshing the offering
 
 The workflow [`refresh-catalog.yml`](../.github/workflows/refresh-catalog.yml)
-wakes the API through `/api/health`, then calls `POST /api/scraper/refresh` for
-each plan with the `X-Refresh-Key` header. Each call goes through the public
-URL, like a student's request. The run summary lists, for each plan, «vigente»
+wakes the API through `/api/health`, then lists the careers from
+`GET /api/catalog/plans` and calls `POST /api/scraper/refresh` for each one, one
+at a time, with the `X-Refresh-Key` header (there is no list of plans to
+configure: the portal's own list is the source). Each call goes through the
+public URL, like a student's request. The API waits 30 s ± 10 s between portal
+requests, so a full run over the 11 careers takes 6 to 8 minutes (the job's
+timeout is 25). If the portal answers 403, 429 or a Cloudflare check, the API
+answers 503 with `PORTAL_BLOCKED`, the run stops and the remaining careers are
+listed as «no intentada por el bloqueo»; the API then refuses portal requests
+for 6 hours. The run summary lists, for each plan, «vigente»
 (still fresh, the portal was not contacted), «actualizado» (refreshed, with the
 number of groups) or «falló» (failed, with the HTTP code).
 
