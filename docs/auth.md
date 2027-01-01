@@ -87,6 +87,20 @@ no sea invitado). No guarda ningún dato personal ni la dirección de red.
   todos los visitantes comparten la dirección del proxy.
 - **Administración**: un invitado no tiene correo, así que nunca coincide con
   `SCRAPER_ADMIN_EMAILS` y los endpoints de scraper le responden `403`.
+- **Entrar con Google desde un invitado**: la cookie del invitado viaja al
+  callback (`SameSite=Lax`, navegación de nivel superior) y
+  `GoogleStrategy` (`passReqToCallback`) se la pasa a
+  `AuthService.signInWithGoogle(perfil, guestId)`, que corre en una sola
+  transacción:
+  - **cuenta de Google nueva**: la fila del invitado pasa a ser esa cuenta (mismo
+    `id`, mismos datos, `isGuest = false`);
+  - **cuenta existente**: se fusiona. Avance, materias elegidas y profesores
+    excluidos se unen sin duplicados, los horarios guardados se mueven a la
+    cuenta, la carrera y el rango de horas de la cuenta se conservan (los del
+    invitado solo llenan lo que esté vacío) y el invitado se borra. El callback
+    redirige a `/?auth=merged`;
+  - **correo de otra identidad o cualquier error**: nada cambia, el invitado
+    sigue como estaba y el callback redirige a `/?auth=oauth_failed`.
 - **Salir**: `DELETE /auth/guest` borra la fila y, por cascada, todo lo suyo.
 - **Limpieza**: `GuestCleanupService.deleteInactive` borra a los invitados con
   `lastSeenAt` anterior a `GUEST_SESSION_DAYS`. En producción la dispara el paso

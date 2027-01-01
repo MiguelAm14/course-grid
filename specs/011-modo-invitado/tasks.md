@@ -223,7 +223,7 @@ se queda con el invitado y una cuenta existente recibe sus datos, todo o nada
 
 ### Tests (escribir primero; deben fallar)
 
-- [ ] T023 [P] [US2] Crear `apps/backend/test/guest-claim.e2e-spec.ts`, que llama a `AuthService.signInWithGoogle` ([contracts/google-claim.md](./contracts/google-claim.md)):
+- [X] T023 [P] [US2] Crear `apps/backend/test/guest-claim.e2e-spec.ts`, que llama a `AuthService.signInWithGoogle` ([contracts/google-claim.md](./contracts/google-claim.md)):
   - **Conversión**: invitado con carrera, avance, materias, exclusiones, rango y
     2 horarios, con un perfil de Google nuevo → el mismo `id` con `googleId`,
     `email` y `name`, `isGuest = false` y todas las filas intactas;
@@ -237,17 +237,17 @@ se queda con el invitado y una cuenta existente recibe sus datos, todo o nada
   - **Falla forzada a mitad de la fusión** (un espía que lanza en
     `savedSchedule.updateMany` dentro de la transacción): nada cambia y el token
     del invitado sigue valiendo.
-- [ ] T024 [P] [US2] En `apps/backend/src/auth/strategies/google.strategy.spec.ts`, con `passReqToCallback`:
+- [X] T024 [P] [US2] En `apps/backend/src/auth/strategies/google.strategy.spec.ts`, con `passReqToCallback`:
   - una cookie de invitado pasa su `id`;
   - una cookie de Google o una inválida pasan `null`;
   - `EmailConflictError` y un perfil incompleto siguen dando `false`.
-- [ ] T025 [P] [US2] En `apps/backend/src/auth/auth.controller.spec.ts`:
+- [X] T025 [P] [US2] En `apps/backend/src/auth/auth.controller.spec.ts`:
   - el callback redirige a `/?auth=merged` cuando hubo fusión y a `/` cuando no;
   - sin usuario, redirige a `/?auth=oauth_failed` sin tocar `cg_session`.
 
 ### Implementation
 
-- [ ] T026 [US2] En `apps/backend/src/auth/auth.service.ts`, crear
+- [X] T026 [US2] En `apps/backend/src/auth/auth.service.ts`, crear
   `signInWithGoogle(profile, guestId)`, que devuelve `{ user, merged }`:
   - valida el perfil y las reglas de correo de hoy;
   - corre en una transacción interactiva de Prisma;
@@ -256,22 +256,22 @@ se queda con el invitado y una cuenta existente recibe sus datos, todo o nada
   - `validateGoogleUser` queda como `signInWithGoogle(profile, null)`.
 
   Hace pasar T023.
-- [ ] T027 [US2] En `apps/backend/src/auth/strategies/google.strategy.ts`:
+- [X] T027 [US2] En `apps/backend/src/auth/strategies/google.strategy.ts`:
   - `passReqToCallback: true`;
   - leer la sesión con `extractSessionToken` y `AuthService.resolveSession`, y
     pasar el `id` solo si `isGuest`;
   - devolver `{ user, merged }` en `request.user`.
 
   Hace pasar T024.
-- [ ] T028 [US2] En `apps/backend/src/auth/auth.controller.ts`, el callback
+- [X] T028 [US2] En `apps/backend/src/auth/auth.controller.ts`, el callback
   emite la sesión de Google del usuario resultante y redirige con
   `?auth=merged` si hubo fusión. Hace pasar T025.
-- [ ] T029 [P] [US2] Documentar en `docs/auth.md` la conversión, la fusión, sus
+- [X] T029 [P] [US2] Documentar en `docs/auth.md` la conversión, la fusión, sus
   reglas y `?auth=merged`.
 
 ### Checks del PR B
 
-- [ ] T030 En backend: lint:check, test, test:e2e y build. Abrir el PR B.
+- [X] T030 En backend: lint:check, test, test:e2e y build. Abrir el PR B.
 
 **Checkpoint**: entrar con Google desde un invitado conserva el 100 % de los datos
 de ambos lados (SC-002).

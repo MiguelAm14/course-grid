@@ -1,4 +1,5 @@
 import { ConfigService } from '@nestjs/config';
+import type { Request } from 'express';
 import type { Profile } from 'passport-google-oauth20';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { User } from '../../generated/prisma/client.js';
@@ -53,51 +54,84 @@ describe('mapGoogleProfile', () => {
 });
 
 describe('GoogleStrategy', () => {
-  const auth = { validateGoogleUser: vi.fn() };
+  const auth = { signInWithGoogle: vi.fn(), resolveSession: vi.fn() };
+  const signIn = { user, merged: false };
+  const input = {
+    googleId: 'google-1',
+    email: 'ana@example.com',
+    name: 'Ana',
+    photoUrl: 'https://example.com/ana.png',
+  };
   let strategy: GoogleStrategy;
+
+  const anonymous = { cookies: {}, headers: {} } as unknown as Request;
+  const withCookie = {
+    cookies: { cg_session: 'jwt' },
+    headers: {},
+  } as unknown as Request;
 
   beforeEach(() => {
     vi.clearAllMocks();
     strategy = new GoogleStrategy(config(), auth as unknown as AuthService);
   });
 
-  it('returns the provisioned user', async () => {
-    auth.validateGoogleUser.mockResolvedValue(user);
+  it('signs in without a guest when there is no session', async () => {
+    auth.signInWithGoogle.mockResolvedValue(signIn);
 
-    await expect(strategy.validate('access', 'refresh', profile)).resolves.toBe(
-      user,
-    );
-    expect(auth.validateGoogleUser).toHaveBeenCalledWith({
-      googleId: 'google-1',
-      email: 'ana@example.com',
-      name: 'Ana',
-      photoUrl: 'https://example.com/ana.png',
+    await expect(
+      strategy.validate(anonymous, 'access', 'refresh', profile),
+    ).resolves.toBe(signIn);
+    expect(auth.signInWithGoogle).toHaveBeenCalledWith(input, null);
+    expect(auth.resolveSession).not.toHaveBeenCalled();
+  });
+
+  it('passes the guest id when the session belongs to a guest', async () => {
+    auth.resolveSession.mockResolvedValue({
+      user: { id: 'guest-1', isGuest: true },
     });
+    auth.signInWithGoogle.mockResolvedValue({ user, merged: true });
+
+    await expect(
+      strategy.validate(withCookie, 'access', 'refresh', profile),
+    ).resolves.toEqual({ user, merged: true });
+    expect(auth.signInWithGoogle).toHaveBeenCalledWith(input, 'guest-1');
+  });
+
+  it.each([
+    ['a Google session', { user: { id: 'u', isGuest: false } }],
+    ['an invalid session', null],
+  ])('ignores %s', async (_label, session) => {
+    auth.resolveSession.mockResolvedValue(session);
+    auth.signInWithGoogle.mockResolvedValue(signIn);
+
+    await strategy.validate(withCookie, 'access', 'refresh', profile);
+
+    expect(auth.signInWithGoogle).toHaveBeenCalledWith(input, null);
   });
 
   it('fails the login on an email conflict without throwing', async () => {
-    auth.validateGoogleUser.mockRejectedValue(
+    auth.signInWithGoogle.mockRejectedValue(
       new EmailConflictError('ana@example.com'),
     );
 
-    await expect(strategy.validate('access', 'refresh', profile)).resolves.toBe(
-      false,
-    );
+    await expect(
+      strategy.validate(anonymous, 'access', 'refresh', profile),
+    ).resolves.toBe(false);
   });
 
   it('fails the login on an incomplete profile without throwing', async () => {
-    auth.validateGoogleUser.mockRejectedValue(new InvalidGoogleProfileError());
+    auth.signInWithGoogle.mockRejectedValue(new InvalidGoogleProfileError());
 
-    await expect(strategy.validate('access', 'refresh', profile)).resolves.toBe(
-      false,
-    );
+    await expect(
+      strategy.validate(anonymous, 'access', 'refresh', profile),
+    ).resolves.toBe(false);
   });
 
   it('propagates unexpected errors', async () => {
-    auth.validateGoogleUser.mockRejectedValue(new Error('database down'));
+    auth.signInWithGoogle.mockRejectedValue(new Error('database down'));
 
     await expect(
-      strategy.validate('access', 'refresh', profile),
+      strategy.validate(anonymous, 'access', 'refresh', profile),
     ).rejects.toThrow('database down');
   });
 });

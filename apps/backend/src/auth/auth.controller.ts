@@ -13,9 +13,11 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { AuthSessionResponse } from '@course-grid/shared';
+import type {
+  AuthRedirectResult,
+  AuthSessionResponse,
+} from '@course-grid/shared';
 import type { Request, Response } from 'express';
-import type { User } from '../generated/prisma/client.js';
 import {
   clearOAuthStateCookieOptions,
   clearSessionCookieOptions,
@@ -25,7 +27,7 @@ import {
   sessionCookieOptions,
 } from './auth.config.js';
 import { AuthService, NotAGuestError, toAuthUser } from './auth.service.js';
-import type { AuthenticatedSession } from './auth.service.js';
+import type { AuthenticatedSession, GoogleSignIn } from './auth.service.js';
 import { GuestLimiter } from './guest-limiter.js';
 import { CurrentSession } from './decorators/current-user.decorator.js';
 import { GoogleAuthGuard } from './guards/google-auth.guard.js';
@@ -81,13 +83,13 @@ export class AuthController {
   @Get('google/callback')
   @UseGuards(GoogleAuthGuard)
   async googleCallback(
-    @Req() request: Request & { user?: User },
+    @Req() request: Request & { user?: GoogleSignIn },
     @Res() response: Response,
   ): Promise<void> {
     const authConfig = loadAuthConfig(this.config);
-    const user = request.user;
+    const signIn = request.user;
 
-    if (!user) {
+    if (!signIn) {
       response.redirect(
         HttpStatus.FOUND,
         `${authConfig.frontendUrl}/?auth=oauth_failed`,
@@ -95,14 +97,13 @@ export class AuthController {
       return;
     }
 
-    const session = await this.auth.issueSession(user);
-    response.cookie(
-      SESSION_COOKIE,
-      session.token,
-      sessionCookieOptions(authConfig, session.expiresAt),
-    );
+    await this.startSession(response, signIn.user, false);
     response.clearCookie(OAUTH_STATE_COOKIE, clearOAuthStateCookieOptions());
-    response.redirect(HttpStatus.FOUND, `${authConfig.frontendUrl}/`);
+    const result: AuthRedirectResult | null = signIn.merged ? 'merged' : null;
+    response.redirect(
+      HttpStatus.FOUND,
+      `${authConfig.frontendUrl}/${result ? `?auth=${result}` : ''}`,
+    );
   }
 
   /**
