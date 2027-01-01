@@ -48,9 +48,12 @@ estado).
 
 - Q: ¿Cómo se llama el botón para entrar sin Google? → A: «Continuar como
   invitado», la frase más usada en otras apps. Se descartó «Probar sin cuenta».
-- Q: ¿Los textos de la app dicen que los datos se borran a los 15 días? → A: no.
-  Solo dicen que el invitado puede perder su información. El plazo queda en el
-  aviso de privacidad.
+- Q: ¿Los textos de la app dicen que los datos se borran a los 15 días? → A: no,
+  y tampoco hablan de perder la información (se descartó «Puedes perder tu
+  información.»). El aviso invita a entrar con Google por lo que se gana. El
+  plazo queda solo en el aviso de privacidad.
+- Q: ¿La pantalla de entrada explica qué pasa con los datos del invitado? → A:
+  no. Solo muestra los dos botones; el aviso aparece ya dentro de la app.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -71,8 +74,7 @@ todo sigue igual, sin que se haya pedido ningún dato personal.
 **Acceptance Scenarios**:
 
 1. **Given** la pantalla de entrada, **When** el alumno la ve, **Then** encuentra
-   «Continuar como invitado» junto a «Entrar con Google», con una línea que explica que
-   su información se guarda solo en este navegador y puede perderla.
+   «Continuar como invitado» junto a «Entrar con Google», sin textos de advertencia.
 2. **Given** la pantalla de entrada, **When** el alumno toca «Continuar como invitado»,
    **Then** entra a la pantalla de elegir carrera sin que se le pida ningún dato.
 3. **Given** un invitado con carrera elegida, **When** usa Mi avance, Materias,
@@ -83,7 +85,7 @@ todo sigue igual, sin que se haya pedido ningún dato personal.
    datos.
 5. **Given** un invitado, **When** abre el menú de cuenta, **Then** ve «Invitado»
    en lugar de un nombre y un correo, su carrera, y las opciones «Entrar con
-   Google para conservar tu información» y «Salir del modo invitado».
+   Google» y «Salir del modo invitado».
 
 ---
 
@@ -108,9 +110,9 @@ conserva todo lo suyo y además tiene lo del invitado.
 **Acceptance Scenarios**:
 
 1. **Given** un invitado, **When** ve cualquier pestaña, **Then** ve un aviso
-   discreto, «Estás usando Course Grid como invitado. Puedes perder tu
-   información.», con la acción «Entrar con Google para conservarla». El aviso no
-   menciona el plazo de 15 días.
+   discreto, «Estás usando Course Grid como invitado. Entra con Google para
+   guardar lo que llevas en tu cuenta y verlo desde cualquier dispositivo.», con
+   el botón «Entrar con Google». El aviso no menciona el plazo de 15 días.
 2. **Given** un invitado que entra con una cuenta de Google que nunca ha usado
    Course Grid, **When** termina de entrar, **Then** la cuenta queda con su
    nombre y correo de Google y con todos los datos del invitado, y el aviso del
@@ -219,8 +221,7 @@ vuelve a la pantalla de entrada y que la cuenta de invitado ya no existe.
 **Entrar como invitado**
 
 - **FR-001**: La pantalla de entrada MUST ofrecer «Continuar como invitado» junto a
-  «Entrar con Google», con la línea «Como invitado, tu información se guarda solo
-  en este navegador y puedes perderla.».
+  «Entrar con Google», como opción secundaria y sin textos de advertencia.
 - **FR-002**: «Continuar como invitado» MUST crear una cuenta de invitado sin nombre,
   correo ni datos de Google, y dejar al alumno con una sesión en ese navegador.
 - **FR-003**: Un navegador con una sesión de invitado válida MUST NOT crear otra
@@ -238,15 +239,17 @@ vuelve a la pantalla de entrada y que la cuenta de invitado ya no existe.
 - **FR-006**: Un invitado MUST NOT tener acceso a las funciones de administración
   (actualizar la oferta, ver su estado), en ningún caso.
 - **FR-007**: Mientras la sesión sea de invitado, la app MUST mostrar en las
-  pestañas un aviso discreto, «Estás usando Course Grid como invitado. Puedes
-  perder tu información.», con la acción «Entrar con Google para conservarla». El
-  aviso se puede cerrar y vuelve a aparecer en la siguiente visita.
-- **FR-008**: El menú de cuenta de un invitado MUST mostrar «Invitado» y «Puedes
-  perder tu información.» en lugar del nombre y el correo, la carrera actual,
-  «Entrar con Google para conservar tu información» y «Salir del modo invitado».
-- **FR-008a**: Los textos de la app (entrada, aviso y menú) MUST NOT mencionar el
-  plazo de 15 días; solo dicen que el invitado puede perder su información. El
-  plazo se explica únicamente en el aviso de privacidad (FR-021).
+  pestañas un aviso discreto, «Estás usando Course Grid como invitado. Entra con
+  Google para guardar lo que llevas en tu cuenta y verlo desde cualquier
+  dispositivo.», con el botón «Entrar con Google». El aviso se puede cerrar y
+  vuelve a aparecer en la siguiente visita.
+- **FR-008**: El menú de cuenta de un invitado MUST mostrar «Invitado» y «Sin
+  cuenta de Google» en lugar del nombre y el correo, la carrera actual, «Entrar
+  con Google» y «Salir del modo invitado».
+- **FR-008a**: Los textos de la app MUST NOT mencionar el plazo de 15 días ni
+  hablar de perder la información: invitan a entrar con Google por lo que se gana
+  (guardar lo que lleva y verlo desde cualquier dispositivo). El plazo se explica
+  únicamente en el aviso de privacidad (FR-021).
 - **FR-009**: La sesión de un invitado MUST seguir válida mientras la use al menos
   una vez cada 15 días; cada uso extiende el plazo.
 
