@@ -12,7 +12,7 @@ const subjects = [
   { subjectId: 's5', clave: 'QUI101', materia: 'Química Orgánica', creditos: 4, approved: true },
 ];
 
-function stubApi(options: { subjects?: typeof subjects; fail?: (path: string) => boolean } = {}) {
+function stubApi(options: { subjects?: typeof subjects; fail?: (path: string) => boolean; activeOfferings?: number } = {}) {
   const calls: Array<{ method: string; path: string; body: unknown }> = [];
 
   vi.stubGlobal(
@@ -28,7 +28,7 @@ function stubApi(options: { subjects?: typeof subjects; fail?: (path: string) =>
       }
 
       const payload = path === '/catalog/plans'
-        ? [{ code: '1', name: 'Plan', subjects: 5, activeOfferings: 0, lastSuccessAt: null }]
+        ? [{ code: '1', name: 'Plan', subjects: 5, activeOfferings: options.activeOfferings ?? 5, lastSuccessAt: null }]
         : path.startsWith('/progress/subjects') && method === 'GET'
           ? { plan: '1', subjects: options.subjects ?? subjects }
           : path === '/preferences' ? { selectedSubjects: [], exclusions: [], hours: { desde: null, hasta: null } }
@@ -45,7 +45,7 @@ function stubApi(options: { subjects?: typeof subjects; fail?: (path: string) =>
 function renderPage() {
   return render(
     <MemoryRouter>
-      <StudentDataProvider>
+      <StudentDataProvider plan="1">
         <ProgressPage />
       </StudentDataProvider>
     </MemoryRouter>,
@@ -202,6 +202,13 @@ describe('ProgressPage', () => {
 
     expect(await screen.findByText(/No se guardó: Física/)).toBeTruthy();
     expect((screen.getByRole('checkbox', { name: 'Física' }) as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('says there are no groups yet when the career has none loaded', async () => {
+    stubApi({ subjects: [], activeOfferings: 0 });
+    renderPage();
+
+    expect(await screen.findByText(/Aún no hay grupos cargados para/)).toBeTruthy();
   });
 
   it('explains when the plan has no subjects', async () => {

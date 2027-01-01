@@ -8,6 +8,8 @@ export interface AuthContextValue {
   user: AuthUser | null;
   login: () => void;
   logout: () => Promise<void>;
+  /** Records the career the account just picked, without reloading the session. */
+  setUserPlan: (plan: string) => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | undefined>(

@@ -95,7 +95,7 @@ function Probe() {
 
 function renderProvider() {
   return render(
-    <StudentDataProvider>
+    <StudentDataProvider plan="1">
       <Probe />
     </StudentDataProvider>,
   );
@@ -114,7 +114,7 @@ describe('StudentDataProvider', () => {
     await screen.findByText('1/1/1/true');
 
     const urls = fetchMock.mock.calls.map(([url]) => String(url));
-    expect(urls.some((url) => url.endsWith('/progress/subjects?plan=1'))).toBe(true);
+    expect(urls.some((url) => url.endsWith('/progress/subjects'))).toBe(true);
     await waitFor(() => {
       expect(probe.current?.plan?.code).toBe('1');
       expect(probe.current?.loading).toEqual({

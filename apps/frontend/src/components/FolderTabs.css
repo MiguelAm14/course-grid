@@ -71,3 +71,10 @@
     padding: 0 var(--cg-space-3);
   }
 }
+
+/* Before the student picks a career the tabs are shown but switched off. */
+.cg-tabs__tab[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
+  pointer-events: none;
+}

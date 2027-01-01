@@ -1,0 +1,50 @@
+.cg-choose-plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cg-space-4);
+  /* Wide screens: the options breathe inside the sheet, as in the mockup. */
+  padding: var(--cg-space-4);
+}
+
+.cg-choose-plan h1 {
+  font-size: var(--cg-title);
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.cg-choose-plan__lead {
+  max-width: 56ch;
+  color: var(--cg-muted);
+}
+
+.cg-choose-plan__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cg-space-4);
+  padding-top: var(--cg-space-4);
+  border-top: 1px solid var(--cg-border);
+  color: var(--cg-muted);
+  font-size: var(--cg-text-sm);
+}
+
+.cg-choose-plan__error {
+  color: var(--cg-warn);
+  font-weight: 600;
+}
+
+/* On a phone «Continuar» stays at the bottom, within reach of the thumb. */
+@media (max-width: 639px) {
+  .cg-choose-plan {
+    padding: 0;
+  }
+
+  .cg-choose-plan__footer {
+    position: sticky;
+    bottom: 0;
+    margin: 0 calc(var(--cg-space-4) * -1) calc(var(--cg-space-6) * -1);
+    padding: var(--cg-space-3) var(--cg-space-4);
+    background: var(--cg-sheet);
+  }
+}

@@ -8,12 +8,14 @@ import type {
   SavedScheduleResponse,
 } from '@course-grid/shared';
 import { apiFetch } from '../lib/api';
-import { pickDefaultPlan } from '../lib/plans';
 import { StudentDataContext } from './student-data-context';
 import type { StudentDataValue, StudentResource } from './student-data-context';
 
 interface State {
+  /** The career of the account, from the catalog (null while it loads). */
   plan: CatalogPlanSummary | null;
+  /** Every known career, in the order the API sends them. */
+  plans: CatalogPlanSummary[];
   progress: ProgressSubject[] | null;
   preferences: PreferencesResponse | null;
   saved: SavedScheduleResponse[] | null;
@@ -21,7 +23,7 @@ interface State {
   errors: Partial<Record<StudentResource, string>>;
 }
 
-type Data = Pick<State, 'plan' | 'progress' | 'preferences' | 'saved'>;
+type Data = Pick<State, 'plan' | 'plans' | 'progress' | 'preferences' | 'saved'>;
 
 type Action =
   | { type: 'start'; resource: StudentResource }
@@ -40,6 +42,7 @@ const ERRORS: Record<StudentResource, string> = {
 
 const initialState: State = {
   plan: null,
+  plans: [],
   progress: null,
   preferences: null,
   saved: null,
@@ -77,9 +80,16 @@ function reducer(state: State, action: Action): State {
  * progress, preferences and saved schedules. Pages update it optimistically.
  * It holds no business rules.
  */
-export function StudentDataProvider({ children }: { children: ReactNode }) {
+export function StudentDataProvider({
+  plan: accountPlan,
+  children,
+}: {
+  /** Code of the career of the account; remount the provider when it changes. */
+  plan: string;
+  children: ReactNode;
+}) {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const planCode = useRef<string | null>(null);
+  const planCode = useRef<string | null>(accountPlan);
   const mounted = useRef(true);
 
   const load = useCallback(async (resource: StudentResource) => {
@@ -90,11 +100,10 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
         if (resource === 'plan' || planCode.current === null) {
           dispatch({ type: 'start', resource: 'progress' });
           const plans = await apiFetch<CatalogPlanSummary[]>('/catalog/plans');
-          const plan = pickDefaultPlan(plans);
-          planCode.current = plan?.code ?? null;
+          const plan = plans.find((item) => item.code === planCode.current) ?? null;
 
           if (mounted.current) {
-            dispatch({ type: 'done', resource: 'plan', data: { plan } });
+            dispatch({ type: 'done', resource: 'plan', data: { plan, plans } });
           }
         }
 
@@ -107,7 +116,7 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
 
         try {
           const response = await apiFetch<ProgressResponse>(
-            `/progress/subjects?plan=${encodeURIComponent(planCode.current)}`,
+            '/progress/subjects',
           );
 
           if (mounted.current) {
