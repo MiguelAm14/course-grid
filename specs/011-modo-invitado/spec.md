@@ -55,6 +55,15 @@ estado).
 - Q: ¿La pantalla de entrada explica qué pasa con los datos del invitado? → A:
   no. Solo muestra los dos botones; el aviso aparece ya dentro de la app.
 
+El responsable del producto aprobó los mockups del lienzo de diseño («Course
+Grid — Modo invitado», 2026-12-31): entrada con «Continuar como invitado» como
+botón secundario bajo Google; aviso gris arriba de la hoja con «Entrar con
+Google» y una X; menú de cuenta con ícono genérico, «Invitado · Sin cuenta de
+Google», la carrera, «Entrar con Google» y «Salir del modo invitado» en rojo;
+ventana «¿Salir del modo invitado?» con «Cancelar», «Borrar y salir» y «Entrar
+con Google» como acción principal; y el aviso «Agregamos lo que hiciste como
+invitado a tu cuenta.» tras una fusión.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Probar la app sin cuenta (Priority: P1)
