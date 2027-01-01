@@ -347,7 +347,9 @@ vuelve a la pantalla de entrada y que la cuenta de invitado ya no existe.
   vez por hora; el plazo de 15 días tolera esa diferencia.
 - El límite de creación es de 30 invitados por dirección de red por hora. Cabe un
   salón completo y frena la creación masiva. Se puede ajustar sin cambiar la
-  spec si en producción resulta corto.
+  spec si en producción resulta corto. **Ajuste del 2027-01-01**: en producción la
+  API solo ve la dirección del borde de Cloudflare, no la del alumno (ver
+  `docs/deployment.md`), así que el límite se fijó en 100 por hora.
 - El límite vive solo en la memoria del servidor y se reinicia si el servidor se
   reinicia o se duerme. Con un solo servidor en el plan gratuito basta.
 - La limpieza corre con el mismo proceso programado diario que actualiza la oferta

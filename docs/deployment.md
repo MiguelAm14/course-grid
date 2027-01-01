@@ -76,6 +76,10 @@ Neon dashboards and in GitHub.
 | `SCRAPER_REFRESH_ENABLED` | `false` | no | The workflow is the only scheduler. |
 | `SCRAPER_RETRY_ATTEMPTS` | `3` | no | |
 | `SCRAPER_STALE_RUN_MINUTES` | `15` | no | |
+| `TRUST_PROXY` | `4` | no | Proxy hops Express trusts, so `req.ip` is stable. See [Guest mode](#guest-mode). |
+| `GUEST_LIMIT_PER_HOUR` | `100` | no | Guests one address may create per hour. |
+| `GUEST_SESSION_DAYS` | `15` (default) | no | Guest session lifetime and days of inactivity before deletion. |
+| `GUEST_DEBUG_IP` | unset | no | `true` logs the address the limit sees, masked; only to re-tune `TRUST_PROXY`. |
 
 Values marked `sync: false` in `render.yaml` (`DATABASE_URL`, the Google
 credentials, the two URLs, and `SCRAPER_ADMIN_EMAILS`) are asked for when the
@@ -219,7 +223,8 @@ Leave `SCRAPER_SCHEDULE_ENABLED` unset until a real refresh has worked (see
 ## Refreshing the offering
 
 The workflow [`refresh-catalog.yml`](../.github/workflows/refresh-catalog.yml)
-wakes the API through `/api/health`, then lists the careers from
+wakes the API through `/api/health`, deletes the guests unused for 15 days (see
+[Guest mode](#guest-mode)), then lists the careers from
 `GET /api/catalog/plans` and calls `POST /api/scraper/refresh` for each one, one
 at a time, with the `X-Refresh-Key` header (there is no list of plans to
 configure: the portal's own list is the source). Each call goes through the
@@ -272,6 +277,36 @@ curl -X POST http://localhost:3000/api/scraper/refresh \
 ```
 
 Stop the server when you are done: while it runs, it writes to production.
+
+## Guest mode
+
+Guests (spec 011) are limited per network address, so the API needs a stable
+`req.ip`. Between a visitor and the API there are several proxies: Cloudflare,
+the static site that rewrites `/api/*`, Cloudflare again and Render's load
+balancer. Measured on 2027-01-01 with `GUEST_DEBUG_IP=true`:
+
+| `TRUST_PROXY` | Address the API saw |
+| --- | --- |
+| 1 | `10.x.x.x`, internal to Render |
+| 2 | a Cloudflare address (`104.23.x.x`) |
+| 3 | a Render address (`74.220.x.x`) |
+| 4 and 5 | a Cloudflare address (`172.71.x.x`) |
+
+The static site starts a new forwarding chain, so the visitor's own address never
+reaches the API. The limit therefore counts per Cloudflare edge address: students
+in the same area share a few of them. That is why `GUEST_LIMIT_PER_HOUR` is 100
+and not 30. Keep `TRUST_PROXY` at `4`; a larger value would trust headers the
+visitor can write.
+
+To re-tune it, set `GUEST_DEBUG_IP=true`, create a guest with
+`curl.exe -X POST https://<site>/api/auth/guest` (a fresh guest each time, since
+a valid session is reused without logging) and read `Guest address seen:` in the
+API logs. Turn it off afterwards. Delete the test guest with a `DELETE` to the
+same URL using its cookie; any left over disappear after 15 days.
+
+The step «Delete inactive guests» of the refresh workflow calls
+`POST /api/guests/cleanup` with the refresh key before the careers. Its summary
+says «Invitados borrados: N». A failure there does not stop the refresh.
 
 ## Rotating the refresh key
 
