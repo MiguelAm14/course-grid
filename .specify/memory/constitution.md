@@ -46,7 +46,7 @@
 - **Runtime**: Node.js 20.19+, 22.12+ o 24+ (requisito de Prisma 7); npm 10+.
 - **Base de datos**: PostgreSQL 17 vía Docker Compose; Prisma ORM 7 con `@prisma/adapter-pg`. El proyecto está fijado a Prisma 7: no se instala `prisma@latest`.
 - **Backend**: NestJS 12. **Frontend**: React 19 + Vite 8. **Testing**: Vitest.
-- **Autenticación**: Google OAuth 2.0 con JWT para la comunicación con el backend. No se almacenan contraseñas ni se implementa registro manual.
+- **Autenticación**: Google OAuth 2.0 con JWT para la comunicación con el backend. No se almacenan contraseñas ni se implementa registro manual. El modo invitado (spec 011) usa una sesión anónima con el mismo JWT, sin contraseña, sin registro y sin datos personales; no es otro proveedor de identidad.
 - **Formato**: Prettier (`singleQuote`, `trailingComma: all`) y ESLint en cada workspace. El código generado por Prisma está excluido del lint.
 
 ## Flujo de desarrollo y calidad
@@ -66,4 +66,4 @@
 - Toda revisión de código debe verificar el cumplimiento de los cinco principios. La complejidad agregada sin justificación es motivo de rechazo.
 - La guía operativa del día a día vive en `README.md`, `docs/database.md` y `docs/web-scraper.md`.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-12-17
+**Version**: 1.1.1 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-12-31
