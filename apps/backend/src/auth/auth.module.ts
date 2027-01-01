@@ -7,6 +7,7 @@ import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { GoogleAuthGuard } from './guards/google-auth.guard.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import { GuestLimiter } from './guest-limiter.js';
 import { GoogleStrategy } from './strategies/google.strategy.js';
 
 /** Google OAuth, JWT sessions and route protection. */
@@ -28,7 +29,13 @@ import { GoogleStrategy } from './strategies/google.strategy.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, GoogleStrategy, GoogleAuthGuard, JwtAuthGuard],
+  providers: [
+    AuthService,
+    GuestLimiter,
+    GoogleStrategy,
+    GoogleAuthGuard,
+    JwtAuthGuard,
+  ],
   exports: [AuthService, JwtAuthGuard],
 })
 export class AuthModule {}

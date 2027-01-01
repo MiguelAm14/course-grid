@@ -60,6 +60,20 @@ jobs:
           curl --fail --silent --show-error --retry 3 --retry-all-errors \
             --max-time 120 "${APP_URL%/}/api/health"
 
+      - name: Delete inactive guests
+        if: steps.config.outputs.ready == 'true'
+        # A failure here must not stop the catalog refresh.
+        continue-on-error: true
+        run: |
+          # The key goes to curl through a file, never as a command-line argument.
+          header="$RUNNER_TEMP/guest-cleanup-header"
+          printf 'X-Refresh-Key: %s\n' "$REFRESH_KEY" > "$header"
+          curl --fail --silent --show-error --retry 3 --retry-all-errors \
+            --max-time 60 --request POST --header @"$header" \
+            --output guests.json "${APP_URL%/}/api/guests/cleanup"
+          echo "### Invitados" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Invitados borrados: $(jq -r '.deleted' guests.json)" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Refresh every career
         if: steps.config.outputs.ready == 'true'
         run: |

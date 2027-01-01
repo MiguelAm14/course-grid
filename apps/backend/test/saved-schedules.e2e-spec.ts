@@ -20,6 +20,7 @@ import { SavedSchedulesModule } from '../src/saved-schedules/saved-schedules.mod
 import {
   authCookie,
   createTestUser,
+  type TestUser,
   deleteTestUsers,
   signSessionToken,
 } from './fixtures/auth.fixture.js';
@@ -36,8 +37,8 @@ describeDb('Saved schedules API (e2e)', () => {
   let subjectB: Subject;
   let offeringA: string;
   let offeringB: string;
-  let userA: User;
-  let userB: User;
+  let userA: TestUser;
+  let userB: TestUser;
   const emails: string[] = [];
   const professorNames: string[] = [];
 

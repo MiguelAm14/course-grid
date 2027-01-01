@@ -121,9 +121,10 @@ model ClassSession {
 /// A student authenticated through Google OAuth.
 model User {
   id               String   @id @default(uuid()) @db.Uuid
-  googleId         String   @unique
-  email            String   @unique
-  name             String
+  /// Null only for guests (spec 011); User_identity_check enforces it.
+  googleId         String?  @unique
+  email            String?  @unique
+  name             String?
   photoUrl         String?
   /// «Entro después de»: earliest start the student accepts, in minutes since
   /// midnight. Null means no limit.
@@ -136,6 +137,10 @@ model User {
   tokenVersion     Int      @default(0)
   /// The student's career. Null until they pick one (spec 010, FR-011).
   planId           String?  @db.Uuid
+  /// Anonymous account created with «Continuar como invitado» (spec 011).
+  isGuest          Boolean  @default(false)
+  /// Last use of the session. Guests idle for 15 days are deleted.
+  lastSeenAt       DateTime @default(now())
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
@@ -146,6 +151,7 @@ model User {
   savedSchedules      SavedSchedule[]
 
   @@index([planId])
+  @@index([isGuest, lastSeenAt])
 }
 
 /// Subjects the student has already passed (visual progress tracking).

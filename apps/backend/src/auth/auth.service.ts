@@ -51,6 +51,17 @@ export class EmailConflictError extends Error {
   }
 }
 
+/** A guest's `lastSeenAt` and cookie are refreshed at most this often. */
+const TOUCH_INTERVAL_MS = 60 * 60 * 1000;
+
+/** Thrown when an account that is not a guest is asked to leave guest mode. */
+export class NotAGuestError extends Error {
+  constructor() {
+    super('Solo una cuenta de invitado se puede borrar así.');
+    this.name = 'NotAGuestError';
+  }
+}
+
 function isUniqueViolation(error: unknown): boolean {
   return (
     error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -75,6 +86,7 @@ export function toAuthUser(
     name: user.name,
     photoUrl: user.photoUrl,
     plan: user.plan?.code ?? null,
+    isGuest: user.isGuest,
   };
 }
 
@@ -155,11 +167,14 @@ export class AuthService {
   /** Signs a session JWT for the user. */
   async issueSession(
     user: Pick<User, 'id' | 'tokenVersion'>,
+    options: { expiresInSeconds?: number } = {},
   ): Promise<IssuedSession> {
-    const token = await this.jwt.signAsync({
-      sub: user.id,
-      ver: user.tokenVersion,
-    });
+    const token = await this.jwt.signAsync(
+      { sub: user.id, ver: user.tokenVersion },
+      options.expiresInSeconds
+        ? { expiresIn: options.expiresInSeconds }
+        : undefined,
+    );
     const payload = this.jwt.decode<JwtPayload>(token);
 
     if (!payload || typeof payload.exp !== 'number') {
@@ -200,6 +215,53 @@ export class AuthService {
       user: toAuthUser(user),
       expiresAt: new Date(payload.exp * 1000),
     };
+  }
+
+  /** Creates an anonymous guest account: no Google identity, no personal data. */
+  async createGuest(): Promise<User> {
+    const guest = await this.prisma.user.create({ data: { isGuest: true } });
+    this.logger.log(`Created guest ${guest.id}`);
+
+    return guest;
+  }
+
+  /**
+   * Marks a guest as seen, at most once an hour. Returns true when it wrote,
+   * which is also when the session cookie must be renewed. Google accounts are
+   * never touched.
+   */
+  async touchGuest(userId: string, now = new Date()): Promise<boolean> {
+    const { count } = await this.prisma.user.updateMany({
+      where: {
+        id: userId,
+        isGuest: true,
+        lastSeenAt: { lt: new Date(now.getTime() - TOUCH_INTERVAL_MS) },
+      },
+      data: { lastSeenAt: now },
+    });
+
+    return count > 0;
+  }
+
+  /** Current session version of a user, or null if it no longer exists. */
+  async tokenVersionOf(userId: string): Promise<number | null> {
+    const found = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { tokenVersion: true },
+    });
+
+    return found?.tokenVersion ?? null;
+  }
+
+  /** Deletes a guest and, by cascade, everything it stored. */
+  async deleteGuest(userId: string): Promise<void> {
+    const { count } = await this.prisma.user.deleteMany({
+      where: { id: userId, isGuest: true },
+    });
+
+    if (count === 0) {
+      throw new NotAGuestError();
+    }
   }
 
   /** Invalidates every session issued to the user. */

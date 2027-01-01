@@ -33,14 +33,17 @@ export class ScraperAdminGuard implements CanActivate {
 
     const request = context
       .switchToHttp()
-      .getRequest<Request & { auth?: { user?: { email?: string } } }>();
-    const email = request.auth?.user?.email?.trim().toLowerCase();
+      .getRequest<Request & { auth?: { user?: { email?: string | null } } }>();
+    const user = request.auth?.user;
 
-    if (!email) {
+    if (!user) {
       throw new UnauthorizedException('Se requiere una sesión válida.');
     }
 
-    if (!allowed.includes(email)) {
+    // A guest has no email, so it can never be an administrator.
+    const email = user.email?.trim().toLowerCase();
+
+    if (!email || !allowed.includes(email)) {
       throw new ForbiddenException(
         'No tienes permisos de administrador para esta operación.',
       );

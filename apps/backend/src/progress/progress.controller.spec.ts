@@ -19,6 +19,7 @@ const user: AuthUser = {
   name: 'Ana',
   photoUrl: null,
   plan: 'a',
+  isGuest: false,
 };
 
 describe('ProgressController', () => {

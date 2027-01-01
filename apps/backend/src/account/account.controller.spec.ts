@@ -12,6 +12,7 @@ const user: AuthUser = {
   name: 'Ana',
   photoUrl: null,
   plan: null,
+  isGuest: false,
 };
 
 describe('AccountController', () => {

@@ -23,9 +23,12 @@ export type {
 
 export type {
   AuthRedirectError,
+  AuthRedirectResult,
   AuthSessionResponse,
   AuthUser,
 } from './auth.js';
+
+export type { GuestCleanupResponse } from './guests.js';
 
 export type {
   ApprovalResponse,

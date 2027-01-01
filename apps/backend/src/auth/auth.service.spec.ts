@@ -6,6 +6,7 @@ import {
   AuthService,
   EmailConflictError,
   InvalidGoogleProfileError,
+  NotAGuestError,
   toAuthUser,
 } from './auth.service.js';
 
@@ -16,6 +17,7 @@ function user(overrides: Partial<User> = {}): User {
     email: 'ana@example.com',
     name: 'Ana',
     photoUrl: null,
+    isGuest: false,
     tokenVersion: 0,
     createdAt: new Date('2026-11-01T00:00:00.000Z'),
     updatedAt: new Date('2026-11-01T00:00:00.000Z'),
@@ -29,6 +31,8 @@ describe('AuthService', () => {
       findUnique: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
+      deleteMany: vi.fn(),
     },
   };
   const jwt = {
@@ -190,10 +194,10 @@ describe('AuthService', () => {
         expiresAt: new Date(1_800_000_000 * 1000),
       });
 
-      expect(jwt.signAsync).toHaveBeenCalledWith({
-        sub: 'user-1',
-        ver: 3,
-      });
+      expect(jwt.signAsync).toHaveBeenCalledWith(
+        { sub: 'user-1', ver: 3 },
+        undefined,
+      );
     });
 
     it('fails if the signed token has no expiration', async () => {
@@ -245,6 +249,7 @@ describe('AuthService', () => {
           name: 'Ana',
           photoUrl: null,
           plan: null,
+          isGuest: false,
         },
         expiresAt: new Date(1_800_000_000 * 1000),
       });
@@ -263,6 +268,74 @@ describe('AuthService', () => {
       });
     });
   });
+
+  describe('guests', () => {
+    it('creates a guest with no personal data', async () => {
+      prisma.user.create.mockResolvedValue(
+        user({ isGuest: true, googleId: null, email: null, name: null }),
+      );
+
+      await service.createGuest();
+
+      expect(prisma.user.create).toHaveBeenCalledWith({
+        data: { isGuest: true },
+      });
+    });
+
+    it('touches only guests idle for over an hour', async () => {
+      prisma.user.updateMany.mockResolvedValue({ count: 1 });
+      const now = new Date('2027-01-10T12:00:00.000Z');
+
+      await expect(service.touchGuest('g1', now)).resolves.toBe(true);
+      expect(prisma.user.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'g1',
+          isGuest: true,
+          lastSeenAt: { lt: new Date('2027-01-10T11:00:00.000Z') },
+        },
+        data: { lastSeenAt: now },
+      });
+
+      prisma.user.updateMany.mockResolvedValue({ count: 0 });
+      await expect(service.touchGuest('g1', now)).resolves.toBe(false);
+    });
+
+    it('deletes a guest and rejects a Google account', async () => {
+      prisma.user.deleteMany.mockResolvedValue({ count: 1 });
+      await expect(service.deleteGuest('g1')).resolves.toBeUndefined();
+      expect(prisma.user.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'g1', isGuest: true },
+      });
+
+      prisma.user.deleteMany.mockResolvedValue({ count: 0 });
+      await expect(service.deleteGuest('u1')).rejects.toBeInstanceOf(
+        NotAGuestError,
+      );
+    });
+
+    it('projects a guest with null identity and isGuest', () => {
+      expect(
+        toAuthUser(
+          user({ isGuest: true, googleId: null, email: null, name: null }),
+        ),
+      ).toMatchObject({ isGuest: true, email: null, name: null, plan: null });
+    });
+
+    it('signs a guest session with a custom lifetime', async () => {
+      jwt.signAsync.mockResolvedValue('t');
+      jwt.decode.mockReturnValue({ exp: 1_800_000_000 });
+
+      await service.issueSession(
+        { id: 'g1', tokenVersion: 0 },
+        { expiresInSeconds: 1296000 },
+      );
+
+      expect(jwt.signAsync).toHaveBeenCalledWith(
+        { sub: 'g1', ver: 0 },
+        { expiresIn: 1296000 },
+      );
+    });
+  });
 });
 
 describe('toAuthUser', () => {
@@ -273,6 +346,7 @@ describe('toAuthUser', () => {
       name: 'Ana',
       photoUrl: null,
       plan: null,
+      isGuest: false,
     });
   });
 
