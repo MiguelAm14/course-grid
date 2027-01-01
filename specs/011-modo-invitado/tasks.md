@@ -367,22 +367,22 @@ Google o sale borrando todo (SC-001, SC-002).
 
 ## Phase 4: PR D: documentación y cierre
 
-- [ ] T046 [P] Actualizar `CLAUDE.md`:
+- [X] T046 [P] Actualizar `CLAUDE.md`:
   - en `auth/`, los invitados: `POST` y `DELETE /auth/guest`, la renovación en
     `me`, el límite y la conversión o fusión en el callback;
   - el módulo `guests/` y su limpieza;
   - en el frontend, la entrada como invitado, `GuestNotice`, el menú del
     invitado, `LeaveGuestDialog` y el aviso de fusión.
-- [ ] T047 [P] Actualizar `README.md` (se puede probar sin cuenta) y
+- [X] T047 [P] Actualizar `README.md` (se puede probar sin cuenta) y
   `docs/deployment.md`:
   - `TRUST_PROXY`, `GUEST_SESSION_DAYS` y `GUEST_LIMIT_PER_HOUR` en la tabla de
     Render;
   - el paso de limpieza en el workflow.
 - [ ] T048 Paso del responsable en producción, quickstart §4:
-  - fijar `TRUST_PROXY` en Render con ayuda de `GUEST_DEBUG_IP` y apagarlo
-    después;
-  - confirmar «Invitados borrados: N» en el resumen del workflow.
-- [ ] T049 Abrir el PR D. Cambiar la fila GU-01 de `specs/README.md` a «In
+  - fijar `TRUST_PROXY` (4) y `GUEST_LIMIT_PER_HOUR` (100) en Render con ayuda de
+    `GUEST_DEBUG_IP` y apagarlo después (hecho el 2027-01-01);
+  - pendiente: confirmar «Invitados borrados: N» en el resumen del workflow.
+- [X] T049 Abrir el PR D. Cambiar la fila GU-01 de `specs/README.md` a «In
   progress» cuando empiece el PR A, y a «Done» después de T050.
 - [ ] T050 Validar quickstart §7 una semana después del PR C:
   - ningún invitado con más de 16 días sin uso (SC-003);

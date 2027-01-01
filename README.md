@@ -31,7 +31,8 @@ course-grid/
   [Spec Kit](https://github.com/github/spec-kit). The project constitution lives
   in [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
 - **Database** — [docs/database.md](docs/database.md).
-- **Authentication** — [docs/auth.md](docs/auth.md).
+- **Authentication** — [docs/auth.md](docs/auth.md): Google sign-in and guest
+  mode (try the app without an account and keep it by signing in later).
 - **Web scraper** — [docs/web-scraper.md](docs/web-scraper.md).
 - **Deployment** — [docs/deployment.md](docs/deployment.md): Render, Neon,
   Google OAuth, the refresh workflow and the free quotas.

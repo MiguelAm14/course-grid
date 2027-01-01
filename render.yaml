@@ -69,6 +69,11 @@ services:
         value: '3'
       - key: SCRAPER_STALE_RUN_MINUTES
         value: '15'
+      # Guest mode (spec 011). The API sees four proxies (see docs/deployment.md).
+      - key: TRUST_PROXY
+        value: '4'
+      - key: GUEST_LIMIT_PER_HOUR
+        value: '100'
 
   - type: web
     runtime: static
