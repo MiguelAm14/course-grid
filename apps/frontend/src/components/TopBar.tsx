@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/auth-context';
+import { StudentDataContext } from '../data/student-data-context';
+import { formatPlanName } from '../lib/plan-names';
+import { ChangePlanDialog } from './ChangePlanDialog';
 import { ThemeToggle } from './ThemeToggle';
 import './TopBar.css';
 
@@ -8,6 +11,10 @@ import './TopBar.css';
 export function TopBar() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const [changing, setChanging] = useState(false);
+  // Outside the provider (the first pick) there is no career to show or change.
+  const student = useContext(StudentDataContext);
+  const plan = user?.plan ? student?.plan : null;
   const menu = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -68,6 +75,33 @@ export function TopBar() {
                 <strong>{user?.name}</strong>
                 <span>{user?.email}</span>
               </p>
+              {plan && student && (
+                <div className="cg-topbar__plan">
+                  <p>
+                    <span>Carrera</span>
+                    <strong>{formatPlanName(plan.name, plan.code)}</strong>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      setChanging(true);
+                    }}
+                  >
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                      <path
+                        d="M2.5 5.5h10M10 3l2.5 2.5L10 8M13.5 10.5h-10M6 8l-2.5 2.5L6 13"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    Cambiar carrera
+                  </button>
+                </div>
+              )}
               <button type="button" onClick={() => void logout()}>
                 Cerrar sesión
               </button>
@@ -75,6 +109,13 @@ export function TopBar() {
           )}
         </div>
       </div>
+      {changing && plan && student && (
+        <ChangePlanDialog
+          plans={student.plans}
+          currentCode={plan.code}
+          onClose={() => setChanging(false)}
+        />
+      )}
     </div>
   );
 }

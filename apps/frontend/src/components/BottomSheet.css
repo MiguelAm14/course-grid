@@ -62,3 +62,31 @@
     opacity: 0;
   }
 }
+
+/* Wide screens: the same dialog as a centred window (spec 010, change career). */
+.cg-sheet-dialog--modal {
+  align-items: center;
+  justify-content: center;
+  padding: var(--cg-space-4);
+}
+
+.cg-sheet-dialog--modal .cg-sheet-dialog__panel {
+  width: min(47.5rem, 100%);
+  border-radius: var(--cg-radius-lg);
+}
+
+.cg-sheet-dialog--modal .cg-sheet-dialog__grip {
+  display: none;
+}
+
+.cg-sheet-dialog--modal .cg-sheet-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--cg-space-3);
+}
+
+.cg-sheet-dialog--modal .cg-sheet-dialog__footer .cg-button {
+  width: auto;
+  min-height: var(--cg-touch);
+  font-size: var(--cg-text-sm);
+}

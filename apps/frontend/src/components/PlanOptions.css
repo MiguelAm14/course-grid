@@ -71,8 +71,8 @@
   margin-left: auto;
   padding: 2px var(--cg-space-2);
   border-radius: var(--cg-radius-pill);
-  background: var(--cg-ink);
-  color: var(--cg-on-ink);
+  background: var(--cg-soft);
+  color: var(--cg-ink);
   font-size: var(--cg-text-xs);
   font-weight: 700;
 }
